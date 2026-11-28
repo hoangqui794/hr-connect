@@ -701,11 +701,17 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             description={
               isApplicant
                 ? 'Vị trí này đã ngừng tiếp nhận hồ sơ ứng tuyển mới.'
-                : job.status === 'PENDING_PAYMENT'
-                  ? 'Tin đã quá hạn nhận hồ sơ. Bạn nên đóng tin này thay vì thanh toán.'
-                  : job.status === 'DRAFT' || job.status === 'REJECTED'
-                    ? 'Vui lòng cập nhật lại hạn nhận hồ sơ mới trước khi gửi duyệt.'
-                    : 'Tin đã ngừng nhận hồ sơ mới. Bạn có thể đóng tin hoặc đăng tin mới.'
+                : isInternalReview
+                  ? job.status === 'PENDING_PAYMENT'
+                    ? 'Tin đã quá hạn nhận hồ sơ nên doanh nghiệp không thể thanh toán. Chờ doanh nghiệp gia hạn hạn nộp hoặc đóng tin.'
+                    : job.status === 'DRAFT' || job.status === 'REJECTED'
+                      ? 'Tin đã quá hạn nhận hồ sơ, cần doanh nghiệp cập nhật lại hạn nộp mới trước khi gửi duyệt.'
+                      : 'Tin đã quá hạn nhận hồ sơ và ngừng tiếp nhận ứng viên mới.'
+                  : job.status === 'PENDING_PAYMENT'
+                    ? 'Tin đã quá hạn nhận hồ sơ. Bạn nên gia hạn hạn nộp hoặc đóng tin này thay vì thanh toán.'
+                    : job.status === 'DRAFT' || job.status === 'REJECTED'
+                      ? 'Vui lòng cập nhật lại hạn nhận hồ sơ mới trước khi gửi duyệt.'
+                      : 'Tin đã ngừng nhận hồ sơ mới. Bạn có thể đóng tin hoặc đăng tin mới.'
             }
           />
         )}
