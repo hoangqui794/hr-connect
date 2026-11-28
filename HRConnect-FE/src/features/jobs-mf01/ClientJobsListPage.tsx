@@ -77,8 +77,12 @@ const jobStatusTooltip = (job: Job): string => {
   return JOB_STATUS[job.status].hint;
 };
 
-type StatusFilter = 'ALL' | JobStatus;
+type StatusFilter = 'ALL' | JobStatus | 'EXPIRED';
 const FILTER_ORDER: JobStatus[] = ['DRAFT', 'PENDING_REVIEW', 'PENDING_AGREEMENT', 'PENDING_PAYMENT', 'ACTIVE', 'PAUSED', 'CLOSED', 'REJECTED'];
+
+const isExpiredJob = (j: Job): boolean =>
+  isDeadlineExpired(j.applicationDeadline) ||
+  (j.status === 'CLOSED' && j.statusReasonCode === 'CLOSED_EXPIRED');
 
 type PendingAction = { kind: 'pause' | 'close' | 'extendDeadline'; job: Job } | null;
 
@@ -98,7 +102,12 @@ export const ClientJobsListPage: React.FC = () => {
   // The status filter lives in the URL so overview tiles can deep-link (e.g. ?status=ACTIVE).
   const [searchParams, setSearchParams] = useSearchParams();
   const rawStatus = searchParams.get('status');
-  const filter: StatusFilter = rawStatus && (FILTER_ORDER as string[]).includes(rawStatus) ? (rawStatus as JobStatus) : 'ALL';
+  const filter: StatusFilter =
+    rawStatus === 'EXPIRED'
+      ? 'EXPIRED'
+      : rawStatus && (FILTER_ORDER as string[]).includes(rawStatus)
+      ? (rawStatus as JobStatus)
+      : 'ALL';
   const view: 'grid' | 'table' = searchParams.get('view') === 'table' ? 'table' : 'grid';
   const setView = (v: 'grid' | 'table') => {
     const next = new URLSearchParams(searchParams);
@@ -250,7 +259,12 @@ export const ClientJobsListPage: React.FC = () => {
   }, [filter, searchKeyword]);
 
   const visibleJobs = useMemo(() => {
-    let list = filter === 'ALL' ? jobs : jobs.filter((j) => j.status === filter);
+    let list =
+      filter === 'ALL'
+        ? jobs
+        : filter === 'EXPIRED'
+        ? jobs.filter(isExpiredJob)
+        : jobs.filter((j) => j.status === filter);
     if (searchKeyword.trim()) {
       const q = searchKeyword.trim().toLowerCase();
       list = list.filter((j) => {
@@ -546,9 +560,12 @@ export const ClientJobsListPage: React.FC = () => {
     },
   ];
 
+  const expiredTabCount = useMemo(() => jobs.filter(isExpiredJob).length, [jobs]);
+
   const filterOptions: { value: StatusFilter; label: string; count?: number }[] = [
     { value: 'ALL', label: 'Tất cả', count: jobs.length },
     ...FILTER_ORDER.map((s) => ({ value: s as StatusFilter, label: JOB_STATUS[s].label, count: counts[s] })),
+    { value: 'EXPIRED', label: 'Hết hạn', count: expiredTabCount },
   ];
 
   return (
@@ -663,7 +680,9 @@ export const ClientJobsListPage: React.FC = () => {
                   ? `Không tìm thấy tin tuyển dụng nào phù hợp với từ khóa "${searchKeyword}".`
                   : filter === 'ALL'
                     ? 'Bạn chưa có tin tuyển dụng nào.'
-                    : `Không có tin ở trạng thái "${JOB_STATUS[filter].label}".`
+                    : filter === 'EXPIRED'
+                      ? 'Không có tin tuyển dụng nào đã hết hạn.'
+                      : `Không có tin ở trạng thái "${JOB_STATUS[filter].label}".`
               }
             >
               {searchKeyword.trim() ? (
