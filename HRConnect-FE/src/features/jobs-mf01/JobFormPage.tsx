@@ -17,6 +17,78 @@ import '@/features/admin-console/admin-console.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const FONT = "font-['Be_Vietnam_Pro',system-ui,sans-serif]";
+
+interface NumericComboInputProps {
+  value?: number | null;
+  onChange?: (value: number | undefined) => void;
+  options: Array<{ value: number; label: string }>;
+  placeholder?: string;
+  allowDecimal?: boolean;
+  allowClear?: boolean;
+}
+
+const NumericComboInput: React.FC<NumericComboInputProps> = ({
+  value,
+  onChange,
+  options,
+  placeholder = 'Chọn hoặc nhập',
+  allowDecimal = false,
+  allowClear = true,
+}) => {
+  const [text, setText] = useState<string>(value != null ? String(value) : '');
+
+  useEffect(() => {
+    const next = value != null ? String(value) : '';
+    const parsedCurrent = Number(text.replace(',', '.'));
+    if (value == null) {
+      if (text !== '') setText('');
+    } else if (!Number.isFinite(parsedCurrent) || parsedCurrent !== value) {
+      setText(next);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const autoOptions = useMemo(
+    () => options.map((o) => ({ value: String(o.value), label: o.label })),
+    [options]
+  );
+
+  const handleChange = (raw: string) => {
+    const normalized = allowDecimal ? raw.replace(',', '.') : raw;
+    const regex = allowDecimal ? /^\d*\.?\d*$/ : /^\d*$/;
+    if (!regex.test(normalized)) return;
+    setText(normalized);
+    if (normalized === '' || normalized === '.') {
+      onChange?.(undefined);
+      return;
+    }
+    const num = Number(normalized);
+    if (Number.isFinite(num)) {
+      onChange?.(num);
+    }
+  };
+
+  return (
+    <AutoComplete
+      size="large"
+      className="w-full"
+      allowClear={allowClear}
+      value={text}
+      options={autoOptions}
+      placeholder={placeholder}
+      onChange={handleChange}
+      onSelect={(val) => {
+        setText(val);
+        const num = Number(val);
+        onChange?.(Number.isFinite(num) ? num : undefined);
+      }}
+      onClear={() => {
+        setText('');
+        onChange?.(undefined);
+      }}
+    />
+  );
+};
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import dayjs from 'dayjs';
@@ -2312,13 +2384,12 @@ export const JobFormPage: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                           <Form.Item
                             name="feeMultiplier"
-                            className="mb-0 w-[130px] shrink-0"
-                            rules={[{ type: 'number', min: 0, max: 12, message: 'Từ 0 đến 12 tháng.' }]}
+                            className="mb-0 w-[145px] shrink-0"
+                            rules={[{ type: 'number', min: 0.1, max: 10, message: 'Từ 0.1 đến 10 tháng.' }]}
                           >
-                            <Select
-                              size="large"
-                              className="w-full"
-                              placeholder="Chọn số"
+                            <NumericComboInput
+                              allowDecimal
+                              placeholder="Chọn hoặc nhập"
                               options={HEADHUNT_FEE_OPTIONS}
                             />
                           </Form.Item>
@@ -2330,10 +2401,13 @@ export const JobFormPage: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                           <Form.Item
                             name="warrantyDays"
-                            className="mb-0 w-[130px] shrink-0"
-                            rules={[{ type: 'number', min: 0, max: 365, message: 'Từ 0 đến 365 ngày.' }]}
+                            className="mb-0 w-[145px] shrink-0"
+                            rules={[{ type: 'number', min: 1, max: 365, message: 'Từ 1 đến 365 ngày.' }]}
                           >
-                            <Select size="large" allowClear placeholder="Chọn số" options={WARRANTY_DAY_OPTIONS} />
+                            <NumericComboInput
+                              placeholder="Chọn hoặc nhập"
+                              options={WARRANTY_DAY_OPTIONS}
+                            />
                           </Form.Item>
                           <span className="whitespace-nowrap text-sm font-medium text-slate-600">ngày</span>
                         </div>
@@ -2343,10 +2417,13 @@ export const JobFormPage: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                           <Form.Item
                             name="paymentDueDays"
-                            className="mb-0 w-[130px] shrink-0"
-                            rules={[{ type: 'number', min: 0, max: 180, message: 'Từ 0 đến 180 ngày.' }]}
+                            className="mb-0 w-[145px] shrink-0"
+                            rules={[{ type: 'number', min: 1, max: 120, message: 'Từ 1 đến 120 ngày.' }]}
                           >
-                            <Select size="large" allowClear placeholder="Chọn số" options={PAYMENT_DUE_DAY_OPTIONS} />
+                            <NumericComboInput
+                              placeholder="Chọn hoặc nhập"
+                              options={PAYMENT_DUE_DAY_OPTIONS}
+                            />
                           </Form.Item>
                           <span className="whitespace-nowrap text-sm font-medium text-slate-600">ngày kể từ ngày ứng viên đi làm</span>
                         </div>
