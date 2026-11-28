@@ -51,18 +51,24 @@ import {
   formatMoney,
   jobQueryKeys,
   useCurrentServiceAgreement,
+  useJobMutations,
   useMyJobs,
   useServiceAgreementHistory,
 } from '@/features/jobs-mf01/useJobQueries';
 import {
+  CLOSE_REASONS,
   JOB_STATUS,
   SERVICE_AGREEMENT_STATUS,
   SERVICE_TYPE_LABEL,
+  formatDate,
   isAwaitingSourcingDeposit,
+  isDeadlineExpired,
   sourcingDepositAmount,
 } from '@/features/jobs-mf01/jobDisplay';
+import { ExtendDeadlineModal } from '@/features/jobs-mf01/ExtendDeadlineModal';
 import { PaymentDemoModal } from '@/features/jobs-mf01/PaymentDemoModal';
-import type { Job, ServiceAgreementDto } from '@/types/api/jobs';
+import { ReasonModal } from '@/features/jobs-mf01/ReasonModal';
+import type { Job, JobCloseReasonCode, ServiceAgreementDto } from '@/types/api/jobs';
 
 const { Text, Paragraph } = Typography;
 
@@ -192,9 +198,7 @@ export const ClientServiceAgreementsPage: React.FC = () => {
 
   const eligibleJobs = useMemo(() => {
     return allJobs.filter(
-      (j) =>
-        j.status !== 'DRAFT' &&
-        (j.serviceTypeCode === 'HEADHUNT_COD' || j.serviceTypeCode === 'CV_SOURCING')
+      (j) => j.serviceTypeCode === 'HEADHUNT_COD' || j.serviceTypeCode === 'CV_SOURCING'
     );
   }, [allJobs]);
 
@@ -467,8 +471,8 @@ export const ClientServiceAgreementsPage: React.FC = () => {
   // Detection of pending deposit or posting fee
   const isAwaitingDeposit = Boolean(
     activeJob &&
-      (isAwaitingSourcingDeposit(activeJob) ||
-        (activeJob.serviceTypeCode === 'CV_SOURCING' && activeJob.status === 'PENDING_PAYMENT'))
+    (isAwaitingSourcingDeposit(activeJob) ||
+      (activeJob.serviceTypeCode === 'CV_SOURCING' && activeJob.status === 'PENDING_PAYMENT'))
   );
   const isAwaitingPostingPayment = Boolean(
     activeJob && activeJob.status === 'PENDING_PAYMENT' && !isAwaitingDeposit
@@ -492,6 +496,14 @@ export const ClientServiceAgreementsPage: React.FC = () => {
   );
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [extendDeadlineOpen, setExtendDeadlineOpen] = useState(false);
+  const [closeJobModalOpen, setCloseJobModalOpen] = useState(false);
+  const jobMutations = useJobMutations();
+  const isJobDeadlineExpired = Boolean(
+    activeJob &&
+    activeJob.status === 'PENDING_AGREEMENT' &&
+    isDeadlineExpired(activeJob.applicationDeadline)
+  );
 
   return (
     <div className={`space-y-6 ${FONT} max-w-full animate-[admin-page-in_220ms_cubic-bezier(0.2,0.8,0.2,1)_both]`}>
@@ -545,13 +557,12 @@ export const ClientServiceAgreementsPage: React.FC = () => {
               role="radio"
               aria-checked={selected}
               onClick={() => handleStatusFilterChange(key)}
-              className={`group relative cursor-pointer rounded-xl border p-3 text-left transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0284C7] ${
-                selected
-                  ? 'border-[#0284C7] bg-white shadow-sm ring-2 ring-[#0284C7]/20'
-                  : needsAction
+              className={`group relative cursor-pointer rounded-xl border p-3 text-left transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0284C7] ${selected
+                ? 'border-[#0284C7] bg-white shadow-sm ring-2 ring-[#0284C7]/20'
+                : needsAction
                   ? 'border-amber-300/80 bg-gradient-to-b from-amber-50/70 to-amber-50/30 hover:bg-white hover:border-slate-300'
                   : 'border-transparent bg-transparent hover:bg-white hover:border-slate-200 hover:shadow-2xs'
-              }`}
+                }`}
             >
               <div className="flex items-center justify-between gap-1">
                 <span className={`text-xs ${selected ? 'font-bold text-[#0284C7]' : 'font-medium text-slate-600'}`}>
@@ -618,11 +629,10 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                 </div>
                 {activeJob?.serviceTypeCode && SERVICE_TYPE_LABEL[activeJob.serviceTypeCode] && (
                   <span
-                    className={`m-0 text-xs font-semibold rounded-full px-2.5 py-0.5 border ${
-                      activeJob.serviceTypeCode === 'HEADHUNT_COD'
-                        ? 'bg-sky-50 text-sky-700 border-sky-200'
-                        : 'bg-purple-50 text-purple-700 border-purple-200'
-                    }`}
+                    className={`m-0 text-xs font-semibold rounded-full px-2.5 py-0.5 border ${activeJob.serviceTypeCode === 'HEADHUNT_COD'
+                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                      : 'bg-purple-50 text-purple-700 border-purple-200'
+                      }`}
                   >
                     {SERVICE_TYPE_LABEL[activeJob.serviceTypeCode].label}
                   </span>
@@ -661,10 +671,10 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                       !isVoidedActive &&
                       Boolean(
                         job.hasSignedAgreement ||
-                          (job.jobId === activeJobId &&
-                            (currentAgreement?.status === 'SIGNED' ||
-                              Boolean(currentAgreement?.hasSignedDocument) ||
-                              Boolean(currentAgreement?.signedAt)))
+                        (job.jobId === activeJobId &&
+                          (currentAgreement?.status === 'SIGNED' ||
+                            Boolean(currentAgreement?.hasSignedDocument) ||
+                            Boolean(currentAgreement?.signedAt)))
                       );
                     const isAwaitingAction =
                       job.status === 'PENDING_AGREEMENT' || job.status === 'PENDING_PAYMENT';
@@ -677,22 +687,20 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                           setActiveJobId(job.jobId);
                           setSearchParams({ jobId: job.jobId }, { replace: true });
                         }}
-                        className={`w-full cursor-pointer text-left rounded-xl p-3.5 transition-all border relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0284C7] ${
-                          isSelected
-                            ? 'border-[#0284C7] bg-sky-50/70 shadow-2xs ring-2 ring-[#0284C7]/20 border-l-4 border-l-[#0284C7]'
-                            : isSignedPendingReview
+                        className={`w-full cursor-pointer text-left rounded-xl p-3.5 transition-all border relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0284C7] ${isSelected
+                          ? 'border-[#0284C7] bg-sky-50/70 shadow-2xs ring-2 ring-[#0284C7]/20 border-l-4 border-l-[#0284C7]'
+                          : isSignedPendingReview
                             ? 'border-teal-200/90 bg-teal-50/30 hover:border-teal-300 hover:bg-teal-50/50'
                             : isAwaitingAction
-                            ? 'border-amber-300/80 bg-amber-50/30 hover:border-amber-400 hover:bg-amber-50/50'
-                            : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/70'
-                        }`}
+                              ? 'border-amber-300/80 bg-amber-50/30 hover:border-amber-400 hover:bg-amber-50/50'
+                              : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <Text
                             strong
-                            className={`text-sm line-clamp-1 ${
-                              isSelected ? 'text-[#0284C7] font-bold' : 'text-slate-900'
-                            }`}
+                            className={`text-sm line-clamp-1 ${isSelected ? 'text-[#0284C7] font-bold' : 'text-slate-900'
+                              }`}
                           >
                             {job.title}
                           </Text>
@@ -758,25 +766,27 @@ export const ClientServiceAgreementsPage: React.FC = () => {
 
                         {job.status === 'PENDING_AGREEMENT' && (
                           <div
-                            className={`mt-2 pt-1.5 border-t ${
-                              isSignedPendingReview
-                                ? 'border-teal-100 text-teal-700'
+                            className={`mt-2 pt-1.5 border-t ${isSignedPendingReview
+                              ? 'border-teal-100 text-teal-700'
+                              : isDeadlineExpired(job.applicationDeadline)
+                                ? 'border-rose-200 text-rose-700'
                                 : 'border-amber-200 text-amber-800'
-                            } flex items-center gap-1.5 text-[11px] font-semibold`}
+                              } flex items-center gap-1.5 text-[11px] font-semibold`}
                           >
                             <SafetyCertificateOutlined />
                             <span>
                               {isSignedPendingReview
                                 ? 'Đã nộp bản ký · Chờ HR duyệt'
-                                : 'Cần ký & tải lên hợp đồng'}
+                                : isDeadlineExpired(job.applicationDeadline)
+                                  ? 'Quá hạn nộp · Đã khóa ký'
+                                  : 'Cần ký & tải lên hợp đồng'}
                             </span>
                           </div>
                         )}
                         {job.status === 'PENDING_PAYMENT' && (
                           <div
-                            className={`mt-2 pt-1.5 border-t ${
-                              isDeposited(job) ? 'border-blue-100 text-blue-700' : 'border-amber-200 text-amber-800'
-                            } flex items-center gap-1.5 text-[11px] font-semibold`}
+                            className={`mt-2 pt-1.5 border-t ${isDeposited(job) ? 'border-blue-100 text-blue-700' : 'border-amber-200 text-amber-800'
+                              } flex items-center gap-1.5 text-[11px] font-semibold`}
                           >
                             {isDeposited(job) ? <CheckCircleFilled /> : <ClockCircleOutlined />}
                             <span>{isDeposited(job) ? 'Đã nộp cọc · Chờ HR duyệt' : 'Đã ký · Chờ nộp tiền cọc'}</span>
@@ -875,8 +885,8 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                           {isDeposited(activeJob)
                             ? 'Đã nộp cọc (Chờ HR duyệt)'
                             : isAwaitingDeposit
-                            ? (depositText ? `Đặt cọc (${depositText})` : 'Đặt cọc')
-                            : 'Thanh toán phí đăng tin'}
+                              ? (depositText ? `Đặt cọc (${depositText})` : 'Đặt cọc')
+                              : 'Thanh toán phí đăng tin'}
                         </Button>
                       )}
                       {isPendingResponse && (
@@ -893,12 +903,44 @@ export const ClientServiceAgreementsPage: React.FC = () => {
 
                   {/* ── Status Banner Cards ── */}
                   {isPendingResponse && !currentAgreement.hasSignedDocument && !isPendingPayment && (
-                    <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 flex items-center gap-3 text-sm text-sky-950">
-                      <InfoCircleOutlined className="text-sky-600 text-base shrink-0" />
-                      <span>
-                        HR Connect đã chuẩn bị hợp đồng dịch vụ. Quý doanh nghiệp vui lòng <strong>xem / tải về</strong>, ký kết và <strong>tải lên bản đã ký</strong> để kích hoạt tin tuyển dụng.
-                      </span>
-                    </div>
+                    isJobDeadlineExpired ? (
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-rose-950 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                        <div className="flex items-start gap-3">
+                          <InfoCircleOutlined className="text-rose-600 text-lg mt-0.5 shrink-0" />
+                          <div className="space-y-1">
+                            <div className="font-bold text-rose-900">
+                              Tin đã quá hạn nhận hồ sơ ({formatDate(activeJob?.applicationDeadline)}) — Đã khóa ký hợp đồng
+                            </div>
+                            <div className="text-xs text-rose-800 leading-relaxed">
+                              Không thể ký thỏa thuận cho tin đã hết hạn nộp hồ sơ. Vui lòng <strong>gia hạn hạn nộp</strong> sang ngày ở tương lai để mở khóa ký, hoặc <strong>đóng tin</strong> (hệ thống sẽ tự động hủy dự thảo thỏa thuận và thông báo cho HR).
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                          <Button
+                            type="primary"
+                            className="!bg-[#0284C7] hover:!bg-[#0369A1] !border-0 text-white !rounded-xl font-bold !h-9 px-3.5"
+                            onClick={() => setExtendDeadlineOpen(true)}
+                          >
+                            Gia hạn hạn nộp
+                          </Button>
+                          <Button
+                            danger
+                            className="!rounded-xl font-bold !h-9 px-3.5"
+                            onClick={() => setCloseJobModalOpen(true)}
+                          >
+                            Đóng tin
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 flex items-center gap-3 text-sm text-sky-950">
+                        <InfoCircleOutlined className="text-sky-600 text-base shrink-0" />
+                        <span>
+                          HR Connect đã chuẩn bị hợp đồng dịch vụ. Quý doanh nghiệp vui lòng <strong>xem / tải về</strong>, ký kết và <strong>tải lên bản đã ký</strong> để kích hoạt tin tuyển dụng.
+                        </span>
+                      </div>
+                    )
                   )}
 
                   {isPendingPayment ? (
@@ -951,16 +993,39 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                       </div>
                     )
                   ) : isPendingResponse && currentAgreement.hasSignedDocument ? (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950 text-sm flex items-start gap-3">
-                      <CheckCircleFilled className="text-emerald-600 text-lg mt-0.5 shrink-0" />
-                      <div className="space-y-1">
-                        <div className="font-bold">Đã tải lên hợp đồng đã ký thành công</div>
-                        <div className="text-xs text-emerald-800 leading-relaxed">
-                          Doanh nghiệp đã nộp bản hợp đồng ký kết{currentAgreement.signedAt ? ` vào ngày ${dayjs(currentAgreement.signedAt).format('DD/MM/YYYY HH:mm')}` : ''}.
-                          Đội ngũ HR Connect đang đối soát và sẽ công khai tin tuyển dụng trong thời gian sớm nhất.
+                    isJobDeadlineExpired ? (
+                      <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-4 text-amber-950 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                        <div className="flex items-start gap-3">
+                          <InfoCircleOutlined className="text-amber-600 text-lg mt-0.5 shrink-0" />
+                          <div className="space-y-1">
+                            <div className="font-bold text-amber-900">
+                              Đã nộp bản ký nhưng tin đã quá hạn nhận hồ sơ ({formatDate(activeJob?.applicationDeadline)})
+                            </div>
+                            <div className="text-xs text-amber-800 leading-relaxed">
+                              HR Connect chưa thể duyệt công bố tin đã quá hạn nộp. Vui lòng bấm <strong>Gia hạn hạn nộp</strong> sang ngày ở tương lai để HR tiếp tục duyệt (bản hợp đồng bạn đã ký vẫn được giữ nguyên, không cần ký lại).
+                            </div>
+                          </div>
+                        </div>
+                        <Button
+                          type="primary"
+                          className="!bg-[#0284C7] hover:!bg-[#0369A1] !border-0 text-white !rounded-xl font-bold !h-9 px-4 shrink-0 self-start sm:self-center"
+                          onClick={() => setExtendDeadlineOpen(true)}
+                        >
+                          Gia hạn hạn nộp
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950 text-sm flex items-start gap-3">
+                        <CheckCircleFilled className="text-emerald-600 text-lg mt-0.5 shrink-0" />
+                        <div className="space-y-1">
+                          <div className="font-bold">Đã tải lên hợp đồng đã ký thành công</div>
+                          <div className="text-xs text-emerald-800 leading-relaxed">
+                            Doanh nghiệp đã nộp bản hợp đồng ký kết{currentAgreement.signedAt ? ` vào ngày ${dayjs(currentAgreement.signedAt).format('DD/MM/YYYY HH:mm')}` : ''}.
+                            Đội ngũ HR Connect đang đối soát và sẽ công khai tin tuyển dụng trong thời gian sớm nhất.
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )
                   ) : null}
 
                   {currentAgreement.status === 'CHANGE_REQUESTED' && (
@@ -1207,17 +1272,15 @@ export const ClientServiceAgreementsPage: React.FC = () => {
 
                     {/* Row 2: Signed document from client */}
                     <div
-                      className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 ${
-                        currentAgreement.hasSignedDocument ? 'bg-emerald-50/30' : 'bg-slate-50/40'
-                      }`}
+                      className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 ${currentAgreement.hasSignedDocument ? 'bg-emerald-50/30' : 'bg-slate-50/40'
+                        }`}
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div
-                          className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 border ${
-                            currentAgreement.hasSignedDocument
-                              ? 'bg-emerald-100 border-emerald-200 text-emerald-600'
-                              : 'bg-white border-dashed border-slate-300 text-slate-400'
-                          }`}
+                          className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 border ${currentAgreement.hasSignedDocument
+                            ? 'bg-emerald-100 border-emerald-200 text-emerald-600'
+                            : 'bg-white border-dashed border-slate-300 text-slate-400'
+                            }`}
                         >
                           {currentAgreement.hasSignedDocument ? <CheckCircleFilled /> : <FileTextOutlined />}
                         </div>
@@ -1233,18 +1296,18 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                           <div className="text-xs text-slate-500 mt-0.5">
                             {currentAgreement.hasSignedDocument
                               ? (() => {
-                                  const time = formatAgreementTime(currentAgreement.signedAt);
-                                  if (
-                                    currentAgreement.status === 'SIGNED' ||
-                                    currentAgreement.status === 'LEGACY_CONFIRMED'
-                                  ) {
-                                    return `${time ? `Ký lúc ${time} · ` : ''}Đã xác nhận hiệu lực`;
-                                  }
-                                  if (currentAgreement.status === 'VOID') {
-                                    return `${time ? `Nộp lúc ${time} · ` : ''}Phiên bản đã hủy`;
-                                  }
-                                  return `${time ? `Nộp lúc ${time} · ` : ''}Đang chờ HR Connect duyệt`;
-                                })()
+                                const time = formatAgreementTime(currentAgreement.signedAt);
+                                if (
+                                  currentAgreement.status === 'SIGNED' ||
+                                  currentAgreement.status === 'LEGACY_CONFIRMED'
+                                ) {
+                                  return `${time ? `Ký lúc ${time} · ` : ''}Đã xác nhận hiệu lực`;
+                                }
+                                if (currentAgreement.status === 'VOID') {
+                                  return `${time ? `Nộp lúc ${time} · ` : ''}Phiên bản đã hủy`;
+                                }
+                                return `${time ? `Nộp lúc ${time} · ` : ''}Đang chờ HR Connect duyệt`;
+                              })()
                               : 'Bản hợp đồng có chữ ký / con dấu của doanh nghiệp'}
                           </div>
                         </div>
@@ -1274,18 +1337,26 @@ export const ClientServiceAgreementsPage: React.FC = () => {
                             {isDeposited(activeJob)
                               ? 'Đã nộp cọc'
                               : isAwaitingDeposit
-                              ? 'Đặt cọc'
-                              : 'Thanh toán'}
+                                ? 'Đặt cọc'
+                                : 'Thanh toán'}
                           </Button>
                         )}
                         {isPendingResponse && (
                           <Button
                             type={currentAgreement.hasSignedDocument ? 'default' : 'primary'}
                             icon={<UploadOutlined />}
+                            disabled={isJobDeadlineExpired && !currentAgreement.hasSignedDocument}
+                            title={
+                              isJobDeadlineExpired && !currentAgreement.hasSignedDocument
+                                ? 'Tin tuyển dụng đã quá hạn nhận hồ sơ. Vui lòng gia hạn hạn nộp hoặc đóng tin.'
+                                : undefined
+                            }
                             className={
-                              currentAgreement.hasSignedDocument
-                                ? '!h-9 rounded-xl font-semibold text-slate-700 border-slate-200'
-                                : '!bg-[#0369A1] hover:!bg-[#075985] !border-0 text-white rounded-xl shadow-2xs transition-all active:scale-[0.98] font-bold !h-9 px-4'
+                              isJobDeadlineExpired && !currentAgreement.hasSignedDocument
+                                ? '!h-9 rounded-xl font-semibold !bg-slate-100 !text-slate-400 !border-slate-200 cursor-not-allowed'
+                                : currentAgreement.hasSignedDocument
+                                  ? '!h-9 rounded-xl font-semibold text-slate-700 border-slate-200'
+                                  : '!bg-[#0369A1] hover:!bg-[#075985] !border-0 text-white rounded-xl shadow-2xs transition-all active:scale-[0.98] font-bold !h-9 px-4'
                             }
                             onClick={() => setUploadModalOpen(true)}
                           >
@@ -1596,6 +1667,63 @@ export const ClientServiceAgreementsPage: React.FC = () => {
               refetchCurrent(),
               refetchHistory(),
             ]);
+          }}
+        />
+      )}
+
+      {/* ── Modal: Gia hạn hạn nộp hồ sơ ── */}
+      {activeJob && (
+        <ExtendDeadlineModal
+          open={extendDeadlineOpen}
+          jobTitle={activeJob.title}
+          currentDeadline={activeJob.applicationDeadline}
+          loading={Boolean(jobMutations.extendDeadline?.isPending)}
+          onCancel={() => setExtendDeadlineOpen(false)}
+          onConfirm={async (newDeadlineIso) => {
+            try {
+              const res = await jobMutations.extendDeadline.mutateAsync({
+                jobId: activeJob.jobId,
+                token: activeJob.concurrencyToken,
+                applicationDeadline: newDeadlineIso,
+              });
+              message.success(res.message || 'Gia hạn hạn nộp hồ sơ thành công.');
+              setExtendDeadlineOpen(false);
+              await Promise.all([refetchJobs(), refetchCurrent(), refetchHistory()]);
+            } catch (err) {
+              message.error(getApiErrorMessage(err));
+            }
+          }}
+        />
+      )}
+
+      {/* ── Modal: Đóng tin chưa ký thỏa thuận ── */}
+      {activeJob && (
+        <ReasonModal
+          open={closeJobModalOpen}
+          title="Đóng tin tuyển dụng"
+          description="Tin chưa ký thỏa thuận sẽ được đóng, dự thảo thỏa thuận dịch vụ đi kèm sẽ tự động hủy (VOID) và thông báo cho HR Connect ngừng theo dõi."
+          confirmText="Đóng tin"
+          danger
+          reasonOptions={CLOSE_REASONS.filter(
+            (r) => r.value === 'CLOSED_EXPIRED' || r.value === 'CLOSED_BY_CLIENT' || r.value === 'CLOSED_OTHER'
+          )}
+          textRequired
+          loading={jobMutations.close.isPending}
+          onCancel={() => setCloseJobModalOpen(false)}
+          onConfirm={async ({ reasonCode, reasonText }) => {
+            try {
+              const res = await jobMutations.close.mutateAsync({
+                jobId: activeJob.jobId,
+                token: activeJob.concurrencyToken,
+                reasonCode: reasonCode as JobCloseReasonCode,
+                reasonText,
+              });
+              message.success(res.message || 'Đóng tin tuyển dụng thành công.');
+              setCloseJobModalOpen(false);
+              await Promise.all([refetchJobs(), refetchCurrent(), refetchHistory()]);
+            } catch (err) {
+              message.error(getApiErrorMessage(err));
+            }
           }}
         />
       )}

@@ -8,6 +8,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Jobs.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
 using MediatR;
@@ -106,6 +107,13 @@ public sealed class UploadSignedServiceAgreementCommandHandler : IRequestHandler
                 "AGREEMENT_CHANGE_REQUESTED");
         }
 
+        if (JobDates.IsApplicationDeadlineExpired(job.ApplicationDeadline))
+        {
+            throw new ConflictException(
+                "Tin tuyển dụng đã quá hạn nhận hồ sơ. Vui lòng gia hạn hạn nộp hồ sơ hoặc đóng tin.",
+                "JOB_DEADLINE_EXPIRED");
+        }
+
         var companyUser = await _companyUsers.GetByUserIdAsync(request.UserId, ct);
         if (companyUser == null || companyUser.CompanyId != agreement.CompanyId || companyUser.Status != "ACTIVE")
         {
@@ -143,13 +151,17 @@ public sealed class UploadSignedServiceAgreementCommandHandler : IRequestHandler
         agreement.SignerEmailSnapshot = user?.Email;
         agreement.ConcurrencyToken = Guid.NewGuid();
 
+        var deadlineHint = job.ApplicationDeadline.HasValue
+            ? $" (Hạn nộp hồ sơ: {job.ApplicationDeadline.Value.AddHours(7):dd/MM/yyyy})"
+            : string.Empty;
+
         // Gửi thông báo cho Internal HR và Doanh nghiệp
         if (_notifier != null)
         {
             await _notifier.NotifyRoleAsync("INTERNAL_HR", new AppNotice(
                 "JOB",
                 "Doanh nghiệp đã tải lên hợp đồng đã ký",
-                $"Doanh nghiệp {agreement.CompanyNameSnapshot} đã tải lên văn bản hợp đồng đã ký cho tin \"{job.Title}\". Vui lòng xem xét và công khai tin tuyển dụng.",
+                $"Doanh nghiệp {agreement.CompanyNameSnapshot} đã tải lên văn bản hợp đồng đã ký cho tin \"{job.Title}\"{deadlineHint}. Vui lòng xem xét và công khai tin tuyển dụng.",
                 "JOB",
                 job.JobId,
                 $"/hr/jobs?status=PENDING_AGREEMENT&highlight={job.JobId}"
