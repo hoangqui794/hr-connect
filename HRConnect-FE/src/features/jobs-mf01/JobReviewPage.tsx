@@ -112,9 +112,14 @@ const EMPTY_STATE_COPY: Record<StatusFilter, { title: string; description: strin
 
 const QueueItem: React.FC<{ job: Job; selected: boolean; onSelect: () => void }> = ({ job, selected, onSelect }) => {
   const isChangeRequested = job.agreementStatus === 'CHANGE_REQUESTED';
+  const isReadyToPublish =
+    job.status === 'PENDING_AGREEMENT' &&
+    (Boolean(job.hasSignedAgreement) || job.agreementStatus === 'SIGNED');
   const statusMeta = isChangeRequested
     ? { label: 'DN yêu cầu sửa', color: 'warning' }
-    : (JOB_STATUS[job.status as JobStatus] ?? { label: job.status, color: 'default' });
+    : isReadyToPublish
+      ? { label: 'Chờ công khai', color: 'success' }
+      : (JOB_STATUS[job.status as JobStatus] ?? { label: job.status, color: 'default' });
 
   return (
     <li id={`job-queue-item-${job.jobId}`}>
@@ -243,7 +248,14 @@ export const JobReviewPage: React.FC = () => {
           j.location?.toLowerCase().includes(q)
       );
     }
-    return list.filter((j) => j.status !== 'DRAFT').sort((a, b) => new Date(waitingSince(b)).getTime() - new Date(waitingSince(a)).getTime());
+    return list.filter((j) => j.status !== 'DRAFT').sort((a, b) => {
+      if (statusFilter === 'PENDING_AGREEMENT') {
+        const aReady = a.hasSignedAgreement || a.agreementStatus === 'SIGNED' ? 1 : 0;
+        const bReady = b.hasSignedAgreement || b.agreementStatus === 'SIGNED' ? 1 : 0;
+        if (aReady !== bReady) return bReady - aReady;
+      }
+      return new Date(waitingSince(b)).getTime() - new Date(waitingSince(a)).getTime();
+    });
   }, [queue.data, pendingAgreementQueue.data, allJobsQueue.data, statusFilter, searchKeyword]);
 
   // Tự động chọn item khi danh sách tải xong hoặc khi có highlightParam từ thông báo
