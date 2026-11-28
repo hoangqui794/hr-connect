@@ -1097,19 +1097,35 @@ export const JobReviewPage: React.FC = () => {
                             <span className="text-sm font-semibold text-slate-800">
                               {isJobDeposited(job)
                                 ? 'Doanh nghiệp đã nộp cọc · Chờ HR xác nhận'
-                                : 'Đã duyệt nội dung · Chờ doanh nghiệp thanh toán'}
+                                : isDeadlineExpired(job.applicationDeadline)
+                                  ? 'Tin đã quá hạn nhận hồ sơ · Tạm khóa thanh toán'
+                                  : 'Đã duyệt nội dung · Chờ doanh nghiệp thanh toán'}
                             </span>
                             <Tag
-                              color={isJobDeposited(job) ? 'success' : 'processing'}
+                              color={
+                                isJobDeposited(job)
+                                  ? 'success'
+                                  : isDeadlineExpired(job.applicationDeadline)
+                                    ? 'error'
+                                    : 'processing'
+                              }
                               className="m-0 font-medium text-xs"
                             >
-                              {isJobDeposited(job) ? 'Đã nộp cọc' : 'Chờ thanh toán'}
+                              {isJobDeposited(job)
+                                ? 'Đã nộp cọc'
+                                : isDeadlineExpired(job.applicationDeadline)
+                                  ? 'Hết hạn nộp'
+                                  : 'Chờ thanh toán'}
                             </Tag>
                           </div>
                           <p className="text-xs text-slate-500 m-0 leading-relaxed max-w-2xl">
                             {isJobDeposited(job) ? (
                               <>
                                 Doanh nghiệp đã xác nhận nộp cọc <strong>{formatMoney(sourcingDepositAmount(job) ?? 0, 'VND')}</strong>. Vui lòng đối soát thanh toán và bấm xác nhận để công khai tin tuyển dụng.
+                              </>
+                            ) : isDeadlineExpired(job.applicationDeadline) ? (
+                              <>
+                                Doanh nghiệp không thể thanh toán cho tin đã quá hạn nhận hồ sơ. Chờ doanh nghiệp gia hạn hạn nộp hoặc đóng tin này.
                               </>
                             ) : isAwaitingSourcingDeposit(job) ? (
                               <>
@@ -1137,13 +1153,25 @@ export const JobReviewPage: React.FC = () => {
                             Xác nhận đã nhận cọc & Công khai tin
                           </Button>
                         ) : (
-                          <Tooltip title="Doanh nghiệp cần nộp cọc / thanh toán gói trước khi tin được công khai. Hệ thống sẽ cho phép xác nhận kích hoạt tin sau khi doanh nghiệp nộp cọc.">
+                          <Tooltip
+                            title={
+                              isDeadlineExpired(job.applicationDeadline)
+                                ? 'Tin đã quá hạn nhận hồ sơ nên hệ thống tạm khóa thanh toán cho tới khi doanh nghiệp gia hạn.'
+                                : isAwaitingSourcingDeposit(job)
+                                  ? 'Doanh nghiệp cần đặt cọc trước khi tin được công khai.'
+                                  : 'Doanh nghiệp cần thanh toán phí đăng tin trước khi tin được công khai.'
+                            }
+                          >
                             <Button
                               disabled
                               icon={<ClockCircleOutlined />}
                               className="rounded-lg h-9 font-medium text-slate-500 bg-slate-100 border-slate-200 cursor-not-allowed"
                             >
-                              Đợi DN đặt cọc
+                              {isDeadlineExpired(job.applicationDeadline)
+                                ? 'Đã hết hạn nộp'
+                                : isAwaitingSourcingDeposit(job)
+                                  ? 'Đợi DN đặt cọc'
+                                  : 'Đợi DN thanh toán'}
                             </Button>
                           </Tooltip>
                         )}
