@@ -303,7 +303,7 @@ public class LoginCommandHandlerTests
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
         await act.Should().ThrowAsync<ForbiddenException>()
-            .WithMessage("Hồ sơ đăng ký của bạn đã bị từ chối.");
+            .WithMessage("Hồ sơ đăng ký của bạn đã bị từ chối*");
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public class LoginCommandHandlerTests
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
         await act.Should().ThrowAsync<ForbiddenException>()
-            .WithMessage("Hồ sơ đăng ký của bạn đã bị từ chối.");
+            .WithMessage("Hồ sơ đăng ký của bạn đã bị từ chối*");
     }
 
     [Fact]

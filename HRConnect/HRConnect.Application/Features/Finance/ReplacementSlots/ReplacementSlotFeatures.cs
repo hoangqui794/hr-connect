@@ -150,12 +150,18 @@ public sealed class CancelReplacementSlotCommandHandler : IRequestHandler<Cancel
     private readonly IFinanceRepository _financeRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditLogService _auditLogService;
+    private readonly IAppNotifier? _notifier;
 
-    public CancelReplacementSlotCommandHandler(IFinanceRepository financeRepository, IUnitOfWork unitOfWork, IAuditLogService auditLogService)
+    public CancelReplacementSlotCommandHandler(
+        IFinanceRepository financeRepository,
+        IUnitOfWork unitOfWork,
+        IAuditLogService auditLogService,
+        IAppNotifier? notifier = null)
     {
         _financeRepository = financeRepository;
         _unitOfWork = unitOfWork;
         _auditLogService = auditLogService;
+        _notifier = notifier;
     }
 
     public async Task<ReplacementSlotDto> Handle(CancelReplacementSlotCommand request, CancellationToken cancellationToken)
@@ -198,6 +204,22 @@ public sealed class CancelReplacementSlotCommandHandler : IRequestHandler<Cancel
             OldValues = new { status = oldStatus },
             NewValues = new { status = slot.Status, reason },
         }, cancellationToken);
+
+        // The Client company is told that its free replacement slot is closed (no refund on cancellation).
+        if (_notifier != null && slot.Job != null)
+        {
+            await _notifier.NotifyCompanyAsync(
+                slot.Job.CompanyId,
+                new AppNotice(
+                    "WARRANTY",
+                    "Suất tuyển thay thế đã được hủy",
+                    $"HR Connect đã hủy suất tuyển thay thế cho vị trí \"{slot.Job.Title}\". Lý do: {reason}. Việc hủy suất không phát sinh hoàn phí.",
+                    "REPLACEMENT_SLOT",
+                    slot.ReplacementSlotId,
+                    "/client/warranty"),
+                cancellationToken);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ReplacementSlotMapping.ToDto(slot);
     }

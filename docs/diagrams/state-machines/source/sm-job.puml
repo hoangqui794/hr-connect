@@ -19,10 +19,13 @@ PENDING_AGREEMENT --> ACTIVE : Agreement signed via OTP or PDF (HEADHUNT)
 PENDING_AGREEMENT --> PENDING_PAYMENT : Agreement signed for CV_SOURCING (deposit required)
 PENDING_AGREEMENT --> REJECTED : HR rejects (terms not agreed)
 PENDING_PAYMENT --> ACTIVE : VNPay / Admin records fee or deposit
+PENDING_PAYMENT --> CLOSED : Client closes (cancels unpaid fees)
 ACTIVE --> PAUSED : Client pauses
 PAUSED --> ACTIVE : Client resumes
-ACTIVE --> CLOSED : Filled / expired / closed
+ACTIVE --> CLOSED : Filled / Client closes
+ACTIVE --> EXPIRED : Deadline / package duration elapsed
 CLOSED --> ACTIVE : Reopened for replacement
 PAUSED --> CLOSED : Client closes
+EXPIRED --> [*]
 CLOSED --> [*]
 @enduml

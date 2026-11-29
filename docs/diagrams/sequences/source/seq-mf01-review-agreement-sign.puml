@@ -22,11 +22,11 @@ API -> H : Send(RespondToServiceAgreementCommand)
 alt Action == REQUEST_CHANGES
 H -> DB : Update Agreement -> CHANGE_REQUESTED & notify Internal HR
 API --> CL : 200 OK (Change Request Recorded)
-else Action == ACCEPT & Upload Signed Agreement Copy
+else Action == ACCEPT & Upload Wet-Signed PDF Copy
 H -> DB : Update Agreement -> ACCEPTED
 CL -> API : POST /api/v1/client/jobs/{id}/service-agreements/{aid}/upload-signed
 API -> H : Send(UploadSignedServiceAgreementCommand)
-H -> R2 : Upload signed PDF/Docx copy (max 25MB)
+H -> R2 : Upload signed PDF copy (SHA-256 verified)
 H -> DB : Save SignedDocumentStorageKey, SignedAt & notify Internal HR
 API --> CL : 200 OK (Signed Copy Uploaded)
 HR -> API : POST /api/v1/internal/jobs/{id}/approve (Verify signed copy)

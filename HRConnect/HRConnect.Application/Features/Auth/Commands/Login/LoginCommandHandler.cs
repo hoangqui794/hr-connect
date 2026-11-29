@@ -153,7 +153,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponse>
             if (isRequestRejected || isCompanyRejected)
             {
                 _logger.LogWarning("Đăng nhập từ chối: Đăng ký doanh nghiệp của {Email} đã bị từ chối.", normalizedEmail);
-                throw new ForbiddenException("Hồ sơ đăng ký của bạn đã bị từ chối.");
+                var reason = string.IsNullOrWhiteSpace(clientRequest?.ReviewNote) ? null : clientRequest!.ReviewNote!.Trim();
+                throw new ForbiddenException(
+                    (reason == null ? "Hồ sơ đăng ký của bạn đã bị từ chối." : $"Hồ sơ đăng ký của bạn đã bị từ chối. Lý do: {reason}.")
+                    + " Bạn có thể đăng ký lại bằng chính email và mật khẩu này để gửi lại hồ sơ doanh nghiệp.");
             }
 
             var isRequestPending = clientRequest != null && (string.Equals(clientRequest.Status, "PENDING", StringComparison.OrdinalIgnoreCase) || string.Equals(clientRequest.Status, "UNDER_REVIEW", StringComparison.OrdinalIgnoreCase));

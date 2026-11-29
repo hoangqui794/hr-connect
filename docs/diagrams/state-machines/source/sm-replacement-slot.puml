@@ -13,8 +13,8 @@ left to right direction
 WAITING_PAYMENT --> OPEN : Client pays service fee
 WAITING_PAYMENT --> CANCELLED : Cancelled before payment
 OPEN --> FILLED : Replacement candidate placed (free)
-OPEN --> EXPIRED : Replacement window expired
-OPEN --> CANCELLED : Client / Admin cancels
+OPEN --> EXPIRED : Unfilled after 1 auto-extension (30d, 30% refund)
+OPEN --> CANCELLED : Client requests & HR confirms (no refund)
 FILLED --> [*]
 EXPIRED --> [*]
 CANCELLED --> [*]

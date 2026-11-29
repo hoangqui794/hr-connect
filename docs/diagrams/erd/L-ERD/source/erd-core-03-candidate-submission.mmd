@@ -5,106 +5,116 @@ config:
 ---
 erDiagram
   Candidate {
-    PK CandidateId
-    FK UserId
-    FK MergedIntoCandidateId
-    Attribute FullName
-    Attribute NormalizedEmail
-    Attribute NormalizedPhone
-    Attribute Status
+    key CandidateId PK
+    key UserId FK
+    key MergedIntoCandidateId FK
+    attr FullName
+    attr NormalizedEmail
+    attr NormalizedPhone
+    attr Status
   }
   CandidateCv {
-    PK CvId
-    FK CandidateId
-    FK UploadedByUserId
-    Attribute FileName
-    Attribute SourceType
-    Attribute AllowAffiliateReuse
-    Attribute Status
+    key CvId PK
+    key CandidateId FK
+    key UploadedByUserId FK
+    attr FileName
+    attr SourceType
+    attr AllowAffiliateReuse
+    attr Status
   }
   CandidateIdentityClaim {
-    PK ClaimId
-    FK RequesterUserId
-    FK TargetCandidateId
-    FK ReviewedBy
-    Attribute EvidenceUrl
-    Attribute Status
+    key ClaimId PK
+    key RequesterUserId FK
+    key TargetCandidateId FK
+    key ReviewedBy FK
+    attr EvidenceUrl
+    attr Status
   }
   CandidateDuplicateCase {
-    PK DuplicateCaseId
-    FK CandidateAId
-    FK CandidateBId
-    FK CanonicalCandidateId
-    FK SubmissionId
-    Attribute ConfidenceScore
-    Attribute Status
+    key DuplicateCaseId PK
+    key CandidateAId FK
+    key CandidateBId FK
+    key CanonicalCandidateId FK
+    key SubmissionId FK
+    attr ConfidenceScore
+    attr Status
   }
   Job {
-    PK JobId
-    FK CompanyId
-    FK ServiceTypeId
-    FK CreatedBy
-    FK CurrentServiceAgreementId
-    Attribute Title
-    Attribute Quantity
-    Attribute FeeMultiplier
-    Attribute WarrantyDays
-    Attribute SourcingTarget
-    Attribute Status
+    key JobId PK
+    key CompanyId FK
+    key ServiceTypeId FK
+    key CreatedBy FK
+    key CurrentServiceAgreementId FK
+    attr Title
+    attr Quantity
+    attr FeeMultiplier
+    attr WarrantyDays
+    attr SourcingTarget
+    attr Status
   }
   Submission {
-    PK SubmissionId
-    FK CandidateId
-    FK CvId
-    FK JobId
-    FK SubmittedBy
-    FK ReplacementSlotId
-    Attribute Source
-    Attribute Status
+    key SubmissionId PK
+    key CandidateId FK
+    key CvId FK
+    key JobId FK
+    key SubmittedBy FK
+    key ReplacementSlotId FK
+    attr Source
+    attr Status
   }
   SubmissionConsent {
-    PK ConsentId
-    FK SubmissionId
-    Attribute ConsentTokenHash
-    Attribute RespondedAt
-    Attribute ExpiresAt
-    Attribute Status
+    key ConsentId PK
+    key SubmissionId FK
+    attr ConsentTokenHash
+    attr RespondedAt
+    attr ExpiresAt
+    attr Status
   }
   Application {
-    PK ApplicationId
-    FK JobId
-    FK CandidateId
-    FK AcceptedSubmissionId
-    FK ReplacementSlotId
-    Attribute CurrentStage
-    Attribute Status
+    key ApplicationId PK
+    key JobId FK
+    key CandidateId FK
+    key AcceptedSubmissionId FK
+    key ReplacementSlotId FK
+    attr CurrentStage
+    attr Status
   }
   Attribution {
-    PK AttributionId
-    FK ApplicationId
-    FK AffiliateId
-    FK WinningSubmissionId
-    Attribute RuleApplied
-    Attribute Status
+    key AttributionId PK
+    key ApplicationId FK
+    key AffiliateId FK
+    key WinningSubmissionId FK
+    attr RuleApplied
+    attr Status
   }
   AffiliateProfile {
-    PK AffiliateId
-    FK UserId
-    Attribute BankName
-    Attribute BankAccountNumber
-    Attribute Status
+    key AffiliateId PK
+    key UserId FK
+    attr BankName
+    attr BankAccountNumber
+    attr Status
   }
   Dispute {
-    PK DisputeId
-    FK SubmissionId
-    FK AttributionId
-    FK CommissionId
-    FK CandidateDuplicateCaseId
-    FK RaisedBy
-    Attribute DisputeType
-    Attribute Resolution
-    Attribute Status
+    key DisputeId PK
+    key SubmissionId FK
+    key AttributionId FK
+    key CommissionId FK
+    key CandidateDuplicateCaseId FK
+    key RaisedBy FK
+    attr DisputeType
+    attr Resolution
+    attr Status
   }
+  CandidateJobMatch {
+    key CandidateJobMatchId PK
+    key CandidateId FK
+    key JobId FK
+    key CvId FK
+    attr MatchScore
+    attr MatchTier
+    attr Status
+  }
+
   Candidate ||--|{ CandidateCv : "owns"
   Candidate ||--o{ CandidateIdentityClaim : "claimed via"
   Candidate ||--o{ CandidateDuplicateCase : "evaluated in"
@@ -120,3 +130,6 @@ erDiagram
   Submission |o--o{ Dispute : "disputed in"
   Attribution |o--o{ Dispute : "contested in"
   CandidateDuplicateCase |o--o{ Dispute : "escalates to"
+  Candidate ||--o{ CandidateJobMatch : "receives"
+  Job ||--o{ CandidateJobMatch : "suggested for"
+  CandidateCv |o--o{ CandidateJobMatch : "evaluated via"

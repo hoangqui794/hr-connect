@@ -91,6 +91,12 @@ public class CandidateCvRepository : ICandidateCvRepository
 
     public void Delete(CandidateCv candidateCv)
     {
+        // Job suggestions are derived from the CV (FK fk_candidate_job_match_cv_owner); drop them with it,
+        // otherwise deleting a primary CV after the job-match worker ran fails with HTTP 500.
+        var matches = _context.CandidateJobMatches
+            .Where(m => m.CandidateId == candidateCv.CandidateId && m.CvId == candidateCv.CvId)
+            .ToList();
+        _context.CandidateJobMatches.RemoveRange(matches);
         _context.CandidateCvs.Remove(candidateCv);
     }
 

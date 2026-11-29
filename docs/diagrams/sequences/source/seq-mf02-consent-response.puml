@@ -18,10 +18,17 @@ H -> DB : Update Consent -> DECLINED/EXPIRED, Submission -> CONSENT_REJECTED
 H --> API : Return ConsentResponseDto
 API --> FE : 200 OK (Consent Declined / Expired)
 else Decision == CONFIRM
+H -> DB : Check Layer 2 duplicate (CV SHA-256 + NormalizedNameHash)
+alt Layer 2 HIGH-risk DuplicateCase Exists
+H -> DB : Update Consent -> CONFIRMED, hold Submission at PENDING_IDENTITY_REVIEW
+H --> API : Return ConsentResponseDto (Awaiting Admin Merge)
+API --> FE : 200 OK (Pending Identity Review)
+else Clean & Eligible
 H -> P : AcceptAsync(submission) & GrantAttributionAsync()
 P -> DB : Insert Application (SUBMITTED) & Attribution (ACTIVE) to Affiliate
 H -> AI : TriggerScoringAsync(applicationId) -> AiMatchResult PENDING
 H --> API : Return ConsentResponseDto (ApplicationId)
 API --> FE : 200 OK (Application Created & Attributed)
+end
 end
 @enduml

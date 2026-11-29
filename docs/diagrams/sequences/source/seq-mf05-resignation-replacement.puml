@@ -17,9 +17,15 @@ HR -> API : POST /api/v1/placements/{id}/resignation/resolve (Confirmed, Note)
 API -> H : Send(ResolveResignationCommand)
 alt Confirmed == true (Candidate Left During Warranty)
 H -> DB : Update Warranty -> VOIDED, Placement -> LEFT_DURING_WARRANTY
-H -> DB : Update Commission -> CANCELLED & open ReplacementSlot (OPEN / WAITING_PAYMENT)
+H -> DB : Update Commission -> CANCELLED & open ReplacementSlot (reopen CLOSED Job)
 H --> AF : Notify Affiliate: Commission cancelled due to early resignation
 API --> HR : 200 OK (Replacement Slot Opened)
+opt Client Requests Cancellation of Open ReplacementSlot
+CL -> API : POST /api/v1/client/replacement-slots/{slotId}/cancel-request (Reason)
+API -> DB : Record cancellation request & notify Internal HR
+HR -> API : POST /api/v1/internal/replacement-slots/{slotId}/cancel
+API -> DB : Update ReplacementSlot -> CANCELLED (no REPLACEMENT_REFUND)
+end
 else Confirmed == false (Claim Rejected)
 H -> DB : Restore Warranty -> ACTIVE & Commission -> IN_WARRANTY
 H --> AF : Notify Affiliate: Warranty restored

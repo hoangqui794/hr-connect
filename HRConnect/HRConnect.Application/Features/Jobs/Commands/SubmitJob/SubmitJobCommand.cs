@@ -90,6 +90,12 @@ public sealed class SubmitJobCommandHandler : IRequestHandler<SubmitJobCommand, 
                 throw new BadRequestException("JOB_POSTING_PACKAGE_REQUIRED: Vui lòng chọn gói đăng tin tuyển dụng hợp lệ (FREE hoặc STANDARD) trước khi gửi duyệt.");
             }
 
+            if (!package.IsActive)
+            {
+                // Submitting a draft is when the package is bought; jobs submitted before the switch-off keep theirs.
+                throw new BadRequestException("Gói đăng tin này đã ngừng bán. Vui lòng chọn gói đăng tin khác.", "JOB_POSTING_PACKAGE_INACTIVE");
+            }
+
             var now = DateTime.UtcNow;
             job.MaxApplications = package.MaxApplications;
             var existingFee = await _jobs.GetPostingFeeByJobIdAsync(job.JobId, ct)

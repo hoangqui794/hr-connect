@@ -120,9 +120,24 @@ class Payout <<entity>> {
   + Status : string
   + AttemptNo : int
 }
+class OnlinePayment <<entity>> {
+  + OnlinePaymentId : Guid
+  + TargetType : string
+  + TargetId : Guid
+  + TxnRef : string
+  + Amount : decimal
+  + Status : string
+}
+class ReplacementSlotFeatures <<handler>> {
+  - _finance : IFinanceRepository
+  --
+  + RequestCancelAsync(cmd, ct) : Task
+  + ConfirmCancelAsync(cmd, ct) : Task
+}
 FinanceEndpoints ..> SettlementCommandHandlers : sends
 WarrantyEndpoints ..> ReportResignationCommandHandler : sends
 WarrantyEndpoints ..> ResolveResignationCommandHandler : sends
+WarrantyEndpoints ..> ReplacementSlotFeatures : cancel slot
 WarrantyProgressWorker ..> WarrantyProgressService : runs daily
 PlacementFinanceService ..|> IPlacementFinanceService
 PlacementFinanceService --> ServiceFee : creates
@@ -137,9 +152,12 @@ SettlementCommandHandlers --> Payout : records
 ReportResignationCommandHandler --> Warranty : marks claimed
 ResolveResignationCommandHandler --> Warranty : voids / restores
 ResolveResignationCommandHandler --> ReplacementSlot : opens slot
+ReplacementSlotFeatures --> ReplacementSlot : cancels (no refund)
 WarrantyProgressService --> Warranty : completes
 WarrantyProgressService --> ServiceFee : marks due/overdue
+WarrantyProgressService --> ReplacementSlot : extends / refunds
 ServiceFee --> ReplacementSlot : 0..*
+ServiceFee |o--o{ OnlinePayment : settled via
 Commission *-- CommissionAdjustment : 0..*
 Commission *-- Payout : 0..*
 @enduml

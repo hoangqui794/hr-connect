@@ -13,7 +13,9 @@ PENDING --> PENDING : Affiliate resends (cooldown & max count)
 PENDING --> CONFIRMED : Candidate confirms consent
 PENDING --> DECLINED : Candidate declines
 PENDING --> EXPIRED : Consent window expired (worker)
+PENDING --> CANCELLED : Cancelled on duplicate merge / closure
 CONFIRMED --> [*]
 DECLINED --> [*]
 EXPIRED --> [*]
+CANCELLED --> [*]
 @enduml
