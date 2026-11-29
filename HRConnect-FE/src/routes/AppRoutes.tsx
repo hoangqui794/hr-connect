@@ -93,7 +93,7 @@ const ConsoleProfilePage = React.lazy(() =>
   import('@/features/admin-console/AdminProfileAndPlaceholders').then((m) => ({ default: m.AdminProfilePage }))
 );
 const ConsoleDisputesPlaceholder = React.lazy(() =>
-  import('@/features/admin-console/AdminProfileAndPlaceholders').then((m) => ({ default: m.AdminDisputesPlaceholder }))
+  import('@/features/admin-console/AdminDisputesPage').then((m) => ({ default: m.AdminDisputesPage }))
 );
 const ConsolePayoutsPlaceholder = React.lazy(() =>
   import('@/features/finance-mf05/AdminFinancePage').then((m) => ({ default: m.AdminFinancePage }))
