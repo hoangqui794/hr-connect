@@ -9,16 +9,16 @@ participant "SubmitCandidateCommandHandler" as H
 participant "Cloudflare R2 Storage" as R2
 participant "PostgreSQL" as DB
 participant "Resend Email Service" as MAIL
-AF -> FE : Enter Candidate info (email, phone) & upload CV PDF
+AF -> FE : Enter Candidate info & upload PDF CV (or reuse eligible Library CV)
 FE -> API : POST /api/v1/jobs/{id}/candidate-submissions
 API -> H : Send(SubmitCandidateCommand)
-H -> R2 : Upload validated Affiliate CV PDF
+H -> R2 : Upload validated Affiliate CV PDF (or verify Library CV reuse rules)
 H -> DB : Match or create Candidate by normalized email / phone
-H -> DB : Check duplicate Submission or pending Consent for this Job
-alt Candidate already submitted or Consent pending
-H -> DB : Insert Submission (BLOCKED_DUPLICATE), preserve first Attribution
-H --> API : Throw ConflictException (BLOCKED_DUPLICATE)
-API --> FE : 409 Conflict (Duplicate Referral)
+H -> DB : Check Layer 1 duplicate, pending Consent & 30d Client Ownership
+alt Duplicate, Pending Consent, or Client-Owned (HEADHUNT_COD / CV_SOURCING)
+H -> DB : Insert Submission (BLOCKED_DUPLICATE) or reject conflict
+H --> API : Throw ConflictException (BLOCKED_DUPLICATE / CANDIDATE_OWNED_BY_CLIENT)
+API --> FE : 409 Conflict (Duplicate / Owned by Client)
 else First Valid Referral for this Job
 H -> DB : Insert Submission (PENDING_CONSENT) & SubmissionConsent (TokenHash)
 H -> MAIL : Send Consent confirmation email with tokenized link

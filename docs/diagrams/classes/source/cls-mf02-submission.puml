@@ -1,7 +1,14 @@
 @startuml cls-mf02-submission
 title cls MF-02: Application, Referral, Consent and Attribution
 left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam roundcorner 0
 skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classHeaderBackgroundColor #FFFFFF
+skinparam classBorderColor #0F172A
+skinparam classArrowColor #0F172A
 class JobApplicationEndpoints <<endpoint>> {
   + MapCandidateApplicationEndpoints(app) : void
   + ApplyJob(jobId, cmd, sender) : Task<IResult>
@@ -105,6 +112,37 @@ class Dispute <<entity>> {
   + Status : string
   + Resolution : string?
 }
+class CandidateDuplicateCase <<entity>> {
+  + DuplicateCaseId : Guid
+  + CandidateAId : Guid
+  + CandidateBId : Guid
+  + CanonicalCandidateId : Guid?
+  + SubmissionId : Guid?
+  + RiskLevel : string
+  + Status : string
+}
+class ResolveCandidateDuplicateCaseCommandHandler <<handler>> {
+  - _duplicates : ICandidateDuplicateRepository
+  - _acceptancePolicy : SubmissionAcceptancePolicy
+  --
+  + Handle(cmd, ct) : Task<DuplicateCaseDto>
+}
+class ApproveIdentityClaimCommandHandler <<handler>> {
+  - _claims : ICandidateIdentityClaimRepository
+  - _candidates : ICandidateRepository
+  - _audit : IAuditLogService
+  --
+  + Handle(cmd, ct) : Task<ApproveIdentityClaimResponse>
+}
+class CandidateIdentityClaim <<entity>> {
+  + ClaimId : Guid
+  + RequesterCandidateId : Guid
+  + TargetCandidateId : Guid?
+  + NormalizedEmail : string
+  + TokenHash : string
+  + Status : string
+  + ExpiresAt : DateTime
+}
 JobApplicationEndpoints ..> ApplyJobCommandHandler : sends
 JobApplicationEndpoints ..> SubmitCandidateCommandHandler : sends
 SubmissionConsentEndpoints ..> RespondSubmissionConsentCommandHandler : sends
@@ -114,12 +152,19 @@ ApplyJobCommandHandler ..> IMf03ScoringTrigger : queues AI
 SubmitCandidateCommandHandler ..> ICvStorageService : stores CV
 SubmitCandidateCommandHandler --> Submission : creates
 SubmitCandidateCommandHandler --> SubmissionConsent : creates
+SubmitCandidateCommandHandler --> CandidateDuplicateCase : opens HIGH-risk
 RespondSubmissionConsentCommandHandler ..> SubmissionAcceptancePolicy : accepts
 RespondSubmissionConsentCommandHandler ..> IMf03ScoringTrigger : queues AI
+ResolveCandidateDuplicateCaseCommandHandler --> CandidateDuplicateCase : merges
+ResolveCandidateDuplicateCaseCommandHandler ..> SubmissionAcceptancePolicy : finalizes
+ApproveIdentityClaimCommandHandler --> CandidateIdentityClaim : approves & merges
+ApproveIdentityClaimCommandHandler --> Candidate : sets MergedIntoCandidateId
+Candidate --> CandidateIdentityClaim : 0..*
 SubmissionConsentExpiryService --> SubmissionConsent : expires
 Candidate *-- CandidateCv : 0..*
 Candidate --> Submission : 0..*
 Submission --> SubmissionConsent : 0..1
+Submission --> CandidateDuplicateCase : 0..*
 SubmissionAcceptancePolicy --> Application : creates
 Application --> Attribution : 0..1
 Attribution --> Dispute : 0..*

@@ -5,94 +5,94 @@ config:
 ---
 erDiagram
   Job {
-    PK JobId
-    FK CompanyId
-    FK ServiceTypeId
-    FK CreatedBy
-    FK CurrentServiceAgreementId
-    Attribute Title
-    Attribute Quantity
-    Attribute FeeMultiplier
-    Attribute WarrantyDays
-    Attribute SourcingTarget
-    Attribute Status
+    key JobId PK
+    key CompanyId FK
+    key ServiceTypeId FK
+    key CreatedBy FK
+    key CurrentServiceAgreementId FK
+    attr Title
+    attr Quantity
+    attr FeeMultiplier
+    attr WarrantyDays
+    attr SourcingTarget
+    attr Status
   }
   Candidate {
-    PK CandidateId
-    FK UserId
-    FK MergedIntoCandidateId
-    Attribute FullName
-    Attribute NormalizedEmail
-    Attribute NormalizedPhone
-    Attribute Status
+    key CandidateId PK
+    key UserId FK
+    key MergedIntoCandidateId FK
+    attr FullName
+    attr NormalizedEmail
+    attr NormalizedPhone
+    attr Status
   }
   Application {
-    PK ApplicationId
-    FK JobId
-    FK CandidateId
-    FK AcceptedSubmissionId
-    FK ReplacementSlotId
-    Attribute CurrentStage
-    Attribute Status
+    key ApplicationId PK
+    key JobId FK
+    key CandidateId FK
+    key AcceptedSubmissionId FK
+    key ReplacementSlotId FK
+    attr CurrentStage
+    attr Status
   }
   ApplicationStatusHistory {
-    PK ApplicationStatusHistoryId
-    FK ApplicationId
-    FK ChangedBy
-    Attribute OldStatus
-    Attribute NewStatus
-    Attribute ReasonCode
+    key ApplicationStatusHistoryId PK
+    key ApplicationId FK
+    key ChangedBy FK
+    attr OldStatus
+    attr NewStatus
+    attr ReasonCode
   }
   AiMatchResult {
-    PK MatchResultId
-    FK ApplicationId
-    Attribute MatchScore
-    Attribute MatchTier
-    Attribute KnockedOut
-    Attribute Status
+    key MatchResultId PK
+    key ApplicationId FK
+    attr MatchScore
+    attr MatchTier
+    attr KnockedOut
+    attr Status
   }
   SourcingDelivery {
-    PK DeliveryId
-    FK JobId
-    FK ApplicationId
-    Attribute ReviewDueAt
-    Attribute Status
+    key DeliveryId PK
+    key JobId FK
+    key ApplicationId FK
+    attr ReviewDueAt
+    attr Status
   }
   Interview {
-    PK InterviewId
-    FK ApplicationId
-    FK CreatedBy
-    Attribute RoundNumber
-    Attribute ScheduledAt
-    Attribute CandidateConfirmed
-    Attribute Result
-    Attribute Status
+    key InterviewId PK
+    key ApplicationId FK
+    key CreatedBy FK
+    attr RoundNumber
+    attr ScheduledAt
+    attr CandidateConfirmed
+    attr Result
+    attr Status
   }
   Offer {
-    PK OfferId
-    FK ApplicationId
-    FK CreatedBy
-    Attribute BaseSalary
-    Attribute ProposedStartDate
-    Attribute Status
+    key OfferId PK
+    key ApplicationId FK
+    key CreatedBy FK
+    attr BaseSalary
+    attr ProposedStartDate
+    attr Status
   }
   Placement {
-    PK PlacementId
-    FK ApplicationId
-    FK OfferId
-    FK ReplacementSlotId
-    FK ConfirmedBy
-    Attribute ActualStartDate
-    Attribute Status
+    key PlacementId PK
+    key ApplicationId FK
+    key OfferId FK
+    key ReplacementSlotId FK
+    key ConfirmedBy FK
+    attr ActualStartDate
+    attr Status
   }
   PlacementReconciliation {
-    PK ReconciliationId
-    FK ApplicationId
-    FK PlacementId
-    FK ReviewedBy
-    Attribute ClaimedOutcome
-    Attribute ResolutionAction
-    Attribute Status
+    key ReconciliationId PK
+    key ApplicationId FK
+    key PlacementId FK
+    key ReviewedBy FK
+    attr ClaimedOutcome
+    attr ResolutionAction
+    attr Status
   }
   Job ||--o{ Application : "tracks"
   Candidate ||--o{ Application : "applies via"

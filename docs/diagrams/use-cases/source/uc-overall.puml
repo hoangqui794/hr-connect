@@ -96,7 +96,6 @@ actor "Payment Gateway - VNPay\n(Online Payment & IPN)" as E_PAY <<External Syst
 ' <<include>>
 UC_REG ..> UC_OTP : <<include>>
 UC_CLAIM ..> UC_OTP : <<include>>
-UC_SA ..> UC_OTP : <<include>>
 UC_APPLY ..> UC_DUP : <<include>>
 UC_SUB ..> UC_DUP : <<include>>
 UC_APPLY ..> UC_AIEV : <<include>>

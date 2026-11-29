@@ -5,122 +5,122 @@ config:
 ---
 erDiagram
   Company {
-    PK CompanyId
-    Attribute CompanyName
-    Attribute TaxCode
-    Attribute VerificationStatus
+    key CompanyId PK
+    attr CompanyName
+    attr TaxCode
+    attr VerificationStatus
   }
   Job {
-    PK JobId
-    FK CompanyId
-    FK ServiceTypeId
-    FK CreatedBy
-    FK CurrentServiceAgreementId
-    Attribute Title
-    Attribute Quantity
-    Attribute FeeMultiplier
-    Attribute WarrantyDays
-    Attribute SourcingTarget
-    Attribute Status
+    key JobId PK
+    key CompanyId FK
+    key ServiceTypeId FK
+    key CreatedBy FK
+    key CurrentServiceAgreementId FK
+    attr Title
+    attr Quantity
+    attr FeeMultiplier
+    attr WarrantyDays
+    attr SourcingTarget
+    attr Status
   }
   Placement {
-    PK PlacementId
-    FK ApplicationId
-    FK OfferId
-    FK ReplacementSlotId
-    FK ConfirmedBy
-    Attribute ActualStartDate
-    Attribute Status
+    key PlacementId PK
+    key ApplicationId FK
+    key OfferId FK
+    key ReplacementSlotId FK
+    key ConfirmedBy FK
+    attr ActualStartDate
+    attr Status
   }
   Warranty {
-    PK WarrantyId
-    FK PlacementId
-    Attribute StartDate
-    Attribute EndDate
-    Attribute ResignationReason
-    Attribute Status
+    key WarrantyId PK
+    key PlacementId FK
+    attr StartDate
+    attr EndDate
+    attr ResignationReason
+    attr Status
   }
   ReplacementSlot {
-    PK ReplacementSlotId
-    FK JobId
-    FK OriginalPlacementId
-    FK ServiceFeeId
-    FK FilledByPlacementId
-    Attribute ExpiresAt
-    Attribute Status
+    key ReplacementSlotId PK
+    key JobId FK
+    key OriginalPlacementId FK
+    key ServiceFeeId FK
+    key FilledByPlacementId FK
+    attr ExpiresAt
+    attr Status
   }
   ServiceFee {
-    PK ServiceFeeId
-    FK PlacementId
-    FK JobId
-    FK CompanyId
-    Attribute Kind
-    Attribute Amount
-    Attribute DueDate
-    Attribute PaymentReference
-    Attribute Status
+    key ServiceFeeId PK
+    key PlacementId FK
+    key JobId FK
+    key CompanyId FK
+    attr Kind
+    attr Amount
+    attr DueDate
+    attr PaymentReference
+    attr Status
   }
   OnlinePayment {
-    PK OnlinePaymentId
-    FK CompanyId
-    FK CreatedBy
-    Attribute Provider
-    Attribute TargetType
-    Attribute TargetId
-    Attribute TxnRef
-    Attribute Amount
-    Attribute ProviderTransactionNo
-    Attribute Status
+    key OnlinePaymentId PK
+    key CompanyId FK
+    key CreatedBy FK
+    attr Provider
+    attr TargetType
+    attr TargetId
+    attr TxnRef
+    attr Amount
+    attr ProviderTransactionNo
+    attr Status
   }
   ServiceType {
-    PK ServiceTypeId
-    Attribute Code
-    Attribute Name
+    key ServiceTypeId PK
+    attr Code
+    attr Name
   }
   CommissionRule {
-    PK CommissionRuleId
-    FK ServiceTypeId
-    Attribute MilestoneType
-    Attribute RateType
-    Attribute RateValue
-    Attribute WarrantyRequired
+    key CommissionRuleId PK
+    key ServiceTypeId FK
+    attr MilestoneType
+    attr RateType
+    attr RateValue
+    attr WarrantyRequired
   }
   Attribution {
-    PK AttributionId
-    FK ApplicationId
-    FK AffiliateId
-    FK WinningSubmissionId
-    Attribute RuleApplied
-    Attribute Status
+    key AttributionId PK
+    key ApplicationId FK
+    key AffiliateId FK
+    key WinningSubmissionId FK
+    attr RuleApplied
+    attr Status
   }
   Commission {
-    PK CommissionId
-    FK AttributionId
-    FK PlacementId
-    FK SourcingDeliveryId
-    FK CommissionRuleId
-    Attribute MilestoneType
-    Attribute Amount
-    Attribute Status
+    key CommissionId PK
+    key AttributionId FK
+    key PlacementId FK
+    key SourcingDeliveryId FK
+    key CommissionRuleId FK
+    attr MilestoneType
+    attr Amount
+    attr Status
   }
   Payout {
-    PK PayoutId
-    FK CommissionId
-    FK RecordedBy
-    Attribute Amount
-    Attribute TransactionReference
-    Attribute Status
+    key PayoutId PK
+    key CommissionId FK
+    key RecordedBy FK
+    attr Amount
+    attr TransactionReference
+    attr Status
   }
   Dispute {
-    PK DisputeId
-    FK SubmissionId
-    FK AttributionId
-    FK CommissionId
-    FK CandidateDuplicateCaseId
-    FK RaisedBy
-    Attribute DisputeType
-    Attribute Resolution
-    Attribute Status
+    key DisputeId PK
+    key SubmissionId FK
+    key AttributionId FK
+    key CommissionId FK
+    key CandidateDuplicateCaseId FK
+    key RaisedBy FK
+    attr DisputeType
+    attr Resolution
+    attr Status
   }
   Placement ||--o| Warranty : "activates"
   Placement |o--o{ ServiceFee : "bills"
