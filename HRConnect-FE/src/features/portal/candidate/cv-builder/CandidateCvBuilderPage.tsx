@@ -526,8 +526,10 @@ export const CandidateCvBuilderPage: React.FC = () => {
           cvTemplateId: selectedTemplateId,
           structuredContent,
         });
+        // A CV already used to apply is saved as a new version (new cvId); the old one stays with the applications.
+        const savedCvId = updated.cvId || cvId;
         if (isPrimary && !existingCv?.isPrimary) {
-          await candidateCvApi.setPrimary(cvId);
+          await candidateCvApi.setPrimary(savedCvId);
           return { ...updated, isPrimary: true };
         }
         return updated;
@@ -550,6 +552,10 @@ export const CandidateCvBuilderPage: React.FC = () => {
       setSaveSuccessData(result);
       removeCvBuilderDraft(draftKey);
       setDraftStatus('saved');
+      if (mode === 'edit' && cvId && result?.cvId && result.cvId !== cvId) {
+        message.info('CV này đã dùng để ứng tuyển nên được lưu thành phiên bản mới; hồ sơ đã nộp vẫn giữ bản cũ.');
+        navigate(`/candidate/cv-builder/${result.cvId}`, { replace: true });
+      }
       message.success(
         mode === 'edit'
           ? 'Đã cập nhật nội dung CV thành công! File PDF đang được tự động đồng bộ.'

@@ -9,6 +9,7 @@ public static class AuditActions
     public const string EmailVerified = "EMAIL_VERIFIED";
     public const string AffiliateRegistered = "AFFILIATE_REGISTERED";
     public const string ClientRegistered = "CLIENT_REGISTERED";
+    public const string ClientRegistrationResubmitted = "CLIENT_REGISTRATION_RESUBMITTED";
     public const string CandidateRegistered = "CANDIDATE_REGISTERED";
     public const string IdentityClaimRequested = "IDENTITY_CLAIM_REQUESTED";
     public const string IdentityClaimOtpResent = "IDENTITY_CLAIM_OTP_RESENT";

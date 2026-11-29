@@ -113,6 +113,13 @@ public class RespondToOfferCommandHandler : IRequestHandler<RespondToOfferComman
                     throw new ForbiddenException("Chỉ ứng viên sở hữu lời mời nhận việc này mới có quyền phản hồi.");
                 }
             }
+            else if (_candidateLock != null)
+            {
+                // The ownership check above used a no-tracking read; reload a tracked offer so the new
+                // status-history row is inserted (not updated) when the candidate declines.
+                offer = await _offerRepository.GetByIdWithApplicationAsync(request.OfferId, cancellationToken)
+                    ?? throw new NotFoundException("Không tìm thấy lời mời nhận việc.");
+            }
 
             Mf04ConcurrencyGuard.EnsureMatches(request.ConcurrencyToken, offer.ConcurrencyToken, "offer");
 

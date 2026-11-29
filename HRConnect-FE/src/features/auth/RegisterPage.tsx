@@ -385,6 +385,17 @@ export const RegisterFormPanel: React.FC<RegisterFormPanelProps> = ({
         throw new Error(result.message || 'Đăng ký không thành công.');
       }
 
+      // A rejected company resubmits with the same e-mail and password: no OTP, it goes back to Admin review.
+      if (isClient && result.data?.status === 'PENDING_ADMIN_APPROVAL') {
+        message.success({
+          content: result.message || 'Đã gửi lại hồ sơ doanh nghiệp. Ban quản trị sẽ xét duyệt lại.',
+          icon: <CheckCircleFilled style={{ color: '#10b981' }} />,
+          duration: 6,
+        });
+        navigate('/login', { replace: true, state: { email, message: result.message } });
+        return;
+      }
+
       message.success({
         content: 'Đăng ký thành công! Vui lòng kiểm tra email để nhập mã xác minh OTP.',
         icon: <CheckCircleFilled style={{ color: '#10b981' }} />,

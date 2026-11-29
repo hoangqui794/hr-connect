@@ -337,7 +337,8 @@ export const CandidateCvBuilderModal: React.FC<CandidateCvBuilderModalProps> = (
       }
 
       saveCandidateCv({
-        cvId: mode === 'edit' ? editCvId : apiResult?.cvId,
+        // Editing a CV already used to apply returns a new version id.
+        cvId: mode === 'edit' ? apiResult?.cvId || editCvId : apiResult?.cvId,
         title: title.trim(),
         isPrimary,
         selectedTemplateCode: selectedTemplateId || 'STANDARD',

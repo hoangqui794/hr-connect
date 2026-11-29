@@ -98,7 +98,15 @@ public sealed class StructuredCvService : IStructuredCvService
         CandidateCv cv, Guid actorUserId, string title, CvTemplate? template, StructuredCvContent content,
         CancellationToken cancellationToken = default)
     {
-        // A new object key per version: applications already sent keep pointing at the PDF they were sent with.
+        // Submissions point at the CV row, so a CV already used to apply must not change: the edit becomes a
+        // new CV version (it takes over the primary flag) and the used CV keeps the PDF the application was sent with.
+        if (await _cvs.IsCvInUseAsync(cv.CvId, cancellationToken))
+        {
+            var newVersion = await CreateAsync(cv.CandidateId, actorUserId, title, template, content, cv.IsPrimary, cancellationToken);
+            _logger.LogInformation("CV {CvId} is used by an application; the edit was saved as new CV {NewCvId}.", cv.CvId, newVersion.CvId);
+            return newVersion;
+        }
+
         var version = DateTime.UtcNow.Ticks;
         var previousKey = cv.SourceFileUrl;
         var (key, size, contentSha256) = await RenderAndUploadAsync(cv.CandidateId, actorUserId, cv.CvId, version, template, content, cancellationToken);

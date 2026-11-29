@@ -66,7 +66,12 @@ public class CreateJobCommandHandler : IRequestHandler<CreateJobCommand, CreateJ
         if (request.PostingPackageId.HasValue)
         {
             var package = await _jobRepository.GetPostingPackageByIdAsync(request.PostingPackageId.Value, cancellationToken);
-            maxApplications = package?.MaxApplications;
+            if (package == null || !package.IsActive)
+            {
+                // A package switched off by Admin is hidden on the form; the API must refuse it too.
+                throw new BadRequestException("Gói đăng tin này đã ngừng bán. Vui lòng chọn gói đăng tin khác.", "JOB_POSTING_PACKAGE_INACTIVE");
+            }
+            maxApplications = package.MaxApplications;
         }
 
         // The flat fields are the documented fallback for clients that still send them instead of ProposedTerms;

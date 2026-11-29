@@ -78,6 +78,54 @@ public class RegisterClientCommandHandlerTests
             _loggerMock.Object);
     }
 
+    private (AppUser User, CompanyVerificationRequest Request, Company Company) SetupRejectedCompany(RegisterClientCommand command)
+    {
+        var user = new AppUser { UserId = Guid.NewGuid(), Email = command.Email, PasswordHash = "hash", Status = "PENDING", EmailVerifiedAt = DateTime.UtcNow };
+        var company = new Company { CompanyId = Guid.NewGuid(), CompanyName = "Old name", TaxCode = "0100000001", VerificationStatus = "REJECTED" };
+        var request = new CompanyVerificationRequest
+        {
+            CompanyVerificationRequestId = Guid.NewGuid(), CompanyId = company.CompanyId, SubmittedBy = user.UserId,
+            Status = "REJECTED", ReviewNote = "Sai mã số thuế", SubmittedPayload = "{}", ReviewedAt = DateTime.UtcNow
+        };
+        _emailNormalizerMock.Setup(x => x.Normalize(command.Email)).Returns(command.Email);
+        _userRepositoryMock.Setup(x => x.ExistsByEmailAsync(command.Email, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _userRepositoryMock.Setup(x => x.GetByEmailAsync(command.Email, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _companyVerificationRequestRepositoryMock.Setup(x => x.GetByUserIdAsync(user.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(request);
+        _companyRepositoryMock.Setup(x => x.GetByIdAsync(company.CompanyId, It.IsAny<CancellationToken>())).ReturnsAsync(company);
+        return (user, request, company);
+    }
+
+    [Fact]
+    public async Task Handle_WhenCompanyWasRejected_AndPasswordMatches_ResubmitsForReview()
+    {
+        var command = new RegisterClientCommand("rejected@example.com", "Password@123", "Tran Thi B", "0912345678", "New name", "0100000002");
+        var (_, request, company) = SetupRejectedCompany(command);
+        _passwordHasherMock.Setup(x => x.Verify("Password@123", "hash")).Returns(true);
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.Data!.Status.Should().Be("PENDING_ADMIN_APPROVAL");
+        request.Status.Should().Be("UNDER_REVIEW");
+        request.ReviewedAt.Should().BeNull();
+        company.VerificationStatus.Should().Be("UNDER_REVIEW");
+        company.CompanyName.Should().Be("New name");
+        company.TaxCode.Should().Be("0100000002");
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_WhenCompanyWasRejected_AndPasswordDiffers_IsRefused()
+    {
+        var command = new RegisterClientCommand("rejected2@example.com", "Wrong@123", "Tran Thi B", "0912345678", "New name");
+        var (_, request, _) = SetupRejectedCompany(command);
+        _passwordHasherMock.Setup(x => x.Verify("Wrong@123", "hash")).Returns(false);
+
+        var act = async () => await _handler.Handle(command, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<ConflictException>()).Which.ErrorCode.Should().Be("COMPANY_RESUBMIT_PASSWORD_MISMATCH");
+        request.Status.Should().Be("REJECTED");
+    }
+
     [Fact]
     public async Task Handle_ShouldThrowConflictException_WhenEmailAlreadyExists()
     {

@@ -1235,6 +1235,23 @@ public class Mf05FinanceTests
     }
 
     [Fact]
+    public async Task Cancelling_a_slot_notifies_the_client_company()
+    {
+        var (placement, _) = await ResignationReportedAsync(feePaid: true);
+        await ConfirmResignationAsync(placement.PlacementId);
+        var slot = await _context.ReplacementSlots.Include(s => s.Job).SingleAsync();
+        var notifier = new Mock<IAppNotifier>();
+        var handler = new CancelReplacementSlotCommandHandler(Repository, UnitOfWork, _audit.Object, notifier.Object);
+
+        await handler.Handle(new CancelReplacementSlotCommand(slot.ReplacementSlotId, "Client không cần", slot.ConcurrencyToken, _actor), default);
+
+        notifier.Verify(n => n.NotifyCompanyAsync(
+            slot.Job.CompanyId,
+            It.Is<AppNotice>(a => a.RelatedEntityType == "REPLACEMENT_SLOT" && a.RelatedEntityId == slot.ReplacementSlotId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Client_only_sees_slots_of_its_own_company()
     {
         var (placement, _) = await ResignationReportedAsync(feePaid: true);

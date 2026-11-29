@@ -91,6 +91,10 @@ public sealed class UpdateJobCommandHandler : IRequestHandler<UpdateJobCommand, 
             if (request.PostingPackageId.HasValue)
             {
                 pkg = await _jobs.GetPostingPackageByIdAsync(request.PostingPackageId.Value, ct);
+                if (pkg == null || !pkg.IsActive)
+                {
+                    throw new BadRequestException("Gói đăng tin này đã ngừng bán. Vui lòng chọn gói đăng tin khác.", "JOB_POSTING_PACKAGE_INACTIVE");
+                }
                 job.PostingPackage = pkg;
                 job.MaxApplications = pkg?.MaxApplications;
             }

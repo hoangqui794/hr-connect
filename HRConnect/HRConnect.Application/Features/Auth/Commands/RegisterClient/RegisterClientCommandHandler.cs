@@ -91,6 +91,17 @@ public class RegisterClientCommandHandler : IRequestHandler<RegisterClientComman
                     "EMAIL_PENDING_VERIFICATION");
             }
 
+            // A company whose verification was rejected resubmits by registering again with the same e-mail and
+            // the same password (proof that the caller owns the verified account).
+            if (existingUser != null && existingUser.EmailVerifiedAt != null)
+            {
+                var rejected = await _companyVerificationRequestRepository.GetByUserIdAsync(existingUser.UserId, cancellationToken);
+                if (rejected != null && string.Equals(rejected.Status, "REJECTED", StringComparison.OrdinalIgnoreCase))
+                {
+                    return await ResubmitRejectedCompanyAsync(existingUser, rejected, request, cancellationToken);
+                }
+            }
+
             _logger.LogWarning("Đăng ký Client thất bại: Email {Email} đã tồn tại trong hệ thống.", normalizedEmail);
             throw new ConflictException(
                 "Email này đã được sử dụng để đăng ký tài khoản. Bạn vui lòng sử dụng tính năng Đăng nhập hoặc Quên mật khẩu.",
@@ -326,5 +337,58 @@ public class RegisterClientCommandHandler : IRequestHandler<RegisterClientComman
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
         }
+    }
+
+    private async Task<RegisterClientResponse> ResubmitRejectedCompanyAsync(
+        AppUser user, CompanyVerificationRequest rejected, RegisterClientCommand request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(user.PasswordHash) || !_passwordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            throw new ConflictException(
+                "Email này đã đăng ký và hồ sơ doanh nghiệp đã bị từ chối. Nhập đúng mật khẩu của tài khoản để gửi lại hồ sơ.",
+                "COMPANY_RESUBMIT_PASSWORD_MISMATCH");
+        }
+
+        var company = await _companyRepository.GetByIdAsync(rejected.CompanyId, cancellationToken)
+            ?? throw new NotFoundException("Không tìm thấy doanh nghiệp của hồ sơ bị từ chối.");
+        var taxCode = request.TaxCode?.Trim();
+        if (!string.IsNullOrWhiteSpace(taxCode) &&
+            await _companyRepository.ExistsByTaxCodeAsync(taxCode, company.CompanyId, cancellationToken))
+        {
+            throw new ConflictException("Mã số thuế này đã được đăng ký bởi một doanh nghiệp khác.");
+        }
+
+        var now = DateTime.UtcNow;
+        var oldValues = new { company.CompanyName, company.TaxCode, rejected.Status, rejected.ReviewNote };
+        company.CompanyName = request.CompanyName.Trim();
+        company.TaxCode = taxCode;
+        company.VerificationStatus = "UNDER_REVIEW";
+        company.UpdatedAt = now;
+        _companyRepository.Update(company);
+
+        rejected.Status = "UNDER_REVIEW";
+        rejected.SubmittedAt = now;
+        rejected.ReviewedBy = null;
+        rejected.ReviewedAt = null;
+        _companyVerificationRequestRepository.Update(rejected);
+
+        await _auditLogService.AddAsync(new AuditEntry
+        {
+            Action = AuditActions.ClientRegistrationResubmitted,
+            EntityType = "COMPANY_VERIFICATION_REQUEST",
+            EntityId = rejected.CompanyVerificationRequestId,
+            ActorUserId = user.UserId,
+            OldValues = oldValues,
+            NewValues = new { company.CompanyName, company.TaxCode, rejected.Status }
+        }, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Client {UserId} resubmitted rejected company {CompanyId} for verification.", user.UserId, company.CompanyId);
+        return new RegisterClientResponse
+        {
+            Success = true,
+            Message = "Đã gửi lại hồ sơ doanh nghiệp. Ban quản trị sẽ xét duyệt lại; bạn sẽ nhận email khi có kết quả.",
+            Data = new RegisterClientData { UserId = user.UserId, Email = user.Email, Status = "PENDING_ADMIN_APPROVAL" }
+        };
     }
 }

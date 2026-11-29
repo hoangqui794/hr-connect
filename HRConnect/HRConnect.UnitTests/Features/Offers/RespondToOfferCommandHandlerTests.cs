@@ -313,6 +313,54 @@ public class RespondToOfferCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenDeclinedWithCandidateLock_UsesTrackedOfferInsteadOfNoTrackingRead()
+    {
+        // Production wiring has a candidate lock: the first read is no-tracking (GetByIdWithDetailsAsync).
+        // Declining must work on a tracked offer, otherwise the new status-history row is saved as an UPDATE (HTTP 409).
+        var offerId = Guid.NewGuid();
+        var candidateUserId = Guid.NewGuid();
+        Offer Build() => new()
+        {
+            OfferId = offerId,
+            ApplicationId = Guid.NewGuid(),
+            OfferVersion = 1,
+            Status = "SENT",
+            ConcurrencyToken = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            Application = new HRConnect.Domain.Entities.Application
+            {
+                ApplicationId = Guid.NewGuid(),
+                Status = "OFFER_PENDING",
+                Candidate = new Candidate { UserId = candidateUserId }
+            }
+        };
+        var untracked = Build();
+        var tracked = Build();
+        _offerRepositoryMock.Setup(r => r.GetByIdWithDetailsAsync(offerId, It.IsAny<CancellationToken>())).ReturnsAsync(untracked);
+        _offerRepositoryMock.Setup(r => r.GetByIdWithApplicationAsync(offerId, It.IsAny<CancellationToken>())).ReturnsAsync(tracked);
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        var handler = new RespondToOfferCommandHandler(
+            _offerRepositoryMock.Object,
+            _applicationRepositoryMock.Object,
+            _unitOfWorkMock.Object,
+            _loggerMock.Object,
+            _auditLogServiceMock.Object,
+            candidateLock: new Mock<ICandidateTransactionLock>().Object);
+
+        var result = await handler.Handle(new RespondToOfferCommand(
+            OfferId: offerId,
+            Response: "DECLINED",
+            DeclineReason: "Đã nhận việc khác",
+            ConcurrencyToken: tracked.ConcurrencyToken,
+            CurrentUserId: candidateUserId), CancellationToken.None);
+
+        result.ApplicationStatus.Should().Be("OFFER_DECLINED");
+        tracked.Status.Should().Be("DECLINED");
+        tracked.Application!.ApplicationStatusHistories.Should().ContainSingle(h => h.NewStatus == "OFFER_DECLINED");
+        untracked.Status.Should().Be("SENT");
+        _offerRepositoryMock.Verify(r => r.Update(tracked), Times.Once);
+    }
+
+    [Fact]
     public async Task Handle_WhenDeclined_ShouldSetStatusToDeclined_WithReason_AndTransitionApplicationStatus()
     {
         var offerId = Guid.NewGuid();

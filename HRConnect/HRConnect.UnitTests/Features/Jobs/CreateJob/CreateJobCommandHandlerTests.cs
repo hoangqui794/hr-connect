@@ -219,6 +219,37 @@ public class CreateJobCommandHandlerTests
         _unitOfWork.Verify(unit => unit.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task Handle_ShouldRejectPostingPackageSwitchedOffByAdmin()
+    {
+        var userId = Guid.NewGuid();
+        var serviceTypeId = Guid.NewGuid();
+        var packageId = Guid.NewGuid();
+        var command = new CreateJobCommand
+        {
+            UserId = userId,
+            ServiceTypeId = serviceTypeId,
+            PostingPackageId = packageId
+        };
+
+        _companyUserRepository
+            .Setup(repository => repository.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateActiveCompanyUser(userId, Guid.NewGuid()));
+        _jobRepository
+            .Setup(repository => repository.GetActiveServiceTypeCodeAsync(serviceTypeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceTypeCodes.CvApplication);
+        _jobRepository
+            .Setup(repository => repository.GetPostingPackageByIdAsync(packageId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new JobPostingPackage { PackageId = packageId, IsActive = false });
+
+        var action = () => _handler.Handle(command, CancellationToken.None);
+
+        (await action.Should().ThrowAsync<BadRequestException>())
+            .WithMessage("Gói đăng tin này đã ngừng bán*");
+        _jobRepository.Verify(repository => repository.AddAsync(It.IsAny<Job>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWork.Verify(unit => unit.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private static CompanyUser CreateActiveCompanyUser(Guid userId, Guid companyId)
     {
         return new CompanyUser
