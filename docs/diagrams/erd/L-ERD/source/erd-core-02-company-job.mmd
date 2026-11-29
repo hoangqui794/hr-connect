@@ -1,101 +1,115 @@
 ---
-title: Logical ERD – MF-01: Company Verification, Job Publishing & Service Agreement (Core)
+title: "Logical ERD – MF-01: Company Verification, Job Publishing & Service Agreement (Core)"
 config:
   layout: elk
 ---
 erDiagram
   Company {
-    PK CompanyId
-    Attribute CompanyName
-    Attribute TaxCode
-    Attribute Industry
-    Attribute CompanySize
-    Attribute VerificationStatus
+    key CompanyId PK
+    attr CompanyName
+    attr TaxCode
+    attr Industry
+    attr CompanySize
+    attr VerificationStatus
   }
   CompanyUser {
-    PK CompanyUserId
-    FK CompanyId
-    FK UserId
-    Attribute RoleInCompany
-    Attribute IsPrimaryContact
-    Attribute Status
+    key CompanyUserId PK
+    key CompanyId FK
+    key UserId FK
+    attr RoleInCompany
+    attr IsPrimaryContact
+    attr Status
   }
   AppUser {
-    PK UserId
-    Attribute Email
-    Attribute DisplayName
-    Attribute Phone
-    Attribute Status
+    key UserId PK
+    attr Email
+    attr DisplayName
+    attr Phone
+    attr Status
   }
   ServiceType {
-    PK ServiceTypeId
-    Attribute Code
-    Attribute Name
-    Attribute IsActive
+    key ServiceTypeId PK
+    attr Code
+    attr Name
+    attr IsActive
   }
   Job {
-    PK JobId
-    FK CompanyId
-    FK ServiceTypeId
-    FK CreatedBy
-    FK PostingPackageId
-    FK CurrentServiceAgreementId
-    Attribute Title
-    Attribute Quantity
-    Attribute FeeMultiplier
-    Attribute WarrantyDays
-    Attribute SourcingTarget
-    Attribute SourcingPricePerCv
-    Attribute DepositPercent
-    Attribute Status
+    key JobId PK
+    key CompanyId FK
+    key ServiceTypeId FK
+    key CreatedBy FK
+    key PostingPackageId FK
+    key CurrentServiceAgreementId FK
+    attr Title
+    attr Quantity
+    attr FeeMultiplier
+    attr WarrantyDays
+    attr SourcingTarget
+    attr SourcingPricePerCv
+    attr DepositPercent
+    attr Status
   }
   JobRequirement {
-    PK RequirementId
-    FK JobId
-    Attribute RequirementType
-    Attribute Category
-    Attribute Content
-    Attribute Weight
+    key RequirementId PK
+    key JobId FK
+    attr RequirementType
+    attr Category
+    attr Content
+    attr Weight
   }
   ServiceAgreement {
-    PK ServiceAgreementId
-    FK JobId
-    FK CompanyId
-    FK CreatedByUserId
-    FK SignerUserId
-    Attribute Version
-    Attribute ServiceTypeCode
-    Attribute IsCurrent
-    Attribute FeeMultiplier
-    Attribute WarrantyDays
-    Attribute PricePerQualifiedCv
-    Attribute SourcingTarget
-    Attribute UnsignedDocumentStorageKey
-    Attribute SignedDocumentStorageKey
-    Attribute VerificationCode
-    Attribute Status
+    key ServiceAgreementId PK
+    key JobId FK
+    key CompanyId FK
+    key CreatedByUserId FK
+    key SignerUserId FK
+    attr Version
+    attr ServiceTypeCode
+    attr IsCurrent
+    attr FeeMultiplier
+    attr WarrantyDays
+    attr PricePerQualifiedCv
+    attr SourcingTarget
+    attr UnsignedDocumentStorageKey
+    attr SignedDocumentStorageKey
+    attr VerificationCode
+    attr Status
   }
   JobPostingPackage {
-    PK PackageId
-    Attribute Code
-    Attribute Name
-    Attribute Price
-    Attribute DurationDays
-    Attribute MaxApplications
-    Attribute IsActive
+    key PackageId PK
+    attr Code
+    attr Name
+    attr Price
+    attr DurationDays
+    attr MaxApplications
+    attr IsActive
   }
   JobPostingFee {
-    PK PostingFeeId
-    FK JobId
-    FK PackageId
-    FK CompanyId
-    FK RecordedBy
-    Attribute Amount
-    Attribute PaymentReference
-    Attribute PaidAt
-    Attribute ExpiresAt
-    Attribute Status
+    key PostingFeeId PK
+    key JobId FK
+    key PackageId FK
+    key CompanyId FK
+    key RecordedBy FK
+    attr Amount
+    attr PaymentReference
+    attr PaidAt
+    attr ExpiresAt
+    attr Status
   }
+  JobTemplate {
+    key TemplateId PK
+    attr Code
+    attr Name
+    attr Industry
+    attr IsActive
+  }
+  JobTemplateRequirement {
+    key TemplateRequirementId PK
+    key TemplateId FK
+    attr RequirementType
+    attr Content
+  }
+
 
   Company ||--|{ CompanyUser : "employs"
   AppUser ||--o{ CompanyUser : "represents"
@@ -110,3 +124,4 @@ erDiagram
   Job ||--o{ JobPostingFee : "incurs"
   JobPostingPackage ||--o{ JobPostingFee : "prices"
   Company ||--o{ JobPostingFee : "pays"
+  JobTemplate ||--|{ JobTemplateRequirement : "defines"

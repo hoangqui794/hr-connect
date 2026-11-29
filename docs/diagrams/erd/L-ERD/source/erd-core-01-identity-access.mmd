@@ -5,56 +5,74 @@ config:
 ---
 erDiagram
   Role {
-    PK RoleId
-    Attribute Code
-    Attribute Name
-    Attribute IsSystem
+    key RoleId PK
+    attr Code
+    attr Name
+    attr IsSystem
   }
   UserRole {
-    PK_FK UserId
-    PK_FK RoleId
-    Attribute AssignmentSource
-    Attribute Status
+    key UserId PK,FK
+    key RoleId PK,FK
+    attr AssignmentSource
+    attr Status
   }
   AppUser {
-    PK UserId
-    Attribute Email
-    Attribute DisplayName
-    Attribute Phone
-    Attribute Status
+    key UserId PK
+    attr Email
+    attr DisplayName
+    attr Phone
+    attr Status
   }
   Company {
-    PK CompanyId
-    Attribute CompanyName
-    Attribute TaxCode
-    Attribute VerificationStatus
+    key CompanyId PK
+    attr CompanyName
+    attr TaxCode
+    attr VerificationStatus
   }
   CompanyUser {
-    PK CompanyUserId
-    FK CompanyId
-    FK UserId
-    Attribute RoleInCompany
-    Attribute IsPrimaryContact
+    key CompanyUserId PK
+    key CompanyId FK
+    key UserId FK
+    attr RoleInCompany
+    attr IsPrimaryContact
   }
   AffiliateProfile {
-    PK AffiliateId
-    FK UserId
-    Attribute BankName
-    Attribute BankAccountNumber
-    Attribute Status
+    key AffiliateId PK
+    key UserId FK
+    attr BankName
+    attr BankAccountNumber
+    attr Status
   }
   Candidate {
-    PK CandidateId
-    FK UserId
-    FK MergedIntoCandidateId
-    Attribute FullName
-    Attribute NormalizedEmail
-    Attribute NormalizedPhone
-    Attribute Status
+    key CandidateId PK
+    key UserId FK
+    key MergedIntoCandidateId FK
+    attr FullName
+    attr NormalizedEmail
+    attr NormalizedPhone
+    attr Status
   }
+  UserEmailIdentity {
+    key EmailIdentityId PK
+    key UserId FK
+    attr NormalizedEmail
+    attr Kind
+    attr Status
+  }
+  ContactRequest {
+    key ContactRequestId PK
+    key HandledBy FK
+    attr FullName
+    attr Email
+    attr ServiceInterest
+    attr Status
+  }
+
   Role ||--|{ UserRole : "assigned to"
   AppUser ||--|{ UserRole : "has"
   Company ||--|{ CompanyUser : "employs"
   AppUser ||--o{ CompanyUser : "represents"
   AppUser ||--o| AffiliateProfile : "owns"
   AppUser |o--o| Candidate : "linked to"
+  AppUser ||--|{ UserEmailIdentity : "verifies"
+  AppUser |o--o{ ContactRequest : "handles"

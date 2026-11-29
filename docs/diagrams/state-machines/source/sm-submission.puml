@@ -13,7 +13,8 @@ left to right direction
 [*] --> BLOCKED_DUPLICATE : Duplicate candidate in job
 PENDING_CONSENT --> ACCEPTED : Candidate confirms consent
 PENDING_CONSENT --> PENDING_IDENTITY_REVIEW : Same-job duplicate case
-PENDING_IDENTITY_REVIEW --> ACCEPTED : Duplicate case resolved (accepted)
+PENDING_IDENTITY_REVIEW --> ACCEPTED : Admin MERGE (earliest confirmed winner)
+PENDING_IDENTITY_REVIEW --> BLOCKED_DUPLICATE : Admin MERGE (another winner exists)
 PENDING_CONSENT --> CONSENT_REJECTED : Declines / reports unauthorized
 PENDING_CONSENT --> CONSENT_EXPIRED : Consent window expired (48h)
 PENDING_CONSENT --> CANCELLED : Cancelled before consent

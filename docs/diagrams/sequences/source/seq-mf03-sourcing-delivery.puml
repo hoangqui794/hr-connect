@@ -8,7 +8,7 @@ participant "SourcingDeliveryHandlers" as H
 participant "PostgreSQL" as DB
 actor "Client Company User" as CL
 participant "SourcingAutoAcceptService" as W
-HR -> API : POST /api/v1/jobs/{id}/sourcing-deliveries (ApplicationId)
+HR -> API : POST /api/v1/jobs/{jobId}/sourcing/deliveries (ApplicationId)
 API -> H : Send(DeliverSourcingCvCommand)
 alt Sourcing Target Already Reached
 H --> API : Throw ConflictException (SOURCING_TARGET_REACHED)
@@ -19,10 +19,15 @@ H --> CL : Notify Client: New sourced CV ready for review
 API --> HR : 201 Created (SourcingDeliveryDto)
 end
 alt Client Reviews Before Deadline
-CL -> API : POST /api/v1/sourcing-deliveries/{id}/decision (ACCEPT / REJECT)
+CL -> API : POST /api/v1/jobs/{jobId}/sourcing/deliveries/{deliveryId}/decision (ACCEPT / REJECT)
 API -> H : Send(DecideSourcingDeliveryCommand)
-H -> DB : Update Delivery -> ACCEPTED (unlocks per-CV commission) or REJECTED
+H -> DB : Update Delivery -> ACCEPTED (unlocks Commission) or REJECTED (with reason)
 API --> CL : 200 OK
+opt Client Rejected with Reason == OTHER
+HR -> API : POST /api/v1/jobs/{jobId}/sourcing/deliveries/{deliveryId}/review-rejection (Upheld, Note)
+H -> DB : Mark OTHER rejection UPHELD or OVERTURNED (to ACCEPTED)
+API --> HR : 200 OK
+end
 else Review Window Expires Without Client Response
 W -> DB : Mark overdue DELIVERED -> AUTO_ACCEPTED & unlock Commission
 end
