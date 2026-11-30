@@ -487,6 +487,8 @@ export const AffiliateHomePage: React.FC = () => {
 type SubmitForm = { jobId: string; mode: 'new' | 'library'; fullName?: string; email?: string; phone?: string; candidateId?: string; cvId?: string; note?: string };
 
 export const AffiliateSubmitPage: React.FC = () => {
+  const { message } = AntApp.useApp();
+  const errorBannerRef = React.useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -592,6 +594,12 @@ export const AffiliateSubmitPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.submissions });
       queryClient.invalidateQueries({ queryKey: keys.library });
+    },
+    onError: (err) => {
+      message.error(getApiErrorMessage(err));
+      window.requestAnimationFrame(() => {
+        errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
     },
   });
 
@@ -767,6 +775,7 @@ export const AffiliateSubmitPage: React.FC = () => {
       >
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-5">
+            <div ref={errorBannerRef}>
             {submit.isError && (() => {
               const errMsg = getApiErrorMessage(submit.error);
               const isCandidateConflict =
@@ -846,6 +855,7 @@ export const AffiliateSubmitPage: React.FC = () => {
                 />
               );
             })()}
+            </div>
             {presetRejected && (
               <Alert
                 type="warning"
@@ -1318,6 +1328,14 @@ export const AffiliateSubmitPage: React.FC = () => {
               </ol>
             </Surface>
             {selectedJob && <CommissionEstimateCard jobId={selectedJob.jobId} />}
+            {submit.isError && (
+              <Alert
+                type="error"
+                showIcon
+                message="Không thể gửi giới thiệu"
+                description={getApiErrorMessage(submit.error)}
+              />
+            )}
             <Button
               type="primary"
               size="large"
@@ -1750,7 +1768,7 @@ export const AffiliateSubmissionsPage: React.FC = () => {
             setSearchText(e.target.value);
             if (page !== 1) update({ page: undefined });
           }}
-          className="w-full sm:w-[290px]"
+          className="!h-10 w-full sm:w-[300px]"
         />
       </div>
 
@@ -1810,7 +1828,12 @@ export const AffiliateSubmissionsPage: React.FC = () => {
                             : 'hover:bg-slate-50/70'
                         }`}
                       >
-                        <td className="px-4 py-3.5 font-bold text-gray-900">{r.candidateName}</td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2.5">
+                            <Initials name={r.candidateName} size={32} />
+                            <span className="font-semibold text-gray-900">{r.candidateName}</span>
+                          </div>
+                        </td>
                         <td className="px-4 py-3.5 text-[13px] text-gray-800">{r.jobTitle}</td>
                         <td className="px-4 py-3.5"><StatusChip tone={r.tone}>{r.label}</StatusChip></td>
                         <td className="px-4 py-3.5 text-[13px] tabular-nums text-gray-600">{dayjs(r.submittedAt).format('DD/MM/YYYY')}</td>
@@ -1828,15 +1851,32 @@ export const AffiliateSubmissionsPage: React.FC = () => {
           </section>
 
           {selected && (
-            <aside aria-label="Chi tiết lượt giới thiệu" className="min-w-0 flex-[1_1_320px] rounded-xl border border-solid border-slate-200/80 bg-white p-5 shadow-sm">
-              <div className="text-base font-bold text-gray-900">{selected.candidateName}</div>
-              <div className="text-[13px] text-gray-600">{selected.jobTitle}</div>
-              <div className="mt-2"><StatusChip tone={selected.tone}>{selected.label}</StatusChip></div>
-              <p className="m-0 mt-3 text-[13px] leading-relaxed text-gray-700">
+            <aside aria-label="Chi tiết lượt giới thiệu" className="min-w-0 flex-[1_1_330px] rounded-xl border border-solid border-slate-200/80 bg-white p-5 shadow-sm">
+              <div className="flex items-start gap-3">
+                <Initials name={selected.candidateName} size={42} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-base font-bold text-gray-900">{selected.candidateName}</div>
+                  <div className="mt-0.5 text-[13px] leading-snug text-gray-600">{selected.jobTitle}</div>
+                  <div className="mt-2"><StatusChip tone={selected.tone}>{selected.label}</StatusChip></div>
+                </div>
+              </div>
+              <p className="m-0 mt-3 rounded-lg bg-slate-50 px-3 py-2.5 text-[13px] leading-relaxed text-gray-700">
                 {selected.hint}
                 {selected.rowGroup === 'PENDING_CONSENT' && selected.consentExpiresAt && ` Hết hạn ${dayjs(selected.consentExpiresAt).fromNow()}.`}
               </p>
-              <h3 className="m-0 mb-2 mt-4 text-[13px] font-bold text-gray-700">Tiến độ</h3>
+              <dl className="m-0 mt-3.5 grid grid-cols-2 gap-2.5 border-0 border-y border-solid border-slate-100 py-3 text-xs">
+                <div>
+                  <dt className="text-slate-500">Ngày gửi</dt>
+                  <dd className="m-0 mt-0.5 font-semibold text-slate-800 tabular-nums">{dayjs(selected.submittedAt).format('DD/MM/YYYY')}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Ghi nhận nguồn</dt>
+                  <dd className={`m-0 mt-0.5 font-semibold ${selected.attributionId ? 'text-emerald-700' : 'text-slate-600'}`}>
+                    {selected.attributionId ? 'Đã ghi nhận' : 'Chưa ghi nhận'}
+                  </dd>
+                </div>
+              </dl>
+              <h3 className="m-0 mb-2 mt-3.5 text-[13px] font-bold text-gray-700">Tiến độ</h3>
               <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
                 {selectedStep === undefined ? (
                   <>
@@ -1898,13 +1938,25 @@ export const AffiliateSubmissionsPage: React.FC = () => {
                   </Button>
                 </div>
               )}
-              <button
-                type="button"
-                className="mt-3 w-full cursor-pointer border-0 bg-transparent p-1 text-center text-[13px] font-semibold text-[#0284C7] hover:text-[#0369A1]"
+              {selected.status === 'CONSENT_EXPIRED' && (
+                <Button
+                  type="primary"
+                  block
+                  size="large"
+                  className="affiliate-cta mt-4 font-semibold"
+                  onClick={() => navigate(`/affiliate/submit-candidate?job=${selected.jobId}&candidate=${selected.candidateId}`)}
+                >
+                  Giới thiệu lại
+                </Button>
+              )}
+              <Button
+                block
+                size="large"
+                className="mt-2.5 font-semibold text-[#0284C7] border-sky-200 hover:!border-[#0284C7] hover:!text-[#0369A1]"
                 onClick={() => navigate(`/affiliate/submissions/${selected.submissionId}`)}
               >
                 Xem đầy đủ
-              </button>
+              </Button>
             </aside>
           )}
         </div>
@@ -2022,19 +2074,29 @@ export const AffiliateSubmissionDetailPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <section className="rounded-xl border border-solid border-slate-200/80 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="m-0 text-xl font-bold text-gray-900">{submission.candidateName}</h1>
-              <StatusChip tone={status.tone}>{status.label}</StatusChip>
+            <div className="flex items-start gap-3.5">
+              <Initials name={submission.candidateName} size={46} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="m-0 text-xl font-bold text-gray-900">{submission.candidateName}</h1>
+                  <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                </div>
+                <div className="mt-1 text-sm text-gray-600">
+                  {submission.jobTitle}
+                  {submission.companyName ? ` · ${submission.companyName}` : ''}
+                </div>
+              </div>
             </div>
-            <div className="mt-1 text-gray-600">{submission.jobTitle}{submission.companyName ? ` · ${submission.companyName}` : ''}</div>
-            <p className="m-0 mt-2 text-[13px] text-gray-600">{status.hint}</p>
-            <dl className="m-0 mt-4 grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3 text-[13px]">
-              <div><dt className="text-gray-500">Email</dt><dd className="m-0 break-all">{submission.candidateEmail || 'Chưa cung cấp'}</dd></div>
-              <div><dt className="text-gray-500">Số điện thoại</dt><dd className="m-0">{submission.candidatePhone || 'Chưa cung cấp'}</dd></div>
-              <div><dt className="text-gray-500">Gửi lúc</dt><dd className="m-0 tabular-nums">{fmt(submission.submittedAt)}</dd></div>
-              <div><dt className="text-gray-500">CV</dt><dd className="m-0">{submission.cvTitle || submission.cvFileName || 'Chưa có tên CV'}</dd></div>
-              <div><dt className="text-gray-500">Hồ sơ ứng tuyển</dt><dd className={`m-0 font-semibold ${submission.applicationId ? 'text-emerald-700' : 'text-gray-500'}`}>{submission.applicationId ? 'Đã được tạo' : 'Chưa được tạo'}</dd></div>
-              <div><dt className="text-gray-500">Ghi nhận nguồn</dt><dd className={`m-0 font-semibold ${submission.attributionId ? 'text-emerald-700' : 'text-gray-500'}`}>{submission.attributionId ? 'Đã ghi nhận cho bạn' : 'Có sau khi ứng viên đồng ý'}</dd></div>
+            <p className="m-0 mt-3.5 rounded-lg bg-slate-50 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700">
+              {status.hint}
+            </p>
+            <dl className="m-0 mt-4 grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3.5 border-0 border-t border-solid border-slate-100 pt-4 text-[13px]">
+              <div><dt className="text-xs font-medium text-slate-500">Email</dt><dd className="m-0 mt-0.5 break-all font-medium text-slate-900">{submission.candidateEmail || 'Chưa cung cấp'}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Số điện thoại</dt><dd className="m-0 mt-0.5 font-medium text-slate-900 tabular-nums">{submission.candidatePhone || 'Chưa cung cấp'}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Gửi lúc</dt><dd className="m-0 mt-0.5 font-medium text-slate-900 tabular-nums">{fmt(submission.submittedAt)}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">CV</dt><dd className="m-0 mt-0.5 truncate font-medium text-slate-900" title={submission.cvTitle || submission.cvFileName || ''}>{submission.cvTitle || submission.cvFileName || 'Chưa có tên CV'}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Hồ sơ ứng tuyển</dt><dd className={`m-0 mt-0.5 font-semibold ${submission.applicationId ? 'text-emerald-700' : 'text-slate-500'}`}>{submission.applicationId ? 'Đã được tạo' : 'Chưa được tạo'}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Ghi nhận nguồn</dt><dd className={`m-0 mt-0.5 font-semibold ${submission.attributionId ? 'text-emerald-700' : 'text-slate-500'}`}>{submission.attributionId ? 'Đã ghi nhận cho bạn' : 'Có sau khi ứng viên đồng ý'}</dd></div>
             </dl>
           </section>
 
@@ -2121,16 +2183,16 @@ export const AffiliateSubmissionDetailPage: React.FC = () => {
           </section>
 
           <section aria-labelledby="aff-history" className="rounded-xl border border-solid border-slate-200/80 bg-white p-5 shadow-sm">
-            <h2 id="aff-history" className="m-0 mb-3 text-[15px] font-bold text-gray-900">Tiến trình</h2>
-            <ol className="m-0 list-none space-y-3.5 border-0 border-l-2 border-solid border-slate-200 p-0">
+            <h2 id="aff-history" className="m-0 mb-3.5 text-[15px] font-bold text-gray-900">Tiến trình</h2>
+            <ol className="m-0 ml-1.5 list-none space-y-4 border-0 border-l-2 border-solid border-slate-200 p-0">
               {detailMilestones.map((m) => (
-                <li key={m.label} className="relative pl-4">
+                <li key={m.label} className="relative pl-5">
                   <span
                     aria-hidden
-                    className={`absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full ${m.complete ? 'bg-[#0284C7]' : m.current ? 'bg-amber-500' : 'bg-slate-300'}`}
+                    className={`absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-white ${m.complete ? 'bg-[#0284C7]' : m.current ? 'bg-amber-500' : 'bg-slate-300'}`}
                   />
                   <span className={`block font-semibold ${m.complete || m.current ? 'text-gray-900' : 'text-gray-400'}`}>{m.label}</span>
-                  <span className="block text-xs text-gray-500">{m.caption}</span>
+                  <span className="mt-0.5 block text-xs text-gray-500">{m.caption}</span>
                 </li>
               ))}
             </ol>
@@ -2140,13 +2202,43 @@ export const AffiliateSubmissionDetailPage: React.FC = () => {
         <aside className="min-w-0 space-y-4 xl:sticky xl:top-24 xl:self-start">
           {submission.jobId && <CommissionEstimateCard jobId={submission.jobId} />}
           {submission.status === 'BLOCKED_DUPLICATE' && (
-            <section className="rounded-lg border border-solid border-red-200 bg-red-50 p-4">
+            <section className="rounded-xl border border-solid border-red-200 bg-red-50/80 p-4">
               <h2 className="m-0 mb-1.5 text-sm font-bold text-red-800">Lượt này bị chặn vì trùng</h2>
-              <p className="m-0 mb-2.5 text-[13px] leading-relaxed text-red-900">Bạn không thấy thông tin của Affiliate kia. Nếu bạn giới thiệu trước, hãy gửi khiếu nại kèm bằng chứng.</p>
-              <Button danger onClick={() => navigate(`/affiliate/disputes?submissionId=${submission.submissionId}`)}>Gửi khiếu nại</Button>
+              <p className="m-0 mb-3 text-[13px] leading-relaxed text-red-900">Bạn không thấy thông tin của Affiliate kia. Nếu bạn giới thiệu trước, hãy gửi khiếu nại kèm bằng chứng.</p>
+              <Button danger block size="large" onClick={() => navigate(`/affiliate/disputes?submissionId=${submission.submissionId}`)}>Gửi khiếu nại</Button>
             </section>
           )}
-          <Button block onClick={() => navigate(`/affiliate/jobs/${submission.jobId}`)}>Xem việc làm</Button>
+          <div className="space-y-2.5">
+            {submission.status === 'CONSENT_EXPIRED' && submission.jobId && (
+              <Button
+                type="primary"
+                block
+                size="large"
+                className="affiliate-cta font-semibold"
+                onClick={() => navigate(`/affiliate/submit-candidate?job=${submission.jobId}&candidate=${submission.candidateId}`)}
+              >
+                Giới thiệu lại
+              </Button>
+            )}
+            {submission.candidateId && (
+              <Button
+                block
+                size="large"
+                className="font-medium"
+                onClick={() => navigate(`/affiliate/candidates/${submission.candidateId}`)}
+              >
+                Xem hồ sơ ứng viên
+              </Button>
+            )}
+            <Button
+              block
+              size="large"
+              className="font-medium"
+              onClick={() => navigate(`/affiliate/jobs/${submission.jobId}`)}
+            >
+              Xem việc làm
+            </Button>
+          </div>
         </aside>
       </div>
     </div>
@@ -2199,8 +2291,8 @@ export const AffiliateCandidatesPage: React.FC = () => {
       {list.isError ? (
         <Alert type="error" showIcon message="Không tải được kho ứng viên" description={getApiErrorMessage(list.error)} action={<Button onClick={() => list.refetch()}>Thử lại</Button>} />
       ) : list.isLoading ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3.5">
-          {[0, 1, 2].map((i) => <div key={i} className="rounded-xl border border-solid border-slate-200/80 bg-white p-4 shadow-sm"><Skeleton active avatar paragraph={{ rows: 2 }} /></div>)}
+        <div className="rounded-xl border border-solid border-slate-200/80 bg-white p-4 shadow-sm space-y-3">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} active avatar paragraph={{ rows: 1 }} />)}
         </div>
       ) : (list.data?.items ?? []).length === 0 ? (
         <div className="rounded-xl border border-solid border-slate-200/80 bg-white px-4 py-12 text-center shadow-sm">
@@ -2208,31 +2300,69 @@ export const AffiliateCandidatesPage: React.FC = () => {
           <p className="m-0 mt-1 text-sm text-gray-600">Ứng viên đồng ý qua lời giới thiệu của bạn sẽ được lưu ở đây.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3.5">
-          {(list.data?.items ?? []).map((c) => (
-            <article key={c.candidateId} className="flex flex-col gap-2.5 rounded-xl border border-solid border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:border-sky-200 hover:shadow-md">
-              <button
-                type="button"
-                className="flex cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
-                onClick={() => navigate(`/affiliate/candidates/${c.candidateId}`)}
+        <div className="overflow-hidden rounded-xl border border-solid border-slate-200/80 bg-white shadow-sm">
+          <div className="hidden md:grid md:grid-cols-[minmax(0,2fr)_minmax(170px,1fr)_140px_200px] items-center gap-4 border-0 border-b border-solid border-slate-200/80 bg-slate-50/70 px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span>Ứng viên</span>
+            <span>CV &amp; Lịch sử</span>
+            <span>Gần nhất</span>
+            <span className="text-right">Thao tác</span>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {(list.data?.items ?? []).map((c) => (
+              <div
+                key={c.candidateId}
+                className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(170px,1fr)_140px_200px] items-center gap-3 md:gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50/70"
               >
-                <Initials name={c.fullName} size={44} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold text-gray-900">{c.fullName}</span>
-                  <span className="block truncate text-[13px] text-gray-600">{[c.email, c.phone].filter(Boolean).join(' · ') || 'Chưa có thông tin liên hệ'}</span>
-                </span>
-              </button>
-              <div className="flex items-center justify-between gap-2 border-0 border-t border-solid border-slate-100 pt-2.5 text-[13px]">
-                <span className="text-gray-600">
-                  {c.activeCvCount > 0 ? `${c.activeCvCount} CV` : 'Chưa có CV'} · {c.acceptedSubmissionCount} lượt
-                  {c.lastSubmittedAt ? ` · ${dayjs(c.lastSubmittedAt).fromNow()}` : ''}
-                </span>
-                <Button size="small" type="primary" className="!bg-[#0369A1] !border-0 text-white font-semibold shadow-sm shadow-sky-500/20 hover:opacity-95" onClick={() => navigate(`/affiliate/submit-candidate?candidate=${c.candidateId}`)}>
-                  Giới thiệu
-                </Button>
+                <button
+                  type="button"
+                  className="flex min-w-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-sky-600 rounded-lg"
+                  onClick={() => navigate(`/affiliate/candidates/${c.candidateId}`)}
+                >
+                  <Initials name={c.fullName} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-slate-900 hover:text-[#0369A1]">{c.fullName}</span>
+                    <span className="block truncate text-[13px] text-slate-500">
+                      {[c.email, c.phone].filter(Boolean).join(' · ') || 'Chưa có thông tin liên hệ'}
+                    </span>
+                  </span>
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2 text-[13px] tabular-nums">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      c.activeCvCount > 0
+                        ? 'bg-sky-50 text-sky-800 border border-sky-200/70'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200/70'
+                    }`}
+                  >
+                    {c.activeCvCount > 0 ? `${c.activeCvCount} CV` : 'Chưa có CV'}
+                  </span>
+                  <span className="text-slate-600">{c.acceptedSubmissionCount} lượt</span>
+                </div>
+
+                <div className="text-[13px] text-slate-500 tabular-nums">
+                  {c.lastSubmittedAt ? dayjs(c.lastSubmittedAt).fromNow() : '—'}
+                </div>
+
+                <div className="flex items-center justify-start md:justify-end gap-2">
+                  <Button
+                    size="middle"
+                    onClick={() => navigate(`/affiliate/candidates/${c.candidateId}`)}
+                  >
+                    Xem hồ sơ
+                  </Button>
+                  <Button
+                    size="middle"
+                    type="primary"
+                    className="!bg-[#0369A1] !border-0 text-white font-semibold shadow-sm shadow-sky-500/20 hover:opacity-95"
+                    onClick={() => navigate(`/affiliate/submit-candidate?candidate=${c.candidateId}`)}
+                  >
+                    Giới thiệu
+                  </Button>
+                </div>
               </div>
-            </article>
-          ))}
+            ))}
+          </div>
         </div>
       )}
       {(list.data?.total ?? 0) > 10 && (
