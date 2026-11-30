@@ -93,7 +93,17 @@ export const AffiliateDisputesPage: React.FC = () => {
 
   const submissionOptions = (submissions.data?.items ?? [])
     .filter((s) => ['BLOCKED_DUPLICATE', 'ACCEPTED'].includes(s.status))
-    .map((s) => ({ value: s.submissionId, label: `${s.candidateName} – ${s.jobTitle} – ${submissionStatus(s.status).label}` }));
+    .map((s) => {
+      const st = submissionStatus(s.status);
+      return {
+        value: s.submissionId,
+        label: `${s.candidateName} (${st.label}) – ${s.jobTitle}`,
+        candidateName: s.candidateName,
+        jobTitle: s.jobTitle,
+        status: s.status,
+        statusLabel: st.label,
+      };
+    });
 
   const filteredDisputes = useMemo(() => {
     return disputes.filter((d) => {
@@ -209,6 +219,27 @@ export const AffiliateDisputesPage: React.FC = () => {
                 loading={submissions.isLoading}
                 placeholder="Chọn lượt giới thiệu"
                 options={submissionOptions}
+                optionRender={(option) => {
+                  const data = option.data as (typeof submissionOptions)[number];
+                  const isBlocked = data.status === 'BLOCKED_DUPLICATE';
+                  return (
+                    <div className="py-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-slate-900">{data.candidateName}</span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            isBlocked
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200/70'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                          }`}
+                        >
+                          {data.statusLabel}
+                        </span>
+                      </div>
+                      <div className="truncate text-xs text-slate-500">{data.jobTitle}</div>
+                    </div>
+                  );
+                }}
                 notFoundContent="Không có lượt nào bị chặn hoặc đã được ghi nhận."
               />
             </Form.Item>
