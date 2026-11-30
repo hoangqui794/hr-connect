@@ -1,5 +1,6 @@
 using FluentValidation;
 using HRConnect.Application.Common.Exceptions;
+using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using MediatR;
 
@@ -257,5 +258,75 @@ public sealed class GetCandidateDuplicateCaseDetailQueryHandler
             duplicateCase.CreatedAt,
             duplicateCase.UpdatedAt,
             duplicateCase.ConcurrencyToken);
+    }
+}
+
+public sealed record GetCandidateDuplicateCvDownloadUrlQuery(Guid DuplicateCaseId, Guid CandidateId)
+    : IRequest<CandidateDuplicateCvDownloadUrlResponse>;
+
+public sealed record CandidateDuplicateCvDownloadUrlResponse(
+    Guid CandidateId,
+    Guid CvId,
+    string FileName,
+    string MimeType,
+    string DownloadUrl,
+    DateTime ExpiresAt);
+
+public sealed class GetCandidateDuplicateCvDownloadUrlQueryHandler(
+    ICandidateDuplicateRepository repository,
+    ICandidateCvRepository candidateCvs,
+    ICvStorageService cvStorage)
+    : IRequestHandler<GetCandidateDuplicateCvDownloadUrlQuery, CandidateDuplicateCvDownloadUrlResponse>
+{
+    private static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(5);
+
+    public async Task<CandidateDuplicateCvDownloadUrlResponse> Handle(
+        GetCandidateDuplicateCvDownloadUrlQuery request,
+        CancellationToken cancellationToken)
+    {
+        var duplicateCase = await repository.GetByIdForReviewAsync(
+            request.DuplicateCaseId,
+            cancellationToken) ?? throw new NotFoundException("Không tìm thấy hồ sơ đối chiếu Candidate.");
+
+        if (request.CandidateId != duplicateCase.CandidateAId &&
+            request.CandidateId != duplicateCase.CandidateBId)
+        {
+            throw new NotFoundException("Hồ sơ Candidate không thuộc hồ sơ đối chiếu này.");
+        }
+
+        var submissions = await repository.GetRelatedSubmissionsAsync(
+            duplicateCase.CandidateAId,
+            duplicateCase.CandidateBId,
+            duplicateCase.JobId,
+            cancellationToken);
+
+        var submissionCvId = submissions
+            .Where(item => item.CandidateId == request.CandidateId && item.CvId != Guid.Empty)
+            .OrderByDescending(item => !string.Equals(item.Status, "BLOCKED_DUPLICATE", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(item => item.SubmittedAt)
+            .ThenByDescending(item => item.SubmissionId)
+            .Select(item => (Guid?)item.CvId)
+            .FirstOrDefault();
+
+        Guid? cvId = submissionCvId;
+        if (!cvId.HasValue)
+        {
+            var personalCvs = await candidateCvs.GetByCandidateIdAsync(request.CandidateId, cancellationToken);
+            cvId = personalCvs
+                .FirstOrDefault(cv => !string.IsNullOrWhiteSpace(cv.SourceFileUrl))?.CvId
+                ?? personalCvs.FirstOrDefault()?.CvId;
+        }
+
+        if (!cvId.HasValue)
+            throw new NotFoundException("Hồ sơ Candidate này chưa có CV để đối chiếu.");
+
+        var download = await cvStorage.GetCvDownloadUrlAsync(cvId.Value, LinkLifetime, cancellationToken);
+        return new CandidateDuplicateCvDownloadUrlResponse(
+            request.CandidateId,
+            cvId.Value,
+            download.FileName,
+            download.MimeType,
+            download.DownloadUrl,
+            download.ExpiresAt);
     }
 }
