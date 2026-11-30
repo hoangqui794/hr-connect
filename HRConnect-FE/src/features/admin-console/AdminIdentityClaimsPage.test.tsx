@@ -415,18 +415,22 @@ describe('AdminIdentityClaimsPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('se***@gmail.com');
     expect(dialog).toHaveTextContent('so***@gmail.com');
-    expect(await screen.findByText('Đã bị chặn trùng')).toBeInTheDocument();
-    expect(screen.getByText('Chặn tự động do trùng')).toBeInTheDocument();
 
     const acceptedStatus = screen.getByText('Đã chấp nhận');
-    const blockedStatus = screen.getByText('Đã bị chặn trùng');
     const pendingStatus = screen.getAllByText('Chờ xác nhận')[0];
     expect(
-      Boolean(acceptedStatus.compareDocumentPosition(blockedStatus) & Node.DOCUMENT_POSITION_FOLLOWING)
+      Boolean(acceptedStatus.compareDocumentPosition(pendingStatus) & Node.DOCUMENT_POSITION_FOLLOWING)
     ).toBe(true);
-    expect(
-      Boolean(blockedStatus.compareDocumentPosition(pendingStatus) & Node.DOCUMENT_POSITION_FOLLOWING)
-    ).toBe(true);
+    expect(screen.queryByText('Lượt nộp bị chặn')).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Xem 1 lượt nộp trùng khác đã bị hệ thống chặn tự động/,
+      })
+    );
+    expect(await screen.findByText('Trùng với Hồ sơ gốc')).toBeInTheDocument();
+    expect(screen.getByText('Lượt nộp bị chặn')).toBeInTheDocument();
+    expect(screen.getByText('Trùng Email/SĐT lúc nộp')).toBeInTheDocument();
   });
 
   it('shows inline validation when reason is empty and supports quick-fill chips', async () => {

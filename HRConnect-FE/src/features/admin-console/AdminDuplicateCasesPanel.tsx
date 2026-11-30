@@ -492,6 +492,7 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
           />
         ) : detail.data ? (
           <DuplicateCaseDrawerContent
+            key={detail.data.duplicateCaseId}
             detail={detail.data}
             preview={preview.data}
             previewLoading={preview.isLoading}
@@ -553,6 +554,7 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
   onViewCv,
   onResolve,
 }) => {
+  const [showAutoBlocked, setShowAutoBlocked] = useState(false);
   const reasonInputRef = useRef<TextAreaRef>(null);
   const canonicalId = detail.canonicalCandidateId ?? preview?.recommendedCanonicalCandidateId ?? null;
   const { primary, secondary } = orderDuplicateParties(detail.candidateA, detail.candidateB, canonicalId);
@@ -569,6 +571,21 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
       }),
     [detail.submissions]
   );
+
+  const { primarySubmissions, autoBlockedSubmissions } = useMemo(() => {
+    const primaryList: AdminCandidateDuplicateSubmission[] = [];
+    const blockedList: AdminCandidateDuplicateSubmission[] = [];
+    for (const sub of sortedSubmissions) {
+      const isPostMergeSecondaryBlock =
+        isMerged && sub.candidateId === secondary.candidateId && sub.status === 'BLOCKED_DUPLICATE';
+      if (sub.status === 'BLOCKED_DUPLICATE' && !isPostMergeSecondaryBlock) {
+        blockedList.push(sub);
+      } else {
+        primaryList.push(sub);
+      }
+    }
+    return { primarySubmissions: primaryList, autoBlockedSubmissions: blockedList };
+  }, [sortedSubmissions, isMerged, secondary.candidateId]);
 
   const handleDecisionClick = (decision: AdminCandidateDuplicateDecision) => {
     if (reason.trim().length < MIN_REASON_LENGTH) {
@@ -693,7 +710,7 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
           <div>
             <Tag color={meta?.color ?? 'default'}>{meta?.label ?? value}</Tag>
             {value === 'BLOCKED_DUPLICATE' && (
-              <div className="mt-0.5 text-[11px] text-slate-500">Chặn tự động do trùng</div>
+              <div className="mt-0.5 text-[11px] text-slate-500">Đóng trùng sau hợp nhất</div>
             )}
           </div>
         );
@@ -732,6 +749,53 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
           </div>
         );
       },
+    },
+  ];
+
+  const autoBlockedColumns: ColumnsType<AdminCandidateDuplicateSubmission> = [
+    {
+      title: 'Trùng với hồ sơ',
+      key: 'matchedParty',
+      width: 175,
+      render: (_, sub) => {
+        const isPrimary = sub.candidateId === primary.candidateId;
+        const party = isPrimary ? primary : secondary;
+        return (
+          <div>
+            <Tag className="mr-0">{isPrimary ? 'Trùng với Hồ sơ gốc' : 'Trùng với Hồ sơ nghi trùng'}</Tag>
+            <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              {party.maskedEmail ?? party.maskedPhone ?? party.fullName}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Nguồn & thời gian',
+      key: 'source',
+      width: 155,
+      render: (_, sub) => (
+        <div>
+          <div className="text-sm text-slate-800">{SOURCE_LABELS[sub.source] ?? sub.source}</div>
+          <div className="text-xs text-slate-500 tabular-nums">{formatDateTime(sub.submittedAt)}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'status',
+      width: 165,
+      render: () => (
+        <div>
+          <Tag color="red">Lượt nộp bị chặn</Tag>
+          <div className="mt-0.5 text-[11px] text-slate-500">Trùng Email/SĐT lúc nộp</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Quyền hoa hồng',
+      key: 'attribution',
+      render: () => <span className="text-xs text-slate-500">Không ghi nhận</span>,
     },
   ];
 
@@ -808,29 +872,62 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
 
       <div>
         <h4 className="mb-1 text-sm font-semibold text-slate-900">
-          Lịch sử lượt nộp liên quan ({detail.submissions.length})
+          Lịch sử lượt nộp liên quan ({primarySubmissions.length})
         </h4>
         <p className="mb-2 text-xs leading-relaxed text-slate-600">
-          Sắp xếp từ sớm nhất đến mới nhất. Dòng “Đã bị chặn trùng” là lượt nộp trước bị hệ thống tự chặn do trùng
-          Email/SĐT, không ảnh hưởng hiệu lực của hồ sơ gốc.
+          Sắp xếp từ sớm nhất đến mới nhất để xác định lượt được giữ quyền hoa hồng.
         </p>
-        {detail.submissions.length === 0 ? (
+        {primarySubmissions.length === 0 && autoBlockedSubmissions.length === 0 ? (
           <div className="text-sm text-slate-500">Chưa có lượt nộp nào gắn với cặp hồ sơ này.</div>
         ) : (
-          <Table<AdminCandidateDuplicateSubmission>
-            size="small"
-            rowKey="submissionId"
-            columns={submissionColumns}
-            dataSource={sortedSubmissions}
-            pagination={false}
-            scroll={{ x: 680 }}
-            rowClassName={(sub) =>
-              sub.status === 'BLOCKED_DUPLICATE' || sub.status === 'CANCELLED' || sub.status === 'EXPIRED'
-                ? 'opacity-70 bg-slate-50/60'
-                : ''
-            }
-            className="rounded-lg border border-slate-200"
-          />
+          <>
+            {primarySubmissions.length > 0 && (
+              <Table<AdminCandidateDuplicateSubmission>
+                size="small"
+                rowKey="submissionId"
+                columns={submissionColumns}
+                dataSource={primarySubmissions}
+                pagination={false}
+                scroll={{ x: 680 }}
+                rowClassName={(sub) =>
+                  sub.status === 'BLOCKED_DUPLICATE' || sub.status === 'CANCELLED' || sub.status === 'EXPIRED'
+                    ? 'opacity-70 bg-slate-50/60'
+                    : ''
+                }
+                className="rounded-lg border border-slate-200"
+              />
+            )}
+            {autoBlockedSubmissions.length > 0 && (
+              <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50/70">
+                <button
+                  type="button"
+                  aria-expanded={showAutoBlocked}
+                  onClick={() => setShowAutoBlocked((open) => !open)}
+                  className="flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600"
+                >
+                  <span>
+                    {showAutoBlocked ? 'Ẩn' : 'Xem'} {autoBlockedSubmissions.length} lượt nộp trùng khác đã bị hệ thống
+                    chặn tự động
+                  </span>
+                  <span aria-hidden="true" className="text-slate-500">
+                    {showAutoBlocked ? '▾' : '▸'}
+                  </span>
+                </button>
+                {showAutoBlocked && (
+                  <div className="border-t border-slate-200 bg-white p-2.5">
+                    <Table<AdminCandidateDuplicateSubmission>
+                      size="small"
+                      rowKey="submissionId"
+                      columns={autoBlockedColumns}
+                      dataSource={autoBlockedSubmissions}
+                      pagination={false}
+                      scroll={{ x: 600 }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 
