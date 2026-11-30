@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Drawer, Input, Select, Skeleton, Space, Table, Tag, message } from 'antd';
+import { Alert, Button, Drawer, Input, Select, Skeleton, Table, Tag, message } from 'antd';
+import type { TextAreaRef } from 'antd/es/input/TextArea';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined } from '@ant-design/icons';
+import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { adminIdentityClaimApi } from '@/services/api/mf02/adminIdentityClaimApi';
 import { getApiErrorMessage } from '@/services/apiClient';
 import { useAuthStore } from '@/stores/authStore';
@@ -53,7 +54,7 @@ const SUBMISSION_STATUS_LABELS: Record<string, { label: string; color: string }>
   REPORTED_UNAUTHORIZED: { label: 'Báo cáo trái phép', color: 'red' },
   EXPIRED: { label: 'Hết hạn', color: 'default' },
   CANCELLED: { label: 'Đã hủy', color: 'default' },
-  BLOCKED_DUPLICATE: { label: 'Bị chặn do trùng', color: 'red' },
+  BLOCKED_DUPLICATE: { label: 'Đã bị chặn trùng', color: 'red' },
   BLOCKED_CLIENT_OWNED: { label: 'Thuộc kho DN', color: 'volcano' },
   CLOSED_DUPLICATE: { label: 'Đóng do trùng', color: 'default' },
 };
@@ -157,6 +158,48 @@ const formatPartyContact = (party: AdminCandidateDuplicateParty): string => {
   return parts.length > 0 ? parts.join(' · ') : 'Chưa có thông tin liên hệ';
 };
 
+/** Orders the two profiles consistently: canonical/verified/earlier profile first. */
+const orderDuplicateParties = (
+  candidateA: AdminCandidateDuplicateParty,
+  candidateB: AdminCandidateDuplicateParty,
+  canonicalCandidateId?: string | null
+): { primary: AdminCandidateDuplicateParty; secondary: AdminCandidateDuplicateParty } => {
+  if (canonicalCandidateId === candidateB.candidateId) {
+    return { primary: candidateB, secondary: candidateA };
+  }
+  if (canonicalCandidateId === candidateA.candidateId) {
+    return { primary: candidateA, secondary: candidateB };
+  }
+  if (candidateA.hasAccount !== candidateB.hasAccount) {
+    return candidateA.hasAccount
+      ? { primary: candidateA, secondary: candidateB }
+      : { primary: candidateB, secondary: candidateA };
+  }
+  const timeA = Date.parse(candidateA.createdAt);
+  const timeB = Date.parse(candidateB.createdAt);
+  if (!Number.isNaN(timeA) && !Number.isNaN(timeB) && timeA !== timeB) {
+    return timeA < timeB
+      ? { primary: candidateA, secondary: candidateB }
+      : { primary: candidateB, secondary: candidateA };
+  }
+  return { primary: candidateA, secondary: candidateB };
+};
+
+const QUICK_REASON_PRESETS = [
+  {
+    label: 'Trùng CV & họ tên',
+    reason: 'Đã đối chiếu trùng 100% file CV và họ tên, xác nhận cùng ứng viên nên hợp nhất về hồ sơ gốc.',
+  },
+  {
+    label: 'Khác ứng viên',
+    reason: 'Đã đối chiếu thông tin liên hệ và lịch sử nộp, xác nhận hai ứng viên khác nhau.',
+  },
+  {
+    label: 'Cần thêm bằng chứng',
+    reason: 'Chưa đủ cơ sở kết luận trùng hồ sơ, cần bổ sung thêm bằng chứng đối chiếu.',
+  },
+] as const;
+
 interface AdminDuplicateCasesPanelProps {
   status?: AdminCandidateDuplicateStatus;
   riskLevel?: AdminCandidateDuplicateRiskLevel;
@@ -180,6 +223,8 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
 
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [openingCvCandidateId, setOpeningCvCandidateId] = useState<string | null>(null);
 
   const params = useMemo(
     () => ({ status: status || undefined, riskLevel: riskLevel || undefined, search, page, pageSize: PAGE_SIZE }),
@@ -234,6 +279,7 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
           : actionLabel
       );
       setReason('');
+      setReasonError(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-candidate-duplicate-cases'] }),
         queryClient.invalidateQueries({ queryKey: ['admin-candidate-duplicate-case-detail', selectedCaseId] }),
@@ -248,27 +294,61 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
   const openCase = (caseId: string) => {
     setSelectedCaseId(caseId);
     setReason('');
+    setReasonError(null);
+    setOpeningCvCandidateId(null);
   };
 
   const closeDrawer = () => {
     setSelectedCaseId(null);
     setReason('');
+    setReasonError(null);
+    setOpeningCvCandidateId(null);
+  };
+
+  const handleReasonChange = (value: string) => {
+    setReason(value);
+    if (reasonError) setReasonError(null);
+  };
+
+  const handleViewCv = async (party: AdminCandidateDuplicateParty) => {
+    if (!selectedCaseId) return;
+    const previewWindow = window.open('', '_blank');
+    if (previewWindow) previewWindow.opener = null;
+    setOpeningCvCandidateId(party.candidateId);
+    try {
+      const result = await adminIdentityClaimApi.getDuplicateCaseCvDownloadUrl(
+        selectedCaseId,
+        party.candidateId
+      );
+      if (previewWindow) {
+        previewWindow.location.href = result.downloadUrl;
+      } else {
+        window.open(result.downloadUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      previewWindow?.close();
+      message.error(getApiErrorMessage(err, 'Không mở được CV của hồ sơ này.'));
+    } finally {
+      setOpeningCvCandidateId(null);
+    }
   };
 
   const columns: ColumnsType<AdminCandidateDuplicateListItem> = [
     {
-      title: 'Hồ sơ A',
+      title: 'Hồ sơ gốc / tạo trước',
       key: 'candidateA',
-      render: (_, item) => (
-        <PersonCell name={item.candidateA.fullName} secondary={formatPartyContact(item.candidateA)} />
-      ),
+      render: (_, item) => {
+        const { primary } = orderDuplicateParties(item.candidateA, item.candidateB);
+        return <PersonCell name={primary.fullName} secondary={formatPartyContact(primary)} />;
+      },
     },
     {
-      title: 'Hồ sơ B',
+      title: 'Hồ sơ nghi trùng',
       key: 'candidateB',
-      render: (_, item) => (
-        <PersonCell name={item.candidateB.fullName} secondary={formatPartyContact(item.candidateB)} />
-      ),
+      render: (_, item) => {
+        const { secondary } = orderDuplicateParties(item.candidateA, item.candidateB);
+        return <PersonCell name={secondary.fullName} secondary={formatPartyContact(secondary)} />;
+      },
     },
     {
       title: 'Tin tuyển dụng',
@@ -305,7 +385,7 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
       title: 'Phát hiện lúc',
       dataIndex: 'createdAt',
       width: 165,
-      render: (value: string) => formatDateTime(value),
+      render: (value: string) => <span className="tabular-nums">{formatDateTime(value)}</span>,
     },
   ];
 
@@ -314,8 +394,6 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
   }
 
   const data = list.data;
-  const trimmedReason = reason.trim();
-  const isReasonValid = trimmedReason.length >= MIN_REASON_LENGTH;
 
   return (
     <>
@@ -372,15 +450,18 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
           locale={{
             emptyText: 'Không có hồ sơ nghi trùng nào phù hợp bộ lọc.',
           }}
-          onRow={(item) => ({
-            onClick: () => openCase(item.duplicateCaseId),
-            onKeyDown: (event) => {
-              if (event.key === 'Enter') openCase(item.duplicateCaseId);
-            },
-            tabIndex: 0,
-            className: 'cursor-pointer',
-            'aria-label': `Mở hồ sơ nghi trùng giữa ${item.candidateA.fullName} và ${item.candidateB.fullName}`,
-          })}
+          onRow={(item) => {
+            const { primary, secondary } = orderDuplicateParties(item.candidateA, item.candidateB);
+            return {
+              onClick: () => openCase(item.duplicateCaseId),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') openCase(item.duplicateCaseId);
+              },
+              tabIndex: 0,
+              className: 'cursor-pointer',
+              'aria-label': `Mở hồ sơ nghi trùng giữa ${primary.fullName} và ${secondary.fullName}`,
+            };
+          }}
           pagination={{
             current: data?.page ?? page,
             pageSize: PAGE_SIZE,
@@ -396,7 +477,8 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
         title="Chi tiết hồ sơ nghi trùng"
         open={Boolean(selectedCaseId)}
         onClose={closeDrawer}
-        width={760}
+        width={820}
+        styles={{ body: { overscrollBehavior: 'contain' } }}
         destroyOnClose
       >
         {detail.isLoading ? (
@@ -417,9 +499,12 @@ export const AdminDuplicateCasesPanel: React.FC<AdminDuplicateCasesPanelProps> =
             canResolve={canResolve}
             isCaseClosed={isCaseClosed}
             reason={reason}
-            isReasonValid={isReasonValid}
+            reasonError={reasonError}
+            openingCvCandidateId={openingCvCandidateId}
             submitting={resolveMutation.isPending}
-            onReasonChange={setReason}
+            onReasonChange={handleReasonChange}
+            onReasonError={setReasonError}
+            onViewCv={handleViewCv}
             onResolve={(decision) => resolveMutation.mutate(decision)}
           />
         ) : null}
@@ -443,9 +528,12 @@ interface DuplicateCaseDrawerContentProps {
   canResolve: boolean;
   isCaseClosed: boolean;
   reason: string;
-  isReasonValid: boolean;
+  reasonError: string | null;
+  openingCvCandidateId: string | null;
   submitting: boolean;
   onReasonChange: (value: string) => void;
+  onReasonError: (error: string | null) => void;
+  onViewCv: (party: AdminCandidateDuplicateParty) => void;
   onResolve: (decision: AdminCandidateDuplicateDecision) => void;
 }
 
@@ -457,35 +545,98 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
   canResolve,
   isCaseClosed,
   reason,
-  isReasonValid,
+  reasonError,
+  openingCvCandidateId,
   submitting,
   onReasonChange,
+  onReasonError,
+  onViewCv,
   onResolve,
 }) => {
+  const reasonInputRef = useRef<TextAreaRef>(null);
   const canonicalId = detail.canonicalCandidateId ?? preview?.recommendedCanonicalCandidateId ?? null;
+  const { primary, secondary } = orderDuplicateParties(detail.candidateA, detail.candidateB, canonicalId);
   const isMerged = detail.status === 'MERGED';
+  const isDismissed = detail.status === 'DISMISSED';
 
-  const renderPartyCard = (label: string, party: AdminCandidateDuplicateParty) => {
-    const isCanonical = canonicalId === party.candidateId;
+  const sortedSubmissions = useMemo(
+    () =>
+      [...detail.submissions].sort((a, b) => {
+        const timeA = Date.parse(a.submittedAt);
+        const timeB = Date.parse(b.submittedAt);
+        if (Number.isNaN(timeA) || Number.isNaN(timeB)) return 0;
+        return timeA - timeB;
+      }),
+    [detail.submissions]
+  );
+
+  const handleDecisionClick = (decision: AdminCandidateDuplicateDecision) => {
+    if (reason.trim().length < MIN_REASON_LENGTH) {
+      onReasonError(`Vui lòng nhập lý do xử lý tối thiểu ${MIN_REASON_LENGTH} ký tự trước khi xác nhận.`);
+      reasonInputRef.current?.focus();
+      return;
+    }
+    onReasonError(null);
+    onResolve(decision);
+  };
+
+  const renderPartyCard = (party: AdminCandidateDuplicateParty, variant: 'primary' | 'secondary') => {
+    const isPrimary = variant === 'primary';
+    const cardTone = isPrimary
+      ? !isDismissed
+        ? 'border-emerald-300 bg-emerald-50/50'
+        : 'border-slate-200 bg-slate-50/70'
+      : !isCaseClosed
+        ? 'border-amber-200 bg-amber-50/40'
+        : 'border-slate-200 bg-slate-50/70';
+
+    const roleTag = isPrimary ? (
+      isMerged ? (
+        <Tag color="green">Hồ sơ gốc (đã giữ lại)</Tag>
+      ) : isDismissed ? (
+        <Tag>Hồ sơ tạo trước</Tag>
+      ) : (
+        <Tag color="green">Hồ sơ gốc đề xuất (giữ lại)</Tag>
+      )
+    ) : isMerged ? (
+      <Tag>Đã gộp vào hồ sơ gốc</Tag>
+    ) : isDismissed ? (
+      <Tag>Hồ sơ đối chiếu</Tag>
+    ) : (
+      <Tag color="gold">Hồ sơ nghi trùng (sẽ gộp)</Tag>
+    );
+
     return (
-      <div
-        className={`rounded-lg border p-4 ${
-          isCanonical ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/70'
-        }`}
-      >
+      <div className={`rounded-lg border p-4 ${cardTone}`}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</span>
-          <Space size={4} wrap>
-            {party.hasAccount ? <Tag color="blue">Có tài khoản</Tag> : <Tag>Chưa có tài khoản</Tag>}
-            {isCanonical && <Tag color="green">Hồ sơ gốc (giữ lại)</Tag>}
-            {isMerged && !isCanonical && <Tag>Đã gộp vào hồ sơ gốc</Tag>}
-          </Space>
+          {roleTag}
+          {party.hasAccount ? <Tag color="blue">Đã có tài khoản</Tag> : <Tag>Chưa có tài khoản</Tag>}
         </div>
         <div className="text-base font-semibold text-slate-900">{party.fullName}</div>
-        <div className="mt-1 space-y-0.5 text-sm text-slate-600">
-          <div>Email: {party.maskedEmail ?? '—'}</div>
-          <div>SĐT: {party.maskedPhone ?? '—'}</div>
-          <div>Tạo lúc: {formatDateTime(party.createdAt)}</div>
+        <dl className="mt-2 mb-0 space-y-1 text-sm text-slate-600">
+          <div className="flex items-baseline justify-between gap-2">
+            <dt className="text-slate-500">Email</dt>
+            <dd className="m-0 font-medium text-slate-800">{party.maskedEmail ?? '—'}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <dt className="text-slate-500">SĐT</dt>
+            <dd className="m-0 font-medium text-slate-800 tabular-nums">{party.maskedPhone ?? '—'}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <dt className="text-slate-500">Tạo lúc</dt>
+            <dd className="m-0 text-slate-700 tabular-nums">{formatDateTime(party.createdAt)}</dd>
+          </div>
+        </dl>
+        <div className="mt-3 flex items-center justify-end border-t border-slate-200/70 pt-2.5">
+          <Button
+            size="small"
+            icon={<EyeOutlined />}
+            loading={openingCvCandidateId === party.candidateId}
+            onClick={() => onViewCv(party)}
+            aria-label={`Xem CV của ${party.fullName} (${party.maskedEmail ?? party.maskedPhone ?? (isPrimary ? 'Hồ sơ gốc' : 'Hồ sơ nghi trùng')})`}
+          >
+            Xem CV
+          </Button>
         </div>
       </div>
     );
@@ -493,33 +644,59 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
 
   const submissionColumns: ColumnsType<AdminCandidateDuplicateSubmission> = [
     {
-      title: 'Hồ sơ',
+      title: 'Thuộc hồ sơ',
       key: 'party',
-      width: 90,
-      render: (_, sub) => (
-        <span className="font-medium text-slate-800">
-          {sub.candidateId === detail.candidateA.candidateId ? 'Hồ sơ A' : 'Hồ sơ B'}
-        </span>
-      ),
+      width: 155,
+      render: (_, sub) => {
+        const isPrimary = sub.candidateId === primary.candidateId;
+        const party = isPrimary ? primary : secondary;
+        const badgeLabel = isPrimary
+          ? isDismissed
+            ? 'Hồ sơ tạo trước'
+            : 'Hồ sơ gốc'
+          : isMerged
+            ? 'Hồ sơ đã gộp'
+            : isDismissed
+              ? 'Hồ sơ đối chiếu'
+              : 'Hồ sơ nghi trùng';
+        const badgeColor = isPrimary ? (isDismissed ? 'default' : 'green') : isMerged || isDismissed ? 'default' : 'gold';
+        return (
+          <div>
+            <Tag color={badgeColor} className="mr-0">
+              {badgeLabel}
+            </Tag>
+            <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              {party.maskedEmail ?? party.maskedPhone ?? party.fullName}
+            </div>
+          </div>
+        );
+      },
     },
     {
-      title: 'Nguồn nộp',
+      title: 'Nguồn & thời gian',
       key: 'source',
-      width: 145,
+      width: 150,
       render: (_, sub) => (
         <div>
           <div className="text-sm text-slate-800">{SOURCE_LABELS[sub.source] ?? sub.source}</div>
-          <div className="text-xs text-slate-500">{formatDateTime(sub.submittedAt)}</div>
+          <div className="text-xs text-slate-500 tabular-nums">{formatDateTime(sub.submittedAt)}</div>
         </div>
       ),
     },
     {
       title: 'Trạng thái đơn',
       dataIndex: 'status',
-      width: 135,
+      width: 155,
       render: (value: string) => {
         const meta = SUBMISSION_STATUS_LABELS[value];
-        return <Tag color={meta?.color ?? 'default'}>{meta?.label ?? value}</Tag>;
+        return (
+          <div>
+            <Tag color={meta?.color ?? 'default'}>{meta?.label ?? value}</Tag>
+            {value === 'BLOCKED_DUPLICATE' && (
+              <div className="mt-0.5 text-[11px] text-slate-500">Chặn tự động do trùng</div>
+            )}
+          </div>
+        );
       },
     },
     {
@@ -533,7 +710,7 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
               {CONSENT_STATUS_LABELS[sub.consentStatus] ?? sub.consentStatus}
             </div>
             {sub.consentRespondedAt && (
-              <div className="text-xs text-slate-500">{formatDateTime(sub.consentRespondedAt)}</div>
+              <div className="text-xs text-slate-500 tabular-nums">{formatDateTime(sub.consentRespondedAt)}</div>
             )}
           </div>
         ) : (
@@ -583,9 +760,28 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
         />
       )}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {renderPartyCard('Hồ sơ A', detail.candidateA)}
-        {renderPartyCard('Hồ sơ B', detail.candidateB)}
+      <div>
+        <h4 className="mb-2 text-sm font-semibold text-slate-900">So sánh 2 hồ sơ</h4>
+        {isDismissed ? (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {renderPartyCard(primary, 'primary')}
+            {renderPartyCard(secondary, 'secondary')}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr] md:items-stretch">
+            {renderPartyCard(primary, 'primary')}
+            <div
+              aria-hidden="true"
+              className="flex items-center justify-center gap-1.5 text-xs font-medium text-slate-500 md:flex-col md:px-1"
+            >
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-sm text-slate-600">
+                ←
+              </span>
+              <span>Gộp về gốc</span>
+            </div>
+            {renderPartyCard(secondary, 'secondary')}
+          </div>
+        )}
       </div>
 
       <div>
@@ -599,7 +795,7 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
                   <span className="font-medium text-slate-900">
                     {SIGNAL_LABELS[signal.reasonCode] ?? signal.reasonCode}
                   </span>
-                  <Tag color={signal.score >= 0.9 ? 'red' : 'orange'}>
+                  <Tag color={signal.score >= 0.9 ? 'red' : 'orange'} className="tabular-nums">
                     Độ tin cậy: {Math.round(signal.score * 100)}%
                   </Tag>
                 </div>
@@ -611,9 +807,13 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
       </div>
 
       <div>
-        <h4 className="mb-2 text-sm font-semibold text-slate-900">
-          Lượt nộp liên quan ({detail.submissions.length})
+        <h4 className="mb-1 text-sm font-semibold text-slate-900">
+          Lịch sử lượt nộp liên quan ({detail.submissions.length})
         </h4>
+        <p className="mb-2 text-xs leading-relaxed text-slate-600">
+          Sắp xếp từ sớm nhất đến mới nhất. Dòng “Đã bị chặn trùng” là lượt nộp trước bị hệ thống tự chặn do trùng
+          Email/SĐT, không ảnh hưởng hiệu lực của hồ sơ gốc.
+        </p>
         {detail.submissions.length === 0 ? (
           <div className="text-sm text-slate-500">Chưa có lượt nộp nào gắn với cặp hồ sơ này.</div>
         ) : (
@@ -621,9 +821,14 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
             size="small"
             rowKey="submissionId"
             columns={submissionColumns}
-            dataSource={detail.submissions}
+            dataSource={sortedSubmissions}
             pagination={false}
-            scroll={{ x: 640 }}
+            scroll={{ x: 680 }}
+            rowClassName={(sub) =>
+              sub.status === 'BLOCKED_DUPLICATE' || sub.status === 'CANCELLED' || sub.status === 'EXPIRED'
+                ? 'opacity-70 bg-slate-50/60'
+                : ''
+            }
             className="rounded-lg border border-slate-200"
           />
         )}
@@ -639,6 +844,18 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
             <Alert type="warning" showIcon message="Chưa tải được bản xem trước hợp nhất" description={previewError} />
           ) : preview ? (
             <div className="space-y-2 text-sm">
+              <div className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2">
+                <div>
+                  <span className="font-medium text-emerald-700">Giữ lại:</span>{' '}
+                  <span className="font-semibold text-slate-900">{primary.fullName}</span>
+                  <div className="text-xs text-slate-500 tabular-nums">{formatPartyContact(primary)}</div>
+                </div>
+                <div>
+                  <span className="font-medium text-amber-700">Gộp &amp; đóng:</span>{' '}
+                  <span className="font-semibold text-slate-900">{secondary.fullName}</span>
+                  <div className="text-xs text-slate-500 tabular-nums">{formatPartyContact(secondary)}</div>
+                </div>
+              </div>
               <div className="text-slate-700">
                 <strong>Đề xuất:</strong>{' '}
                 {RECOMMENDATION_REASON_LABELS[preview.recommendationReason] ?? preview.recommendationReason}
@@ -663,33 +880,59 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
           ) : null}
 
           <div>
+            <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Mẫu ghi chú nhanh">
+              <span className="mr-1 text-xs text-slate-500">Chọn nhanh:</span>
+              {QUICK_REASON_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => onReasonChange(preset.reason)}
+                  className="min-h-[32px] cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             <label htmlFor="duplicate-resolve-reason" className="mb-1 block text-xs font-medium text-slate-700">
               Lý do xử lý (bắt buộc tối thiểu {MIN_REASON_LENGTH} ký tự)
             </label>
             <Input.TextArea
+              ref={reasonInputRef}
               id="duplicate-resolve-reason"
               rows={3}
               maxLength={1000}
               showCount
+              status={reasonError ? 'error' : undefined}
+              aria-invalid={Boolean(reasonError)}
+              aria-describedby={reasonError ? 'duplicate-resolve-reason-error' : undefined}
               value={reason}
               onChange={(event) => onReasonChange(event.target.value)}
               placeholder="Ví dụ: Đã đối chiếu file CV SHA-256 và thông tin ứng viên, xác nhận cùng một người và hợp nhất về hồ sơ gốc..."
             />
+            {reasonError && (
+              <div id="duplicate-resolve-reason-error" role="alert" className="mt-1 text-xs font-medium text-red-600">
+                {reasonError}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button
               type="primary"
               loading={submitting}
-              disabled={!isReasonValid || Boolean(preview && !preview.canMerge)}
-              onClick={() => onResolve('MERGE')}
+              disabled={submitting || Boolean(preview && !preview.canMerge)}
+              onClick={() => handleDecisionClick('MERGE')}
             >
               Hợp nhất về hồ sơ gốc
             </Button>
-            <Button loading={submitting} disabled={!isReasonValid} onClick={() => onResolve('DISMISS')}>
+            <Button loading={submitting} disabled={submitting} onClick={() => handleDecisionClick('DISMISS')}>
               Không phải trùng
             </Button>
-            <Button loading={submitting} disabled={!isReasonValid} onClick={() => onResolve('NEED_MORE_EVIDENCE')}>
+            <Button
+              loading={submitting}
+              disabled={submitting}
+              onClick={() => handleDecisionClick('NEED_MORE_EVIDENCE')}
+            >
               Cần thêm bằng chứng
             </Button>
           </div>

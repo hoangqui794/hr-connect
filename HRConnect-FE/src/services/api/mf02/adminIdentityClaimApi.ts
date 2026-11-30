@@ -70,6 +70,17 @@ export const adminIdentityClaimApi = {
       )
     ).data;
   },
+  /** GET /admin/candidate-duplicate-cases/:caseId/candidates/:candidateId/cv-download-url — requires candidate_duplicate.view. */
+  async getDuplicateCaseCvDownloadUrl(
+    caseId: string,
+    candidateId: string
+  ): Promise<AdminIdentityClaimCvDownloadUrl> {
+    return (
+      await apiClient.get<AdminIdentityClaimCvDownloadUrl>(
+        `/admin/candidate-duplicate-cases/${caseId}/candidates/${candidateId}/cv-download-url`
+      )
+    ).data;
+  },
   async previewMerge(caseId: string): Promise<CandidateMergePreview> {
     return (
       await apiClient.post<CandidateMergePreview>(
