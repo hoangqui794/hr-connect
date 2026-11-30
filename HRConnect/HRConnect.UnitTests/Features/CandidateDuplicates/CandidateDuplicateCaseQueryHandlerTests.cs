@@ -1,7 +1,9 @@
 using FluentAssertions;
 using FluentValidation.TestHelper;
 using HRConnect.Application.Common.Exceptions;
+using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Common.Models;
 using HRConnect.Application.Features.CandidateDuplicates.Queries;
 using HRConnect.Application.Features.CandidateDuplicates.PreviewMerge;
 using HRConnect.Domain.Entities;
@@ -338,5 +340,190 @@ public sealed class CandidateDuplicateCaseQueryHandlerTests
             CreatedAt = DateTime.UtcNow
         });
         return duplicateCase;
+    }
+
+    [Fact]
+    public async Task DuplicateCvDownloadUrl_PrefersNonBlockedCaseSubmissionCv()
+    {
+        var repository = new Mock<ICandidateDuplicateRepository>();
+        var candidateCvs = new Mock<ICandidateCvRepository>();
+        var cvStorage = new Mock<ICvStorageService>();
+        var duplicateCase = CreateCase();
+        var candidateId = duplicateCase.CandidateBId;
+        var acceptedCvId = Guid.NewGuid();
+        var blockedCvId = Guid.NewGuid();
+
+        repository.Setup(x => x.GetByIdForReviewAsync(duplicateCase.DuplicateCaseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(duplicateCase);
+        repository.Setup(x => x.GetRelatedSubmissionsAsync(
+                duplicateCase.CandidateAId,
+                duplicateCase.CandidateBId,
+                duplicateCase.JobId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                new Submission
+                {
+                    SubmissionId = Guid.NewGuid(),
+                    CandidateId = candidateId,
+                    CvId = blockedCvId,
+                    JobId = duplicateCase.JobId!.Value,
+                    Status = "BLOCKED_DUPLICATE",
+                    Source = "AFFILIATE",
+                    SubmittedAt = DateTime.UtcNow
+                },
+                new Submission
+                {
+                    SubmissionId = Guid.NewGuid(),
+                    CandidateId = candidateId,
+                    CvId = acceptedCvId,
+                    JobId = duplicateCase.JobId!.Value,
+                    Status = "ACCEPTED",
+                    Source = "AFFILIATE",
+                    SubmittedAt = DateTime.UtcNow.AddMinutes(-5)
+                }
+            });
+        cvStorage.Setup(x => x.GetCvDownloadUrlAsync(acceptedCvId, TimeSpan.FromMinutes(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CvDownloadUrlResult
+            {
+                DownloadUrl = "https://storage.example/accepted-cv.pdf",
+                ExpiresAt = DateTime.UtcNow.AddMinutes(5),
+                FileName = "accepted-cv.pdf",
+                MimeType = "application/pdf"
+            });
+
+        var handler = new GetCandidateDuplicateCvDownloadUrlQueryHandler(
+            repository.Object,
+            candidateCvs.Object,
+            cvStorage.Object);
+
+        var response = await handler.Handle(
+            new GetCandidateDuplicateCvDownloadUrlQuery(duplicateCase.DuplicateCaseId, candidateId),
+            CancellationToken.None);
+
+        response.CandidateId.Should().Be(candidateId);
+        response.CvId.Should().Be(acceptedCvId);
+        response.DownloadUrl.Should().Be("https://storage.example/accepted-cv.pdf");
+        candidateCvs.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DuplicateCvDownloadUrl_FallsBackToPersonalCv_WhenNoSubmissionExists()
+    {
+        var repository = new Mock<ICandidateDuplicateRepository>();
+        var candidateCvs = new Mock<ICandidateCvRepository>();
+        var cvStorage = new Mock<ICvStorageService>();
+        var duplicateCase = CreateCase();
+        var candidateId = duplicateCase.CandidateAId;
+        var personalCvId = Guid.NewGuid();
+
+        repository.Setup(x => x.GetByIdForReviewAsync(duplicateCase.DuplicateCaseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(duplicateCase);
+        repository.Setup(x => x.GetRelatedSubmissionsAsync(
+                duplicateCase.CandidateAId,
+                duplicateCase.CandidateBId,
+                duplicateCase.JobId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Submission>());
+        candidateCvs.Setup(x => x.GetByCandidateIdAsync(candidateId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCv>
+            {
+                new()
+                {
+                    CvId = Guid.NewGuid(),
+                    CandidateId = candidateId,
+                    Title = "Draft CV",
+                    CreationMethod = "BUILDER",
+                    SourceFileUrl = null
+                },
+                new()
+                {
+                    CvId = personalCvId,
+                    CandidateId = candidateId,
+                    Title = "Primary PDF",
+                    CreationMethod = "UPLOAD",
+                    SourceFileUrl = "cvs/primary.pdf"
+                }
+            });
+        cvStorage.Setup(x => x.GetCvDownloadUrlAsync(personalCvId, TimeSpan.FromMinutes(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CvDownloadUrlResult
+            {
+                DownloadUrl = "https://storage.example/primary.pdf",
+                ExpiresAt = DateTime.UtcNow.AddMinutes(5),
+                FileName = "primary.pdf",
+                MimeType = "application/pdf"
+            });
+
+        var handler = new GetCandidateDuplicateCvDownloadUrlQueryHandler(
+            repository.Object,
+            candidateCvs.Object,
+            cvStorage.Object);
+
+        var response = await handler.Handle(
+            new GetCandidateDuplicateCvDownloadUrlQuery(duplicateCase.DuplicateCaseId, candidateId),
+            CancellationToken.None);
+
+        response.CandidateId.Should().Be(candidateId);
+        response.CvId.Should().Be(personalCvId);
+        response.DownloadUrl.Should().Be("https://storage.example/primary.pdf");
+    }
+
+    [Fact]
+    public async Task DuplicateCvDownloadUrl_WhenCandidateNotInCase_ThrowsNotFoundWithoutCallingStorage()
+    {
+        var repository = new Mock<ICandidateDuplicateRepository>();
+        var candidateCvs = new Mock<ICandidateCvRepository>();
+        var cvStorage = new Mock<ICvStorageService>();
+        var duplicateCase = CreateCase();
+
+        repository.Setup(x => x.GetByIdForReviewAsync(duplicateCase.DuplicateCaseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(duplicateCase);
+
+        var handler = new GetCandidateDuplicateCvDownloadUrlQueryHandler(
+            repository.Object,
+            candidateCvs.Object,
+            cvStorage.Object);
+
+        var action = () => handler.Handle(
+            new GetCandidateDuplicateCvDownloadUrlQuery(duplicateCase.DuplicateCaseId, Guid.NewGuid()),
+            CancellationToken.None);
+
+        await action.Should().ThrowAsync<NotFoundException>()
+            .WithMessage("Hồ sơ Candidate không thuộc hồ sơ đối chiếu này.");
+        cvStorage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DuplicateCvDownloadUrl_WhenNoCvExists_ThrowsNotFound()
+    {
+        var repository = new Mock<ICandidateDuplicateRepository>();
+        var candidateCvs = new Mock<ICandidateCvRepository>();
+        var cvStorage = new Mock<ICvStorageService>();
+        var duplicateCase = CreateCase();
+        var candidateId = duplicateCase.CandidateAId;
+
+        repository.Setup(x => x.GetByIdForReviewAsync(duplicateCase.DuplicateCaseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(duplicateCase);
+        repository.Setup(x => x.GetRelatedSubmissionsAsync(
+                duplicateCase.CandidateAId,
+                duplicateCase.CandidateBId,
+                duplicateCase.JobId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Submission>());
+        candidateCvs.Setup(x => x.GetByCandidateIdAsync(candidateId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCv>());
+
+        var handler = new GetCandidateDuplicateCvDownloadUrlQueryHandler(
+            repository.Object,
+            candidateCvs.Object,
+            cvStorage.Object);
+
+        var action = () => handler.Handle(
+            new GetCandidateDuplicateCvDownloadUrlQuery(duplicateCase.DuplicateCaseId, candidateId),
+            CancellationToken.None);
+
+        await action.Should().ThrowAsync<NotFoundException>()
+            .WithMessage("Hồ sơ Candidate này chưa có CV để đối chiếu.");
+        cvStorage.VerifyNoOtherCalls();
     }
 }

@@ -83,6 +83,40 @@ public static class AdminCandidateDuplicateEndpoints
         .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status404NotFound);
 
+        group.MapGet("/{caseId:guid}/candidates/{candidateId:guid}/cv-download-url", async (
+            Guid caseId,
+            Guid candidateId,
+            [FromServices] ISender sender,
+            ClaimsPrincipal user,
+            CancellationToken cancellationToken) =>
+        {
+            if (!PermissionAuthorization.HasPermission(user, ViewPermission))
+                return PermissionAuthorization.Forbidden(ViewPermission);
+
+            try
+            {
+                return Results.Ok(await sender.Send(
+                    new GetCandidateDuplicateCvDownloadUrlQuery(caseId, candidateId),
+                    cancellationToken));
+            }
+            catch (NotFoundException ex)
+            {
+                return Results.NotFound(new { success = false, message = ex.Message });
+            }
+            catch (BadRequestException ex)
+            {
+                return Results.BadRequest(new { success = false, message = ex.Message });
+            }
+        })
+        .WithName("GetCandidateDuplicateCvDownloadUrl")
+        .WithSummary("Admin lấy đường dẫn tạm thời xem CV đối chiếu trong hồ sơ nghi trùng")
+        .WithDescription("Yêu cầu quyền candidate_duplicate.view. Kiểm tra chặt candidateId thuộc cặp hồ sơ của case và trả signed URL ngắn hạn (5 phút).")
+        .Produces<CandidateDuplicateCvDownloadUrlResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status404NotFound);
+
         group.MapPost("/{caseId:guid}/preview-merge", async (
             Guid caseId,
             [FromServices] ISender sender,
