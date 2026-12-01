@@ -9,8 +9,8 @@ skinparam classBackgroundColor #FFFFFF
 skinparam classHeaderBackgroundColor #FFFFFF
 skinparam classBorderColor #0F172A
 skinparam classArrowColor #0F172A
-class JobApplicationEndpoints <<endpoint>> {
-  + MapCandidateApplicationEndpoints(app) : void
+class JobEndpoints <<endpoint>> {
+  + MapJobEndpoints(app) : void
   + ApplyJob(jobId, cmd, sender) : Task<IResult>
   + SubmitCandidate(jobId, cmd, sender) : Task<IResult>
 }
@@ -24,21 +24,21 @@ class ApplyJobCommandHandler <<handler>> {
   - _cvStorage : ICvStorageService
   - _scoringTrigger : IMf03ScoringTrigger
   --
-  + Handle(cmd, ct) : Task<ApplicationCreatedDto>
+  + Handle(cmd, ct) : Task<ApplyJobResponse>
 }
 class SubmitCandidateCommandHandler <<handler>> {
   - _candidates : ICandidateRepository
   - _submissions : ISubmissionRepository
   - _cvStorage : ICvStorageService
   --
-  + Handle(cmd, ct) : Task<SubmissionResultDto>
+  + Handle(cmd, ct) : Task<SubmitCandidateResponse>
 }
 class RespondSubmissionConsentCommandHandler <<handler>> {
   - _consents : ISubmissionConsentRepository
   - _acceptancePolicy : SubmissionAcceptancePolicy
   - _scoringTrigger : IMf03ScoringTrigger
   --
-  + Handle(cmd, ct) : Task<ConsentResponseDto>
+  + Handle(cmd, ct) : Task<RespondSubmissionConsentResponse>
 }
 class SubmissionAcceptancePolicy <<policy>> {
   - _applications : IApplicationRepository
@@ -143,8 +143,8 @@ class CandidateIdentityClaim <<entity>> {
   + Status : string
   + ExpiresAt : DateTime
 }
-JobApplicationEndpoints ..> ApplyJobCommandHandler : sends
-JobApplicationEndpoints ..> SubmitCandidateCommandHandler : sends
+JobEndpoints ..> ApplyJobCommandHandler : sends
+JobEndpoints ..> SubmitCandidateCommandHandler : sends
 SubmissionConsentEndpoints ..> RespondSubmissionConsentCommandHandler : sends
 ApplyJobCommandHandler ..> SubmissionAcceptancePolicy : uses
 ApplyJobCommandHandler ..> ICvStorageService : stores CV

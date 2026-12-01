@@ -486,6 +486,45 @@ export const AffiliateHomePage: React.FC = () => {
 
 type SubmitForm = { jobId: string; mode: 'new' | 'library'; fullName?: string; email?: string; phone?: string; candidateId?: string; cvId?: string; note?: string };
 
+export type AffiliateSubmitErrorKind = 'client_owned' | 'already_submitted' | 'identity_mismatch' | 'generic';
+
+export interface ClassifiedAffiliateSubmitError {
+  kind: AffiliateSubmitErrorKind;
+  message: string;
+}
+
+/** Classifies Affiliate submission errors by backend errorCode/message so each conflict shows tailored guidance. */
+export const classifyAffiliateSubmitError = (error: unknown): ClassifiedAffiliateSubmitError => {
+  const apiErr = getApiError(error);
+  const code = apiErr.code?.toUpperCase() ?? '';
+  const message = apiErr.message;
+
+  if (code === 'CANDIDATE_OWNED_BY_CLIENT' || message.includes('thời hạn được doanh nghiệp này ưu tiên')) {
+    return { kind: 'client_owned', message };
+  }
+
+  if (
+    code === 'CANDIDATE_ALREADY_SUBMITTED' ||
+    message.includes('đã được nộp vào công việc này') ||
+    message.includes('đang chờ xác nhận cho công việc này')
+  ) {
+    return { kind: 'already_submitted', message };
+  }
+
+  if (
+    message.includes('không khớp') ||
+    message.includes('thuộc về hai ứng viên') ||
+    message.includes('đã thuộc một Candidate khác') ||
+    message.includes('đã tồn tại') ||
+    message.includes('đã có trong hệ thống') ||
+    message.includes('trùng khớp')
+  ) {
+    return { kind: 'identity_mismatch', message };
+  }
+
+  return { kind: 'generic', message };
+};
+
 export const AffiliateSubmitPage: React.FC = () => {
   const { message } = AntApp.useApp();
   const errorBannerRef = React.useRef<HTMLDivElement>(null);
@@ -777,82 +816,163 @@ export const AffiliateSubmitPage: React.FC = () => {
           <div className="space-y-5">
             <div ref={errorBannerRef}>
             {submit.isError && (() => {
-              const errMsg = getApiErrorMessage(submit.error);
-              const isCandidateConflict =
-                errMsg.includes('không khớp') ||
-                errMsg.includes('hồ sơ Candidate') ||
-                errMsg.includes('đã tồn tại') ||
-                errMsg.includes('đã có trong hệ thống') ||
-                errMsg.includes('trùng khớp') ||
-                errMsg.toLowerCase().includes('candidate');
-
-              if (isCandidateConflict) {
+              const classified = classifyAffiliateSubmitError(submit.error);
+              if (classified.kind === 'generic') {
                 return (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-4 shadow-sm">
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 border border-rose-200">
-                        <ExclamationCircleOutlined className="text-lg" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="m-0 text-sm font-bold text-rose-900 leading-tight">
-                          Thông tin ứng viên đã có trong hệ thống
-                        </h4>
-                        <p className="mt-1 mb-2.5 text-xs text-rose-800 leading-relaxed font-medium">
-                          {errMsg}
-                        </p>
-                        <div className="rounded-lg bg-white/90 border border-rose-200/80 p-3 text-xs text-slate-700 space-y-1.5 shadow-2xs">
-                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                            <InfoCircleOutlined className="text-sky-600 text-sm" />
-                            Gợi ý xử lý dành cho Cộng tác viên:
-                          </div>
-                          <ul className="m-0 list-disc pl-4 text-slate-600 space-y-1">
-                            <li>
-                              Nếu bạn đã lưu hồ sơ ứng viên này trước đây, hãy chuyển sang chế độ{' '}
-                              <strong className="text-slate-900 font-semibold">"Chọn từ kho của tôi"</strong> để gửi nhanh chóng.
-                            </li>
-                            <li>
-                              Mỗi ứng viên trên hệ thống được định danh duy nhất bởi <strong>Email</strong> và <strong>Số điện thoại</strong>. Vui lòng kiểm tra lại để đảm bảo thông tin liên lạc chính xác.
-                            </li>
-                          </ul>
-                        </div>
-                        {mode === 'new' && (
-                          <div className="mt-3 flex items-center gap-2">
-                            <Button
-                              type="primary"
-                              size="small"
-                              className="!h-8 !rounded-lg !bg-rose-600 hover:!bg-rose-700 !border-0 text-white font-semibold text-xs shadow-xs active:scale-[0.98]"
-                              onClick={() => {
-                                form.setFieldValue('mode', 'library');
-                                submit.reset();
-                              }}
-                            >
-                              Chuyển sang "Chọn từ kho"
-                            </Button>
-                            <Button
-                              size="small"
-                              className="!h-8 !rounded-lg border-slate-300 text-slate-700 hover:bg-white text-xs active:scale-[0.98]"
-                              onClick={() => submit.reset()}
-                            >
-                              Đóng
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <Alert
+                    type="error"
+                    showIcon
+                    closable
+                    onClose={() => submit.reset()}
+                    message="Chưa gửi được hồ sơ"
+                    description={classified.message}
+                    className="rounded-xl border-rose-200 bg-rose-50/90 text-xs"
+                  />
                 );
               }
 
+              const bannerConfig: Record<
+                Exclude<AffiliateSubmitErrorKind, 'generic'>,
+                {
+                  tone: 'amber' | 'rose';
+                  icon: React.ReactNode;
+                  title: string;
+                  tips: string[];
+                }
+              > = {
+                client_owned: {
+                  tone: 'amber',
+                  icon: <ClockCircleOutlined className="text-lg" />,
+                  title: 'Ứng viên đang trong thời hạn ưu tiên của doanh nghiệp',
+                  tips: [
+                    'Doanh nghiệp này đã nhận hồ sơ của ứng viên trong thời hạn ưu tiên xử lý (mặc định 30 ngày), nên tạm thời không thể giới thiệu lại vào các vị trí khác của cùng doanh nghiệp.',
+                    'Bạn vẫn có thể giới thiệu ứng viên này sang việc làm của doanh nghiệp khác, hoặc đợi hết thời hạn ưu tiên.',
+                  ],
+                },
+                already_submitted: {
+                  tone: 'rose',
+                  icon: <ExclamationCircleOutlined className="text-lg" />,
+                  title: 'Ứng viên đã được giới thiệu vào vị trí này',
+                  tips: [
+                    'Mỗi ứng viên chỉ có một lượt giới thiệu hợp lệ cho cùng một tin tuyển dụng nhằm bảo vệ quyền ghi nhận nguồn đầu tiên.',
+                    'Nếu bạn là người giới thiệu hợp lệ đầu tiên và có bằng chứng đồng ý từ ứng viên, hãy gửi yêu cầu tại mục Khiếu nại.',
+                  ],
+                },
+                identity_mismatch: {
+                  tone: 'rose',
+                  icon: <ExclamationCircleOutlined className="text-lg" />,
+                  title: 'Email và số điện thoại không khớp hồ sơ ứng viên',
+                  tips: [
+                    'Nếu bạn đã từng lưu hồ sơ ứng viên này trước đây, hãy chuyển sang chế độ “Chọn từ kho của tôi” để gửi nhanh chóng.',
+                    'Mỗi ứng viên được định danh duy nhất bởi Email và Số điện thoại. Vui lòng kiểm tra lại để đảm bảo hai thông tin thuộc về cùng một người.',
+                  ],
+                },
+              };
+
+              const config = bannerConfig[classified.kind];
+              const isAmber = config.tone === 'amber';
+
               return (
-                <Alert
-                  type="error"
-                  showIcon
-                  closable
-                  onClose={() => submit.reset()}
-                  message="Chưa gửi được hồ sơ"
-                  description={errMsg}
-                  className="rounded-xl border-rose-200 bg-rose-50/90 text-xs"
-                />
+                <div
+                  role="alert"
+                  className={`rounded-xl border p-4 shadow-sm ${
+                    isAmber ? 'border-amber-200 bg-amber-50/90' : 'border-rose-200 bg-rose-50/90'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                        isAmber
+                          ? 'border-amber-200 bg-amber-100 text-amber-700'
+                          : 'border-rose-200 bg-rose-100 text-rose-600'
+                      }`}
+                    >
+                      {config.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h4
+                        className={`m-0 text-sm font-bold leading-tight ${
+                          isAmber ? 'text-amber-950' : 'text-rose-900'
+                        }`}
+                      >
+                        {config.title}
+                      </h4>
+                      <p
+                        className={`mt-1 mb-2.5 text-xs leading-relaxed font-medium ${
+                          isAmber ? 'text-amber-900' : 'text-rose-800'
+                        }`}
+                      >
+                        {classified.message}
+                      </p>
+                      <div
+                        className={`rounded-lg bg-white/95 border p-3 text-xs text-slate-700 space-y-1.5 ${
+                          isAmber ? 'border-amber-200/80' : 'border-rose-200/80'
+                        }`}
+                      >
+                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                          <InfoCircleOutlined className="text-sky-600 text-sm" />
+                          Gợi ý xử lý dành cho Cộng tác viên:
+                        </div>
+                        <ul className="m-0 list-disc pl-4 text-slate-600 space-y-1">
+                          {config.tips.map((tip) => (
+                            <li key={tip}>{tip}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {classified.kind === 'client_owned' && (
+                          <Button
+                            type="primary"
+                            size="small"
+                            className="!h-8 !rounded-lg !bg-amber-600 hover:!bg-amber-700 !border-0 text-white font-semibold text-xs shadow-sm"
+                            onClick={() => navigate('/affiliate/jobs')}
+                          >
+                            Chọn việc làm khác
+                          </Button>
+                        )}
+                        {classified.kind === 'already_submitted' && (
+                          <>
+                            <Button
+                              type="primary"
+                              size="small"
+                              className="!h-8 !rounded-lg !bg-rose-600 hover:!bg-rose-700 !border-0 text-white font-semibold text-xs shadow-sm"
+                              onClick={() => navigate('/affiliate/submissions')}
+                            >
+                              Xem lượt giới thiệu
+                            </Button>
+                            <Button
+                              size="small"
+                              className="!h-8 !rounded-lg border-slate-300 text-slate-700 hover:bg-white text-xs"
+                              onClick={() => navigate('/affiliate/disputes')}
+                            >
+                              Gửi khiếu nại
+                            </Button>
+                          </>
+                        )}
+                        {classified.kind === 'identity_mismatch' && mode === 'new' && (
+                          <Button
+                            type="primary"
+                            size="small"
+                            className="!h-8 !rounded-lg !bg-rose-600 hover:!bg-rose-700 !border-0 text-white font-semibold text-xs shadow-sm"
+                            onClick={() => {
+                              form.setFieldValue('mode', 'library');
+                              submit.reset();
+                            }}
+                          >
+                            Chuyển sang "Chọn từ kho"
+                          </Button>
+                        )}
+                        <Button
+                          size="small"
+                          className="!h-8 !rounded-lg border-slate-300 text-slate-700 hover:bg-white text-xs"
+                          onClick={() => submit.reset()}
+                        >
+                          Đóng
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               );
             })()}
             </div>
