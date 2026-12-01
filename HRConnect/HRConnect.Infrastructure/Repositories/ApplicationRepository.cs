@@ -409,6 +409,26 @@ public class ApplicationRepository : IApplicationRepository
                 cancellationToken);
     }
 
+    public Task<Guid?> GetLatestSubmissionIdForAffiliateAndCompanySinceAsync(
+        Guid candidateId,
+        Guid companyId,
+        Guid affiliateUserId,
+        DateTime sinceUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Applications
+            .AsNoTracking()
+            .Where(application =>
+                (application.CandidateId == candidateId || application.Candidate.MergedIntoCandidateId == candidateId) &&
+                application.Job.CompanyId == companyId &&
+                application.AppliedAt >= sinceUtc &&
+                application.Submission != null &&
+                application.Submission.SubmittedBy == affiliateUserId)
+            .OrderByDescending(application => application.AppliedAt)
+            .Select(application => (Guid?)application.Submission!.SubmissionId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task AddAsync(JobApplication application, CancellationToken cancellationToken = default)
     {
         await _context.Applications.AddAsync(application, cancellationToken);

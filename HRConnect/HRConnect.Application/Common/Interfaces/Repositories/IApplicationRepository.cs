@@ -61,6 +61,13 @@ public interface IApplicationRepository
         DateTime sinceUtc,
         CancellationToken cancellationToken = default);
 
+    Task<Guid?> GetLatestSubmissionIdForAffiliateAndCompanySinceAsync(
+        Guid candidateId,
+        Guid companyId,
+        Guid affiliateUserId,
+        DateTime sinceUtc,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(JobApplication application, CancellationToken cancellationToken = default);
 
     void Update(JobApplication application);

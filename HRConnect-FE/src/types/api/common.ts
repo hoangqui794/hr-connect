@@ -3,6 +3,7 @@ export interface ApiErrorPayload {
   message?: string;
   code?: string;
   errorCode?: string;
+  details?: Record<string, unknown>;
   retryAfterSeconds?: number;
   errors?: Record<string, string[]>;
   title?: string;
