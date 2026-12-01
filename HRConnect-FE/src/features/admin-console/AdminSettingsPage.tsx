@@ -88,7 +88,7 @@ const GROUPS: GroupMeta[] = [
     code: 'AFFILIATE_RATING',
     title: 'Đánh giá Affiliate',
     tag: 'Affiliate',
-    description: 'Trọng số đánh giá chất lượng hồ sơ và điểm uy tín cộng tác viên',
+    description: 'Trọng số đánh giá chất lượng hồ sơ và điểm uy tín Affiliate',
   },
   {
     code: 'DISPUTE',

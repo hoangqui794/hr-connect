@@ -122,7 +122,7 @@ describe('AdminDisputesPage', () => {
     expect(screen.getByText('Đính kèm email trao đổi')).toBeInTheDocument();
 
     const resolutionInput = screen.getByPlaceholderText(/nêu rõ lý do và căn cứ bằng chứng/i);
-    fireEvent.change(resolutionInput, { target: { value: 'Chấp thuận khiếu nại của CTV Pro' } });
+    fireEvent.change(resolutionInput, { target: { value: 'Chấp thuận khiếu nại của Affiliate Pro' } });
 
     const submitBtn = screen.getByRole('button', { name: /xác nhận giải quyết khiếu nại/i });
     fireEvent.click(submitBtn);
@@ -132,7 +132,7 @@ describe('AdminDisputesPage', () => {
         'dsp-01',
         expect.objectContaining({
           decision: 'UPHELD',
-          resolution: 'Chấp thuận khiếu nại của CTV Pro',
+          resolution: 'Chấp thuận khiếu nại của Affiliate Pro',
           concurrencyToken: '11111111-1111-1111-1111-111111111111',
           idempotencyKey: expect.any(String),
         })

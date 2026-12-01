@@ -107,7 +107,7 @@ export const AdminReportsPage: React.FC = () => {
       ),
     },
     {
-      title: 'Cộng tác viên',
+      title: 'Affiliate',
       dataIndex: 'fullName',
       render: (v) => <span className="font-semibold text-slate-900">{v}</span>,
     },
@@ -375,7 +375,7 @@ export const AdminReportsPage: React.FC = () => {
                     <Input
                       allowClear
                       prefix={<SearchOutlined className="text-slate-400" />}
-                      placeholder="Tìm theo tên Cộng tác viên..."
+                      placeholder="Tìm theo tên Affiliate..."
                       aria-label="Tìm kiếm BXH Top Affiliate"
                       value={affiliateSearch}
                       onChange={(e) => setAffiliateSearch(e.target.value)}
@@ -392,7 +392,7 @@ export const AdminReportsPage: React.FC = () => {
                     locale={{
                       emptyText: affiliateSearch.trim() ? (
                         <div className="py-8 text-slate-400">
-                          <div>Không tìm thấy Cộng tác viên phù hợp.</div>
+                          <div>Không tìm thấy Affiliate phù hợp.</div>
                           <Button className="mt-3" onClick={() => setAffiliateSearch('')}>Xóa từ khóa tìm kiếm</Button>
                         </div>
                       ) : (

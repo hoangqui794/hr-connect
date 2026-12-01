@@ -98,7 +98,7 @@ const STATUS_CONFIG: Record<string, { label: string; tone: 'warning' | 'success'
 };
 
 const SUBMISSION_SOURCE_LABEL: Record<string, string> = {
-  AFFILIATE: 'Cộng tác viên',
+  AFFILIATE: 'Affiliate',
   CANDIDATE: 'Ứng viên tự nộp',
   DIRECT: 'Ứng viên tự nộp',
   INTERNAL_HR: 'Nhân sự nội bộ',
@@ -261,10 +261,10 @@ export const AdminDisputesPage: React.FC = () => {
       },
     },
     {
-      title: 'CTV khiếu nại',
+      title: 'Affiliate khiếu nại',
       dataIndex: 'raisedByAffiliateName',
       width: 180,
-      render: (v: string | null) => v || 'Cộng tác viên',
+      render: (v: string | null) => v || 'Affiliate',
     },
     {
       title: 'Thời gian tạo',
@@ -313,7 +313,7 @@ export const AdminDisputesPage: React.FC = () => {
       <PageHero
         eyebrow="Vận hành"
         title="Xử lý khiếu nại"
-        description="Giải quyết khiếu nại về hồ sơ bị chặn trùng lặp hoặc tranh chấp quyền ghi nhận nguồn ứng viên giữa các Cộng tác viên."
+        description="Giải quyết khiếu nại về hồ sơ bị chặn trùng lặp hoặc tranh chấp quyền ghi nhận nguồn ứng viên giữa các Affiliate."
       />
 
       <Surface>
@@ -344,7 +344,7 @@ export const AdminDisputesPage: React.FC = () => {
           <Input
             allowClear
             prefix={<SearchOutlined className="text-slate-400" />}
-            placeholder="Tìm ứng viên, tin tuyển dụng, CTV khiếu nại..."
+            placeholder="Tìm ứng viên, tin tuyển dụng, Affiliate khiếu nại..."
             aria-label="Tìm kiếm khiếu nại"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -429,7 +429,7 @@ export const AdminDisputesPage: React.FC = () => {
               <h4 className="m-0 text-sm font-semibold text-[#111827]">Nội dung khiếu nại</h4>
               <div className="text-sm">
                 <span className="text-slate-500">Người khiếu nại: </span>
-                <span className="font-semibold text-slate-900">{d.raisedByAffiliateName || 'Cộng tác viên'}</span>
+                <span className="font-semibold text-slate-900">{d.raisedByAffiliateName || 'Affiliate'}</span>
               </div>
               <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-800">
                 <b>Mô tả: </b>{d.description}
@@ -476,7 +476,7 @@ export const AdminDisputesPage: React.FC = () => {
                   >
                     <div className="flex items-center justify-between font-semibold">
                       <span>
-                        #{idx + 1} - CTV: {s.affiliateName || 'Ẩn danh'} {s.isDisputed && <Tag color="blue" className="ml-1">Bị khiếu nại</Tag>}
+                        #{idx + 1} - Affiliate: {s.affiliateName || 'Ẩn danh'} {s.isDisputed && <Tag color="blue" className="ml-1">Bị khiếu nại</Tag>}
                       </span>
                       <span className="text-slate-500">{fmt(s.submittedAt)}</span>
                     </div>
@@ -495,7 +495,7 @@ export const AdminDisputesPage: React.FC = () => {
               <div className="rounded-xl border border-solid border-black/[0.08] bg-white p-5 space-y-2">
                 <h4 className="m-0 text-sm font-semibold text-[#111827]">Người đang được ghi nhận nguồn</h4>
                 <div className="text-sm text-slate-700">
-                  Ghi nhận cho CTV: <b>{d.currentAttribution.affiliateName || 'Cộng tác viên'}</b>
+                  Ghi nhận cho Affiliate: <b>{d.currentAttribution.affiliateName || 'Affiliate'}</b>
                 </div>
                 <div className="text-xs text-slate-500">
                   Quy tắc: {ATTRIBUTION_RULE_LABEL[d.currentAttribution.attributionRule] ?? d.currentAttribution.attributionRule} · Thời điểm: {fmt(d.currentAttribution.establishedAt)}
@@ -538,7 +538,7 @@ export const AdminDisputesPage: React.FC = () => {
                       <Radio value="UPHELD">
                         <span className="font-semibold text-emerald-700">Chấp thuận khiếu nại</span>
                         <div className="text-xs text-slate-500">
-                          Chuyển quyền ghi nhận nguồn sang Cộng tác viên khiếu nại. Các khoản hoa hồng chưa chi trả sẽ chuyển theo.
+                          Chuyển quyền ghi nhận nguồn sang Affiliate khiếu nại. Các khoản hoa hồng chưa chi trả sẽ chuyển theo.
                         </div>
                       </Radio>
                       <Radio value="REJECTED">
