@@ -37,11 +37,11 @@ const STATUS_LABEL: Record<string, { label: string; tone: Tone }> = {
   APPROVED: { label: 'Đã duyệt', tone: 'success' },
   REJECTED: { label: 'Đã từ chối', tone: 'danger' },
 };
-const TYPE_LABEL: Record<string, string> = { AFFILIATE: 'Cộng tác viên', CLIENT: 'Doanh nghiệp' };
+const TYPE_LABEL: Record<string, string> = { AFFILIATE: 'Affiliate', CLIENT: 'Doanh nghiệp' };
 const AFFILIATE_TYPE_LABEL: Record<string, string> = {
   STANDARD: 'Tiêu chuẩn',
   AGENCY: 'Đơn vị',
-  FREELANCER: 'Cộng tác viên tự do',
+  FREELANCER: 'Affiliate tự do',
 };
 
 /** Submitted payloads are JSON strings; show them as label/value rows, never as raw HTML. */
@@ -96,7 +96,7 @@ const ApprovalDetail: React.FC<{ item: ApprovalListItemDto }> = ({ item }) => {
           ['Địa chỉ', company.address ?? '—'],
         ] as [string, React.ReactNode][])
       : []),
-    ...(affiliate ? ([['Loại cộng tác viên', AFFILIATE_TYPE_LABEL[affiliate.affiliateType ?? ''] ?? affiliate.affiliateType ?? '—']] as [string, React.ReactNode][]) : []),
+    ...(affiliate ? ([['Loại Affiliate', AFFILIATE_TYPE_LABEL[affiliate.affiliateType ?? ''] ?? affiliate.affiliateType ?? '—']] as [string, React.ReactNode][]) : []),
     ['Gửi lúc', formatDateTime(data.submittedAt)],
     ...(data.reviewedAt ? ([['Đã xử lý', `${formatDateTime(data.reviewedAt)} · ${data.reviewerName ?? '—'}`]] as [string, React.ReactNode][]) : []),
     ...(data.reviewNote ? ([['Ghi chú xử lý', data.reviewNote]] as [string, React.ReactNode][]) : []),
@@ -216,8 +216,8 @@ export const AdminApprovalsPage: React.FC<{ presetType?: 'AFFILIATE' | 'CLIENT' 
             ? 'Đã duyệt yêu cầu xác minh doanh nghiệp thành công.'
             : 'Đã từ chối yêu cầu xác minh doanh nghiệp.'
           : vars.kind === 'approve'
-            ? 'Đã duyệt hồ sơ cộng tác viên thành công.'
-            : 'Đã từ chối hồ sơ cộng tác viên.';
+            ? 'Đã duyệt hồ sơ Affiliate thành công.'
+            : 'Đã từ chối hồ sơ Affiliate.';
       message.success(res?.message || defaultMsg);
       setDecision(null);
       setSelected(null);
@@ -262,7 +262,7 @@ export const AdminApprovalsPage: React.FC<{ presetType?: 'AFFILIATE' | 'CLIENT' 
       <PageHero
         eyebrow="Vận hành"
         title="Phê duyệt tài khoản"
-        description="Duyệt đăng ký Cộng tác viên và xác thực Doanh nghiệp trước khi họ dùng nền tảng."
+        description="Duyệt đăng ký Affiliate và xác thực Doanh nghiệp trước khi họ dùng nền tảng."
         actions={
           <Button
             icon={<ReloadOutlined />}

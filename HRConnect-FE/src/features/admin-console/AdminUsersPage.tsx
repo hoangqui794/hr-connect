@@ -54,7 +54,7 @@ const PAGE_SIZE = 20;
 
 export const ROLE_LABEL: Record<RoleCode, string> = {
   CANDIDATE: 'Ứng viên',
-  AFFILIATE: 'Cộng tác viên',
+  AFFILIATE: 'Affiliate',
   CLIENT_COMPANY_USER: 'Doanh nghiệp',
   INTERNAL_HR: 'Internal HR',
   PLATFORM_ADMIN: 'Quản trị viên',

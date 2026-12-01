@@ -60,7 +60,7 @@ const SUBMISSION_STATUS_LABELS: Record<string, { label: string; color: string }>
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  AFFILIATE: 'CTV giới thiệu',
+  AFFILIATE: 'Affiliate giới thiệu',
   CANDIDATE: 'Ứng viên tự nộp',
   DIRECT: 'Ứng viên tự nộp',
 };
@@ -962,7 +962,7 @@ const DuplicateCaseDrawerContent: React.FC<DuplicateCaseDrawerContentProps> = ({
                   type="info"
                   showIcon
                   message={`Phát hiện ${preview.collisions.length} lượt nộp trùng vào cùng công việc`}
-                  description="Khi hợp nhất, hệ thống giữ lại đơn của CTV được ứng viên xác nhận sớm nhất và tự động chặn trùng các đơn nộp sau."
+                  description="Khi hợp nhất, hệ thống giữ lại đơn của Affiliate được ứng viên xác nhận sớm nhất và tự động chặn trùng các đơn nộp sau."
                 />
               )}
               {preview.financeBlockers.length > 0 && (
