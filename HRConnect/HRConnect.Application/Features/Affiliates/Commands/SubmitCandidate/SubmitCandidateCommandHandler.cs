@@ -323,6 +323,20 @@ public class SubmitCandidateCommandHandler : IRequestHandler<SubmitCandidateComm
 
             if (existingSubmission != null || existingApplication != null)
             {
+                var ownExistingSubmission =
+                    existingSubmission?.SubmittedBy == request.UserId
+                        ? existingSubmission
+                        : existingApplication?.Submission?.SubmittedBy == request.UserId
+                            ? existingApplication.Submission
+                            : null;
+
+                if (ownExistingSubmission != null)
+                {
+                    throw OwnCandidateAlreadySubmittedConflict(
+                        ownExistingSubmission.SubmissionId,
+                        ownExistingSubmission.Status);
+                }
+
                 await RecordDuplicateAttemptAsync(
                     candidate,
                     job.JobId,
@@ -342,6 +356,14 @@ public class SubmitCandidateCommandHandler : IRequestHandler<SubmitCandidateComm
             {
                 if (pendingConsent.Status == "PENDING" && pendingConsent.ExpiresAt > now)
                 {
+                    if (pendingSubmission.SubmittedBy == request.UserId)
+                    {
+                        throw OwnCandidateAlreadySubmittedConflict(
+                            pendingSubmission.SubmissionId,
+                            pendingSubmission.Status,
+                            pendingConsent.ExpiresAt);
+                    }
+
                     throw CandidateAlreadySubmittedConflict(
                         pendingSubmission.Status,
                         pendingConsent.ExpiresAt);
@@ -360,13 +382,34 @@ public class SubmitCandidateCommandHandler : IRequestHandler<SubmitCandidateComm
                 var ownershipDays = await _businessSettings.GetIntAsync(
                     BusinessSettingKeys.Mf02ClientOwnershipDays,
                     cancellationToken);
+                var sinceUtc = now.AddDays(-ownershipDays);
                 var isOwnedByClient = await _applicationRepository.ExistsForCandidateAndCompanySinceAsync(
                     candidate.CandidateId,
                     job.CompanyId,
-                    now.AddDays(-ownershipDays),
+                    sinceUtc,
                     cancellationToken);
                 if (isOwnedByClient)
                 {
+                    var ownCompanySubmissionId = await _applicationRepository.GetLatestSubmissionIdForAffiliateAndCompanySinceAsync(
+                        candidate.CandidateId,
+                        job.CompanyId,
+                        request.UserId,
+                        sinceUtc,
+                        cancellationToken);
+
+                    if (ownCompanySubmissionId.HasValue)
+                    {
+                        throw new ConflictException(
+                            $"Bạn đã giới thiệu ứng viên này cho doanh nghiệp này trong vòng {ownershipDays} ngày qua nên tạm thời không thể nộp vào vị trí khác của cùng doanh nghiệp.",
+                            "CANDIDATE_OWNED_BY_CLIENT",
+                            new Dictionary<string, object?>
+                            {
+                                ["ownershipDays"] = ownershipDays,
+                                ["isOwnSubmission"] = true,
+                                ["existingSubmissionId"] = ownCompanySubmissionId.Value
+                            });
+                    }
+
                     throw new ConflictException(
                         "Candidate đang trong thời hạn được doanh nghiệp này ưu tiên xử lý.",
                         "CANDIDATE_OWNED_BY_CLIENT",
@@ -825,6 +868,30 @@ public class SubmitCandidateCommandHandler : IRequestHandler<SubmitCandidateComm
                 ["existingSubmissionStatus"] = existingSubmissionStatus,
                 ["consentExpiresAt"] = consentExpiresAt.Value
             });
+    }
+
+    private static ConflictException OwnCandidateAlreadySubmittedConflict(
+        Guid existingSubmissionId,
+        string existingSubmissionStatus,
+        DateTime? consentExpiresAt = null)
+    {
+        var isPendingConsent = string.Equals(existingSubmissionStatus, "PENDING_CONSENT", StringComparison.OrdinalIgnoreCase);
+        var message = isPendingConsent
+            ? "Bạn đã giới thiệu ứng viên này vào vị trí này và đang chờ ứng viên xác nhận."
+            : "Bạn đã giới thiệu ứng viên này vào vị trí này trước đó.";
+
+        var details = new Dictionary<string, object?>
+        {
+            ["isOwnSubmission"] = true,
+            ["existingSubmissionId"] = existingSubmissionId,
+            ["existingSubmissionStatus"] = existingSubmissionStatus
+        };
+        if (consentExpiresAt.HasValue)
+        {
+            details["consentExpiresAt"] = consentExpiresAt.Value;
+        }
+
+        return new ConflictException(message, "CANDIDATE_ALREADY_SUBMITTED", details);
     }
 
     private static bool IsClientOwnershipService(string? serviceTypeCode) =>

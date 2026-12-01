@@ -1227,6 +1227,232 @@ public class SubmitCandidateCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenSameAffiliateResubmitsAcceptedCandidate_ReturnsOwnSubmissionConflictWithoutDuplicateRecord()
+    {
+        var userId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+        var serviceTypeId = Guid.NewGuid();
+        var candidateId = Guid.NewGuid();
+        var previousSubmissionId = Guid.NewGuid();
+
+        _affiliateProfileRepositoryMock.Setup(r => r.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AffiliateProfile { AffiliateId = Guid.NewGuid(), UserId = userId, Status = "ACTIVE" });
+        _jobRepositoryMock.Setup(r => r.GetByIdAsync(jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Job
+            {
+                JobId = jobId,
+                Status = JobStatuses.Active,
+                ServiceTypeId = serviceTypeId
+            });
+        _jobRepositoryMock.Setup(r => r.CanAnyRoleSubmitJobAsync(
+                serviceTypeId, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _candidateRepositoryMock.Setup(r => r.GetByNormalizedEmailAsync("own@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Candidate
+            {
+                CandidateId = candidateId,
+                FullName = "Own Candidate",
+                Email = "own@example.com",
+                Status = "ACTIVE"
+            });
+        _submissionRepositoryMock.Setup(r => r.GetAcceptedSubmissionAsync(
+                candidateId, jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Submission
+            {
+                SubmissionId = previousSubmissionId,
+                CandidateId = candidateId,
+                CvId = Guid.NewGuid(),
+                JobId = jobId,
+                SubmittedBy = userId,
+                Status = "ACCEPTED"
+            });
+
+        var action = () => _handler.Handle(new SubmitCandidateCommand
+        {
+            UserId = userId,
+            JobId = jobId,
+            FullName = "Own Candidate",
+            Email = "own@example.com",
+            FileStream = new MemoryStream([1, 2, 3]),
+            FileName = "own.pdf",
+            FileSizeBytes = 3,
+            RoleCodes = [JobAccessPolicy.AffiliateRole]
+        }, CancellationToken.None);
+
+        var conflict = await action.Should().ThrowAsync<ConflictException>();
+        conflict.WithMessage("Bạn đã giới thiệu ứng viên này vào vị trí này trước đó.");
+        conflict.Which.ErrorCode.Should().Be("CANDIDATE_ALREADY_SUBMITTED");
+        conflict.Which.Details.Should().ContainKey("isOwnSubmission").WhoseValue.Should().Be(true);
+        conflict.Which.Details.Should().ContainKey("existingSubmissionId").WhoseValue.Should().Be(previousSubmissionId);
+        conflict.Which.Details.Should().ContainKey("existingSubmissionStatus").WhoseValue.Should().Be("ACCEPTED");
+        conflict.Which.Details.Should().NotContainKey("submittedBy");
+        conflict.Which.Details.Should().NotContainKey("affiliateId");
+
+        _submissionRepositoryMock.Verify(r => r.AddAsync(It.IsAny<Submission>(), It.IsAny<CancellationToken>()), Times.Never);
+        _cvStorageServiceMock.Verify(service => service.UploadAffiliateCvPdfAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Stream>(), It.IsAny<string>(),
+            It.IsAny<long>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSameAffiliateResubmitsPendingConsent_ReturnsOwnSubmissionConflictWithSubmissionId()
+    {
+        var userId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+        var serviceTypeId = Guid.NewGuid();
+        var candidateId = Guid.NewGuid();
+        var pendingSubmissionId = Guid.NewGuid();
+        var expiresAt = DateTime.UtcNow.AddHours(18);
+
+        _affiliateProfileRepositoryMock.Setup(r => r.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AffiliateProfile { AffiliateId = Guid.NewGuid(), UserId = userId, Status = "ACTIVE" });
+        _jobRepositoryMock.Setup(r => r.GetByIdAsync(jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Job
+            {
+                JobId = jobId,
+                Status = JobStatuses.Active,
+                ServiceTypeId = serviceTypeId
+            });
+        _jobRepositoryMock.Setup(r => r.CanAnyRoleSubmitJobAsync(
+                serviceTypeId, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _candidateRepositoryMock.Setup(r => r.GetByNormalizedEmailAsync("own-pending@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Candidate
+            {
+                CandidateId = candidateId,
+                FullName = "Own Pending",
+                Email = "own-pending@example.com",
+                Status = "ACTIVE"
+            });
+        _submissionRepositoryMock.Setup(r => r.GetAcceptedSubmissionAsync(
+                candidateId, jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Submission?)null);
+        _applicationRepositoryMock.Setup(r => r.GetByCandidateAndJobAsync(
+                candidateId, jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((JobApplication?)null);
+        _submissionRepositoryMock.Setup(r => r.GetPendingConsentSubmissionAsync(
+                candidateId, jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Submission
+            {
+                SubmissionId = pendingSubmissionId,
+                CandidateId = candidateId,
+                JobId = jobId,
+                CvId = Guid.NewGuid(),
+                SubmittedBy = userId,
+                Source = "AFFILIATE",
+                Status = "PENDING_CONSENT",
+                Consent = new SubmissionConsent
+                {
+                    ConsentId = Guid.NewGuid(),
+                    SubmissionId = pendingSubmissionId,
+                    RecipientEmail = "own-pending@example.com",
+                    TokenHash = "hash",
+                    Status = "PENDING",
+                    ExpiresAt = expiresAt
+                }
+            });
+
+        var action = () => _handler.Handle(new SubmitCandidateCommand
+        {
+            UserId = userId,
+            JobId = jobId,
+            FullName = "Own Pending",
+            Email = "own-pending@example.com",
+            FileStream = new MemoryStream([1, 2, 3]),
+            FileName = "own-pending.pdf",
+            FileSizeBytes = 3,
+            RoleCodes = [JobAccessPolicy.AffiliateRole]
+        }, CancellationToken.None);
+
+        var conflict = await action.Should().ThrowAsync<ConflictException>();
+        conflict.WithMessage("Bạn đã giới thiệu ứng viên này vào vị trí này và đang chờ ứng viên xác nhận.");
+        conflict.Which.ErrorCode.Should().Be("CANDIDATE_ALREADY_SUBMITTED");
+        conflict.Which.Details.Should().ContainKey("isOwnSubmission").WhoseValue.Should().Be(true);
+        conflict.Which.Details.Should().ContainKey("existingSubmissionId").WhoseValue.Should().Be(pendingSubmissionId);
+        conflict.Which.Details.Should().ContainKey("existingSubmissionStatus").WhoseValue.Should().Be("PENDING_CONSENT");
+        conflict.Which.Details.Should().ContainKey("consentExpiresAt").WhoseValue.Should().Be(expiresAt);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSameAffiliateSubmitsCandidateOwnedByClient_ReturnsOwnClientOwnedConflict()
+    {
+        var affiliateUserId = Guid.NewGuid();
+        var candidateId = Guid.NewGuid();
+        var companyId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+        var serviceTypeId = Guid.NewGuid();
+        var ownSubmissionId = Guid.NewGuid();
+
+        _affiliateProfileRepositoryMock.Setup(r => r.GetByUserIdAsync(affiliateUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AffiliateProfile { AffiliateId = Guid.NewGuid(), UserId = affiliateUserId, Status = "ACTIVE" });
+        _jobRepositoryMock.Setup(r => r.GetByIdAsync(jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Job
+            {
+                JobId = jobId,
+                CompanyId = companyId,
+                ServiceTypeId = serviceTypeId,
+                ServiceType = new ServiceType
+                {
+                    ServiceTypeId = serviceTypeId,
+                    Code = "HEADHUNT_COD",
+                    Name = "Headhunt"
+                },
+                Status = JobStatuses.Active
+            });
+        _jobRepositoryMock.Setup(r => r.CanAnyRoleSubmitJobAsync(
+                serviceTypeId, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _candidateRepositoryMock.Setup(r => r.GetByNormalizedEmailAsync("own-client@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Candidate
+            {
+                CandidateId = candidateId,
+                FullName = "Own Client Candidate",
+                Email = "own-client@example.com",
+                Status = "ACTIVE"
+            });
+        _submissionRepositoryMock.Setup(r => r.GetAcceptedSubmissionAsync(
+                candidateId, jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Submission?)null);
+        _applicationRepositoryMock.Setup(r => r.GetByCandidateAndJobAsync(
+                candidateId, jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((JobApplication?)null);
+        _applicationRepositoryMock.Setup(r => r.ExistsForCandidateAndCompanySinceAsync(
+                candidateId,
+                companyId,
+                It.Is<DateTime>(since => since >= DateTime.UtcNow.AddDays(-30).AddMinutes(-1)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _applicationRepositoryMock.Setup(r => r.GetLatestSubmissionIdForAffiliateAndCompanySinceAsync(
+                candidateId,
+                companyId,
+                affiliateUserId,
+                It.Is<DateTime>(since => since >= DateTime.UtcNow.AddDays(-30).AddMinutes(-1)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ownSubmissionId);
+
+        var action = () => _handler.Handle(new SubmitCandidateCommand
+        {
+            UserId = affiliateUserId,
+            JobId = jobId,
+            FullName = "Own Client Candidate",
+            Email = "own-client@example.com",
+            FileStream = new MemoryStream([1, 2, 3]),
+            FileName = "own-client.pdf",
+            FileSizeBytes = 3,
+            RoleCodes = [JobAccessPolicy.AffiliateRole]
+        }, CancellationToken.None);
+
+        var conflict = await action.Should().ThrowAsync<ConflictException>();
+        conflict.WithMessage("Bạn đã giới thiệu ứng viên này cho doanh nghiệp này trong vòng 30 ngày qua*");
+        conflict.Which.ErrorCode.Should().Be("CANDIDATE_OWNED_BY_CLIENT");
+        conflict.Which.Details.Should().ContainKey("ownershipDays").WhoseValue.Should().Be(30);
+        conflict.Which.Details.Should().ContainKey("isOwnSubmission").WhoseValue.Should().Be(true);
+        conflict.Which.Details.Should().ContainKey("existingSubmissionId").WhoseValue.Should().Be(ownSubmissionId);
+        _submissionRepositoryMock.Verify(repository => repository.AddAsync(
+            It.IsAny<Submission>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_WhenCandidateIsNew_RejectsExistingCvId()
     {
         var userId = Guid.NewGuid();

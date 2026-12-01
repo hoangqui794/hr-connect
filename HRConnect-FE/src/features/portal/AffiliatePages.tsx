@@ -486,28 +486,77 @@ export const AffiliateHomePage: React.FC = () => {
 
 type SubmitForm = { jobId: string; mode: 'new' | 'library'; fullName?: string; email?: string; phone?: string; candidateId?: string; cvId?: string; note?: string };
 
-export type AffiliateSubmitErrorKind = 'client_owned' | 'already_submitted' | 'identity_mismatch' | 'generic';
+export type AffiliateSubmitErrorKind =
+  | 'own_already_submitted'
+  | 'own_client_owned'
+  | 'client_owned'
+  | 'already_submitted'
+  | 'identity_mismatch'
+  | 'generic';
 
 export interface ClassifiedAffiliateSubmitError {
   kind: AffiliateSubmitErrorKind;
   message: string;
+  existingSubmissionId?: string;
+  existingSubmissionStatus?: string;
+  ownershipDays?: number;
 }
 
-/** Classifies Affiliate submission errors by backend errorCode/message so each conflict shows tailored guidance. */
+/** Classifies Affiliate submission errors by backend errorCode/message/details so self-duplicates never show a dispute CTA. */
 export const classifyAffiliateSubmitError = (error: unknown): ClassifiedAffiliateSubmitError => {
   const apiErr = getApiError(error);
   const code = apiErr.code?.toUpperCase() ?? '';
   const message = apiErr.message;
+  const details = (error as { response?: { data?: { details?: Record<string, unknown> } } })?.response?.data?.details;
 
-  if (code === 'CANDIDATE_OWNED_BY_CLIENT' || message.includes('thời hạn được doanh nghiệp này ưu tiên')) {
-    return { kind: 'client_owned', message };
+  const isOwnSubmission = details?.isOwnSubmission === true;
+  const existingSubmissionId =
+    typeof details?.existingSubmissionId === 'string' && details.existingSubmissionId.trim()
+      ? details.existingSubmissionId.trim()
+      : undefined;
+  const existingSubmissionStatus =
+    typeof details?.existingSubmissionStatus === 'string' ? details.existingSubmissionStatus : undefined;
+  const ownershipDays =
+    typeof details?.ownershipDays === 'number' && Number.isFinite(details.ownershipDays)
+      ? details.ownershipDays
+      : undefined;
+
+  if (
+    code === 'CANDIDATE_OWNED_BY_CLIENT' ||
+    message.includes('thời hạn được doanh nghiệp này ưu tiên') ||
+    message.includes('giới thiệu ứng viên này cho doanh nghiệp này')
+  ) {
+    if (isOwnSubmission || message.includes('Bạn đã giới thiệu ứng viên này cho doanh nghiệp này')) {
+      return {
+        kind: 'own_client_owned',
+        message,
+        ...(existingSubmissionId ? { existingSubmissionId } : {}),
+        ...(ownershipDays != null ? { ownershipDays } : {}),
+      };
+    }
+
+    return {
+      kind: 'client_owned',
+      message,
+      ...(ownershipDays != null ? { ownershipDays } : {}),
+    };
   }
 
   if (
     code === 'CANDIDATE_ALREADY_SUBMITTED' ||
     message.includes('đã được nộp vào công việc này') ||
-    message.includes('đang chờ xác nhận cho công việc này')
+    message.includes('đang chờ xác nhận cho công việc này') ||
+    message.includes('Bạn đã giới thiệu ứng viên này vào vị trí này')
   ) {
+    if (isOwnSubmission || message.includes('Bạn đã giới thiệu ứng viên này vào vị trí này')) {
+      return {
+        kind: 'own_already_submitted',
+        message,
+        ...(existingSubmissionId ? { existingSubmissionId } : {}),
+        ...(existingSubmissionStatus ? { existingSubmissionStatus } : {}),
+      };
+    }
+
     return { kind: 'already_submitted', message };
   }
 
@@ -834,12 +883,36 @@ export const AffiliateSubmitPage: React.FC = () => {
               const bannerConfig: Record<
                 Exclude<AffiliateSubmitErrorKind, 'generic'>,
                 {
-                  tone: 'amber' | 'rose';
+                  tone: 'sky' | 'amber' | 'rose';
                   icon: React.ReactNode;
                   title: string;
                   tips: string[];
                 }
               > = {
+                own_already_submitted: {
+                  tone: 'sky',
+                  icon: <InfoCircleOutlined className="text-lg" />,
+                  title: 'Bạn đã giới thiệu ứng viên này vào vị trí này rồi',
+                  tips:
+                    classified.existingSubmissionStatus === 'PENDING_CONSENT'
+                      ? [
+                          'Lượt giới thiệu trước đó của bạn hiện đang chờ ứng viên xác nhận qua email — không cần nộp lại.',
+                          'Mở chi tiết lượt giới thiệu để kiểm tra thời hạn xác nhận hoặc gửi lại email nếu ứng viên chưa nhận được.',
+                        ]
+                      : [
+                          'Ứng viên này đã có lượt giới thiệu trước đó do chính bạn gửi vào vị trí này.',
+                          'Mở chi tiết lượt giới thiệu để theo dõi tiến độ sàng lọc và phỏng vấn.',
+                        ],
+                },
+                own_client_owned: {
+                  tone: 'amber',
+                  icon: <ClockCircleOutlined className="text-lg" />,
+                  title: 'Bạn đã giới thiệu ứng viên này cho doanh nghiệp này trước đó',
+                  tips: [
+                    `Bạn đã nộp ứng viên này cho cùng doanh nghiệp trong vòng ${classified.ownershipDays ?? 30} ngày qua, nên tạm thời không thể nộp thêm vào vị trí khác của cùng doanh nghiệp.`,
+                    'Bạn có thể theo dõi lượt giới thiệu hiện có, hoặc chọn việc làm của doanh nghiệp khác cho ứng viên này.',
+                  ],
+                },
                 client_owned: {
                   tone: 'amber',
                   icon: <ClockCircleOutlined className="text-lg" />,
@@ -869,45 +942,69 @@ export const AffiliateSubmitPage: React.FC = () => {
                 },
               };
 
+              const toneStyles: Record<
+                'sky' | 'amber' | 'rose',
+                {
+                  container: string;
+                  iconBox: string;
+                  title: string;
+                  message: string;
+                  tipsBox: string;
+                }
+              > = {
+                sky: {
+                  container: 'border-sky-200 bg-sky-50/90',
+                  iconBox: 'border-sky-200 bg-sky-100 text-sky-700',
+                  title: 'text-sky-950',
+                  message: 'text-sky-900',
+                  tipsBox: 'border-sky-200/80',
+                },
+                amber: {
+                  container: 'border-amber-200 bg-amber-50/90',
+                  iconBox: 'border-amber-200 bg-amber-100 text-amber-700',
+                  title: 'text-amber-950',
+                  message: 'text-amber-900',
+                  tipsBox: 'border-amber-200/80',
+                },
+                rose: {
+                  container: 'border-rose-200 bg-rose-50/90',
+                  iconBox: 'border-rose-200 bg-rose-100 text-rose-600',
+                  title: 'text-rose-900',
+                  message: 'text-rose-800',
+                  tipsBox: 'border-rose-200/80',
+                },
+              };
+
               const config = bannerConfig[classified.kind];
-              const isAmber = config.tone === 'amber';
+              const styles = toneStyles[config.tone];
+              const ownSubmissionHref = classified.existingSubmissionId
+                ? `/affiliate/submissions/${classified.existingSubmissionId}`
+                : '/affiliate/submissions';
 
               return (
                 <div
                   role="alert"
-                  className={`rounded-xl border p-4 shadow-sm ${
-                    isAmber ? 'border-amber-200 bg-amber-50/90' : 'border-rose-200 bg-rose-50/90'
-                  }`}
+                  className={`rounded-xl border p-4 shadow-sm ${styles.container}`}
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-                        isAmber
-                          ? 'border-amber-200 bg-amber-100 text-amber-700'
-                          : 'border-rose-200 bg-rose-100 text-rose-600'
-                      }`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${styles.iconBox}`}
                     >
                       {config.icon}
                     </div>
                     <div className="min-w-0 flex-1">
                       <h4
-                        className={`m-0 text-sm font-bold leading-tight ${
-                          isAmber ? 'text-amber-950' : 'text-rose-900'
-                        }`}
+                        className={`m-0 text-sm font-bold leading-tight ${styles.title}`}
                       >
                         {config.title}
                       </h4>
                       <p
-                        className={`mt-1 mb-2.5 text-xs leading-relaxed font-medium ${
-                          isAmber ? 'text-amber-900' : 'text-rose-800'
-                        }`}
+                        className={`mt-1 mb-2.5 text-xs leading-relaxed font-medium ${styles.message}`}
                       >
                         {classified.message}
                       </p>
                       <div
-                        className={`rounded-lg bg-white/95 border p-3 text-xs text-slate-700 space-y-1.5 ${
-                          isAmber ? 'border-amber-200/80' : 'border-rose-200/80'
-                        }`}
+                        className={`rounded-lg bg-white/95 border p-3 text-xs text-slate-700 space-y-1.5 ${styles.tipsBox}`}
                       >
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           <InfoCircleOutlined className="text-sky-600 text-sm" />
@@ -920,6 +1017,35 @@ export const AffiliateSubmitPage: React.FC = () => {
                         </ul>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {classified.kind === 'own_already_submitted' && (
+                          <Button
+                            type="primary"
+                            size="small"
+                            className="!h-8 !rounded-lg !bg-sky-600 hover:!bg-sky-700 !border-0 text-white font-semibold text-xs shadow-sm"
+                            onClick={() => navigate(ownSubmissionHref)}
+                          >
+                            Xem lượt giới thiệu này
+                          </Button>
+                        )}
+                        {classified.kind === 'own_client_owned' && (
+                          <>
+                            <Button
+                              type="primary"
+                              size="small"
+                              className="!h-8 !rounded-lg !bg-amber-600 hover:!bg-amber-700 !border-0 text-white font-semibold text-xs shadow-sm"
+                              onClick={() => navigate(ownSubmissionHref)}
+                            >
+                              Xem lượt giới thiệu trước đó
+                            </Button>
+                            <Button
+                              size="small"
+                              className="!h-8 !rounded-lg border-slate-300 text-slate-700 hover:bg-white text-xs"
+                              onClick={() => navigate('/affiliate/jobs')}
+                            >
+                              Chọn việc làm khác
+                            </Button>
+                          </>
+                        )}
                         {classified.kind === 'client_owned' && (
                           <Button
                             type="primary"
