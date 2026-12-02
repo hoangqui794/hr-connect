@@ -26,7 +26,6 @@ public class ServiceAgreementFlowTests
     private readonly Mock<IServiceAgreementRepository> _agreements = new();
     private readonly Mock<ICompanyUserRepository> _companyUsers = new();
     private readonly Mock<IUserRepository> _users = new();
-    private readonly Mock<IOtpService> _otpService = new();
     private readonly Mock<IAgreementPdfRenderer> _pdfRenderer = new();
     private readonly Mock<IFileStorageService> _storage = new();
     private readonly Mock<INotificationRepository> _notifications = new();
@@ -36,10 +35,6 @@ public class ServiceAgreementFlowTests
     public ServiceAgreementFlowTests()
     {
         _uow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _otpService.Setup(x => x.GenerateNumericOtp(6)).Returns("123456");
-        _otpService.Setup(x => x.HashOtp("123456")).Returns("HASH_123456");
-        _otpService.Setup(x => x.VerifyOtp("123456", "HASH_123456")).Returns(true);
-        _otpService.Setup(x => x.VerifyOtp(It.IsNotIn("123456"), "HASH_123456")).Returns(false);
         _pdfRenderer.Setup(x => x.RenderAgreementPdf(It.IsAny<ServiceAgreement>(), It.IsAny<Job>(), It.IsAny<Company>(), It.IsAny<bool>()))
             .Returns(new byte[] { 1, 2, 3, 4 });
         _storage.Setup(x => x.UploadAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -235,144 +230,6 @@ public class ServiceAgreementFlowTests
     }
 
     [Fact]
-    public async Task SignAgreement_Headhunt_ShouldSealAgreement_AndActivateJobDirectly()
-    {
-        // Arrange
-        var (job, company, clientUser, clientMember) = CreateTestJob("HEADHUNT_COD");
-        job.Status = JobStatuses.PendingAgreement;
-
-        var agreementId = Guid.NewGuid();
-        var agreement = new ServiceAgreement
-        {
-            ServiceAgreementId = agreementId,
-            JobId = job.JobId,
-            CompanyId = company.CompanyId,
-            Version = 1,
-            Status = ServiceAgreementStatuses.Accepted,
-            IsCurrent = true,
-            ServiceTypeCode = "HEADHUNT_COD",
-            FeeMultiplier = 1.8m,
-            WarrantyDays = 60,
-            PaymentDueDays = 15,
-            ConcurrencyToken = Guid.NewGuid(),
-            CompanyNameSnapshot = company.CompanyName,
-            SignerEmailSnapshot = clientUser.Email,
-            VerificationCode = "HRC-123456",
-            CreatedByUserId = Guid.NewGuid()
-        };
-
-        var challengeId = Guid.NewGuid();
-        var challenge = new ServiceAgreementSignatureChallenge
-        {
-            ChallengeId = challengeId,
-            ServiceAgreementId = agreementId,
-            SignerUserId = clientUser.UserId,
-            OtpHash = "HASH_123456",
-            AttemptCount = 0,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10),
-            IsConsumed = false,
-            IsRevoked = false
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(agreementId, It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(agreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(challenge);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
-        _jobs.Setup(x => x.GetByIdAsync(job.JobId, It.IsAny<CancellationToken>())).ReturnsAsync(job);
-
-        var handler = new SignServiceAgreementCommandHandler(
-            _agreements.Object, _jobs.Object, _companyUsers.Object, _users.Object, _otpService.Object,
-            _pdfRenderer.Object, _storage.Object, _notifications.Object, _audit.Object, _uow.Object);
-
-        var command = new SignServiceAgreementCommand
-        {
-            JobId = job.JobId,
-            AgreementId = agreementId,
-            Otp = "123456",
-            ConsentAccepted = true,
-            UserId = clientUser.UserId,
-            ConcurrencyToken = agreement.ConcurrencyToken,
-            ClientIp = "127.0.0.1",
-            UserAgent = "TestRunner"
-        };
-
-        // Act
-        var result = await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.Status.Should().Be(ServiceAgreementStatuses.Signed);
-        result.SignedAt.Should().NotBeNull();
-        result.HasSignedDocument.Should().BeTrue();
-        challenge.IsConsumed.Should().BeTrue();
-
-        // Job Headhunt phải chuyển thẳng sang ACTIVE
-        job.Status.Should().Be(JobStatuses.Active);
-        job.FeeMultiplier.Should().Be(1.8m);
-        job.WarrantyDays.Should().Be(60);
-        job.PaymentDueDays.Should().Be(15);
-        job.AgreedAt.Should().NotBeNull();
-        job.JobStatusHistories.Should().Contain(h => h.NewStatus == JobStatuses.Active && h.ReasonCode == JobReasonCodes.AgreementSigned);
-    }
-
-    [Fact]
-    public async Task SignAgreement_WithInvalidOtp_ShouldIncrementAttempts_AndReject()
-    {
-        // Arrange
-        var (job, company, clientUser, clientMember) = CreateTestJob("HEADHUNT_COD");
-        var agreementId = Guid.NewGuid();
-        var agreement = new ServiceAgreement
-        {
-            ServiceAgreementId = agreementId,
-            JobId = job.JobId,
-            CompanyId = company.CompanyId,
-            Version = 1,
-            Status = ServiceAgreementStatuses.Accepted,
-            IsCurrent = true,
-            ServiceTypeCode = "HEADHUNT_COD",
-            ConcurrencyToken = Guid.NewGuid()
-        };
-
-        var challengeId = Guid.NewGuid();
-        var challenge = new ServiceAgreementSignatureChallenge
-        {
-            ChallengeId = challengeId,
-            ServiceAgreementId = agreementId,
-            SignerUserId = clientUser.UserId,
-            OtpHash = "HASH_123456",
-            AttemptCount = 0,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10),
-            IsConsumed = false
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(agreementId, It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(agreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(challenge);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
-
-        var handler = new SignServiceAgreementCommandHandler(
-            _agreements.Object, _jobs.Object, _companyUsers.Object, _users.Object, _otpService.Object,
-            _pdfRenderer.Object, _storage.Object, _notifications.Object, _audit.Object, _uow.Object);
-
-        var command = new SignServiceAgreementCommand
-        {
-            JobId = job.JobId,
-            AgreementId = agreementId,
-            Otp = "999999", // wrong OTP
-            ConsentAccepted = true,
-            UserId = clientUser.UserId,
-            ConcurrencyToken = agreement.ConcurrencyToken
-        };
-
-        // Act
-        var act = () => handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<BadRequestException>().WithMessage("*không chính xác*");
-        challenge.AttemptCount.Should().Be(1);
-        agreement.Status.Should().Be(ServiceAgreementStatuses.Accepted);
-    }
-
-    [Fact]
     public async Task VoidAgreement_WhenSigned_ShouldFailWithConflict()
     {
         // Arrange
@@ -407,65 +264,6 @@ public class ServiceAgreementFlowTests
 
         // Assert
         await act.Should().ThrowAsync<ConflictException>().WithMessage("*không thể hủy bỏ*");
-    }
-
-    [Fact]
-    public async Task CreateSignatureChallenge_WhenNotDevelopment_ShouldHideDevOtp_AndFailWhenEmailFails()
-    {
-        var (job, company, clientUser, clientMember) = CreateTestJob("HEADHUNT_COD");
-        var agreementId = Guid.NewGuid();
-        var agreement = new ServiceAgreement
-        {
-            ServiceAgreementId = agreementId,
-            JobId = job.JobId,
-            CompanyId = company.CompanyId,
-            Version = 1,
-            Status = ServiceAgreementStatuses.Accepted,
-            IsCurrent = true,
-            CompanyNameSnapshot = company.CompanyName,
-            ConcurrencyToken = Guid.NewGuid()
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(agreementId, It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
-        _agreements.Setup(x => x.GetChallengeCountTodayAsync(clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(0);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(agreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync((ServiceAgreementSignatureChallenge?)null);
-
-        var email = new Mock<IEmailService>();
-        var handler = new CreateSignatureChallengeCommandHandler(
-            _agreements.Object, _companyUsers.Object, _users.Object, _otpService.Object, email.Object, _uow.Object);
-
-        // Non-dev + email succeeds -> DevOtp must be null
-        email.Setup(x => x.SendEmailAsync(clientUser.Email!, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new EmailResult { IsSuccess = true, MessageId = "ok" });
-
-        var prodResponse = await handler.Handle(new CreateSignatureChallengeCommand
-        {
-            JobId = job.JobId,
-            AgreementId = agreementId,
-            UserId = clientUser.UserId,
-            IncludeDevOtp = false
-        }, CancellationToken.None);
-
-        prodResponse.DevOtp.Should().BeNull();
-        prodResponse.Message.Should().NotContain("123456");
-
-        // Non-dev + email fails -> throw BadRequestException without saving or returning OTP
-        agreement.Status = ServiceAgreementStatuses.Accepted;
-        email.Setup(x => x.SendEmailAsync(clientUser.Email!, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new EmailResult { IsSuccess = false, ErrorMessage = "Invalid Resend key" });
-
-        var act = () => handler.Handle(new CreateSignatureChallengeCommand
-        {
-            JobId = job.JobId,
-            AgreementId = agreementId,
-            UserId = clientUser.UserId,
-            IncludeDevOtp = false
-        }, CancellationToken.None);
-
-        (await act.Should().ThrowAsync<BadRequestException>()).Which.ErrorCode.Should().Be("SIGNATURE_OTP_EMAIL_FAILED");
-        _uow.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -521,144 +319,10 @@ public class ServiceAgreementFlowTests
     }
 
     [Fact]
-    public async Task SignAgreement_CvSourcing_WithoutDepositPercent_ShouldSetDefaultDepositPercent_AndEnsureDeposit()
-    {
-        var (job, company, clientUser, clientMember) = CreateTestJob("CV_SOURCING");
-        job.Status = JobStatuses.PendingAgreement;
-        job.DepositPercent = null;
-
-        var agreementId = Guid.NewGuid();
-        var agreement = new ServiceAgreement
-        {
-            ServiceAgreementId = agreementId,
-            JobId = job.JobId,
-            CompanyId = company.CompanyId,
-            Version = 1,
-            Status = ServiceAgreementStatuses.Accepted,
-            IsCurrent = true,
-            ServiceTypeCode = ServiceTypeCodes.CvSourcing,
-            SourcingTarget = 10,
-            PricePerQualifiedCv = 500_000m,
-            ReviewDays = 7,
-            PaymentDueDays = 15,
-            ConcurrencyToken = Guid.NewGuid(),
-            CompanyNameSnapshot = company.CompanyName,
-            SignerEmailSnapshot = clientUser.Email,
-            VerificationCode = "HRC-SOURCING",
-            CreatedByUserId = Guid.NewGuid()
-        };
-        var challenge = new ServiceAgreementSignatureChallenge
-        {
-            ChallengeId = Guid.NewGuid(),
-            ServiceAgreementId = agreementId,
-            SignerUserId = clientUser.UserId,
-            OtpHash = "HASH_123456",
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10)
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(agreementId, It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(agreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(challenge);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
-        _jobs.Setup(x => x.GetByIdAsync(job.JobId, It.IsAny<CancellationToken>())).ReturnsAsync(job);
-
-        var adminSettings = new Mock<IAdminBusinessSettings>();
-        adminSettings.Setup(x => x.GetDecimalAsync(BusinessSettingKeys.CvSourcingDepositPercent, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(50m);
-
-        var sourcingFinance = new Mock<ISourcingFinanceService>();
-        sourcingFinance.Setup(x => x.EnsureDepositAsync(job, clientUser.UserId, It.IsAny<CancellationToken>(), ServiceTypeCodes.CvSourcing))
-            .ReturnsAsync(new ServiceFee { ServiceFeeId = Guid.NewGuid(), Kind = ServiceFeeKinds.Deposit, Amount = 2_500_000m });
-
-        var handler = new SignServiceAgreementCommandHandler(
-            _agreements.Object, _jobs.Object, _companyUsers.Object, _users.Object, _otpService.Object,
-            _pdfRenderer.Object, _storage.Object, _notifications.Object, _audit.Object, _uow.Object,
-            sourcingFinance.Object, adminSettings.Object);
-
-        var result = await handler.Handle(new SignServiceAgreementCommand
-        {
-            JobId = job.JobId,
-            AgreementId = agreementId,
-            Otp = "123456",
-            ConsentAccepted = true,
-            UserId = clientUser.UserId,
-            ConcurrencyToken = agreement.ConcurrencyToken
-        }, CancellationToken.None);
-
-        result.Status.Should().Be(ServiceAgreementStatuses.Signed);
-        job.DepositPercent.Should().Be(50m);
-        job.Status.Should().Be(JobStatuses.PendingPayment);
-        sourcingFinance.Verify(x => x.EnsureDepositAsync(job, clientUser.UserId, It.IsAny<CancellationToken>(), ServiceTypeCodes.CvSourcing), Times.Once);
-    }
-
-    [Fact]
-    public async Task SignAgreement_CvSourcing_WhenDepositCreationReturnsNull_ShouldThrowConflictAndNotSetPendingPayment()
-    {
-        var (job, company, clientUser, clientMember) = CreateTestJob("CV_SOURCING");
-        job.Status = JobStatuses.PendingAgreement;
-        var agreementId = Guid.NewGuid();
-        var agreement = new ServiceAgreement
-        {
-            ServiceAgreementId = agreementId,
-            JobId = job.JobId,
-            CompanyId = company.CompanyId,
-            Version = 1,
-            Status = ServiceAgreementStatuses.Accepted,
-            IsCurrent = true,
-            ServiceTypeCode = ServiceTypeCodes.CvSourcing,
-            SourcingTarget = 10,
-            PricePerQualifiedCv = 500_000m,
-            ReviewDays = 7,
-            PaymentDueDays = 15,
-            ConcurrencyToken = Guid.NewGuid(),
-            CompanyNameSnapshot = company.CompanyName,
-            SignerEmailSnapshot = clientUser.Email,
-            VerificationCode = "HRC-SOURCING",
-            CreatedByUserId = Guid.NewGuid()
-        };
-        var challenge = new ServiceAgreementSignatureChallenge
-        {
-            ChallengeId = Guid.NewGuid(),
-            ServiceAgreementId = agreementId,
-            SignerUserId = clientUser.UserId,
-            OtpHash = "HASH_123456",
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10)
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(agreementId, It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(agreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(challenge);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
-        _jobs.Setup(x => x.GetByIdAsync(job.JobId, It.IsAny<CancellationToken>())).ReturnsAsync(job);
-
-        var sourcingFinance = new Mock<ISourcingFinanceService>();
-        sourcingFinance.Setup(x => x.EnsureDepositAsync(job, clientUser.UserId, It.IsAny<CancellationToken>(), ServiceTypeCodes.CvSourcing))
-            .ReturnsAsync((ServiceFee?)null);
-
-        var handler = new SignServiceAgreementCommandHandler(
-            _agreements.Object, _jobs.Object, _companyUsers.Object, _users.Object, _otpService.Object,
-            _pdfRenderer.Object, _storage.Object, _notifications.Object, _audit.Object, _uow.Object,
-            sourcingFinance.Object);
-
-        var act = () => handler.Handle(new SignServiceAgreementCommand
-        {
-            JobId = job.JobId,
-            AgreementId = agreementId,
-            Otp = "123456",
-            ConsentAccepted = true,
-            UserId = clientUser.UserId,
-            ConcurrencyToken = agreement.ConcurrencyToken
-        }, CancellationToken.None);
-
-        (await act.Should().ThrowAsync<ConflictException>()).Which.ErrorCode.Should().Be("SOURCING_DEPOSIT_NOT_CREATED");
-        job.Status.Should().Be(JobStatuses.PendingAgreement);
-    }
-
-    [Fact]
-    public async Task CreateProposal_CvSourcing_WithDefaultValues_ShouldPersistResolvedTerms_AndAllowSignWithoutConflict()
+    public async Task CreateProposal_CvSourcing_WithDefaultValues_ShouldPersistResolvedTerms()
     {
         // Arrange
-        var (job, company, clientUser, clientMember) = CreateTestJob("CV_SOURCING");
+        var (job, _, _, _) = CreateTestJob("CV_SOURCING");
         job.ProposedPricePerCv = null;
         job.ProposedPaymentDueDays = null;
         job.SourcingTarget = null;
@@ -709,51 +373,6 @@ public class ServiceAgreementFlowTests
         addedAgreement.SourcingTarget.Should().Be(10);
         addedAgreement.ReviewDays.Should().Be(7);
         addedAgreement.PaymentDueDays.Should().Be(20);
-
-        // Client accepts proposal
-        addedAgreement.Status = ServiceAgreementStatuses.Accepted;
-
-        var challenge = new ServiceAgreementSignatureChallenge
-        {
-            ChallengeId = Guid.NewGuid(),
-            ServiceAgreementId = addedAgreement.ServiceAgreementId,
-            SignerUserId = clientUser.UserId,
-            OtpHash = "HASH_123456",
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10)
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(addedAgreement.ServiceAgreementId, It.IsAny<CancellationToken>())).ReturnsAsync(addedAgreement);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(addedAgreement.ServiceAgreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(challenge);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
-
-        var sourcingFinance = new Mock<ISourcingFinanceService>();
-        sourcingFinance.Setup(x => x.EnsureDepositAsync(job, clientUser.UserId, It.IsAny<CancellationToken>(), ServiceTypeCodes.CvSourcing))
-            .ReturnsAsync(new ServiceFee { ServiceFeeId = Guid.NewGuid(), Kind = ServiceFeeKinds.Deposit, Amount = 3_000_000m });
-
-        var signHandler = new SignServiceAgreementCommandHandler(
-            _agreements.Object, _jobs.Object, _companyUsers.Object, _users.Object, _otpService.Object,
-            _pdfRenderer.Object, _storage.Object, _notifications.Object, _audit.Object, _uow.Object,
-            sourcingFinance.Object, adminSettings.Object);
-
-        // Act - Client signs with OTP
-        var signResult = await signHandler.Handle(new SignServiceAgreementCommand
-        {
-            JobId = job.JobId,
-            AgreementId = addedAgreement.ServiceAgreementId,
-            Otp = "123456",
-            ConsentAccepted = true,
-            UserId = clientUser.UserId,
-            ConcurrencyToken = addedAgreement.ConcurrencyToken
-        }, CancellationToken.None);
-
-        // Assert - Successfully signed and transitioned to PendingPayment
-        signResult.Status.Should().Be(ServiceAgreementStatuses.Signed);
-        job.Status.Should().Be(JobStatuses.PendingPayment);
-        job.SourcingPricePerCv.Should().Be(600_000m);
-        job.SourcingTarget.Should().Be(10);
-        job.DepositPercent.Should().Be(50m);
-        sourcingFinance.Verify(x => x.EnsureDepositAsync(job, clientUser.UserId, It.IsAny<CancellationToken>(), ServiceTypeCodes.CvSourcing), Times.Once);
     }
 
     [Fact]
@@ -1040,22 +659,9 @@ public class ServiceAgreementFlowTests
         proposalResult.DepositPercent.Should().Be(35m);
         addedAgreement.Should().NotBeNull();
 
-        addedAgreement!.Status = ServiceAgreementStatuses.Accepted;
-        var challenge = new ServiceAgreementSignatureChallenge
-        {
-            ChallengeId = Guid.NewGuid(),
-            ServiceAgreementId = addedAgreement.ServiceAgreementId,
-            SignerUserId = clientUser.UserId,
-            OtpHash = "HASH_123456",
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10)
-        };
-
-        _agreements.Setup(x => x.GetByIdForUpdateAsync(addedAgreement.ServiceAgreementId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(addedAgreement);
-        _agreements.Setup(x => x.GetActiveChallengeAsync(addedAgreement.ServiceAgreementId, clientUser.UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(challenge);
-        _companyUsers.Setup(x => x.GetByUserIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientMember);
-        _users.Setup(x => x.GetByIdAsync(clientUser.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(clientUser);
+        job.SourcingTarget = addedAgreement!.SourcingTarget;
+        job.SourcingPricePerCv = addedAgreement.PricePerQualifiedCv;
+        job.AgreedAt = DateTime.UtcNow;
 
         var financeRepo = new Mock<IFinanceRepository>();
         financeRepo.Setup(x => x.GetJobServiceFeesForUpdateAsync(job.JobId, It.IsAny<CancellationToken>()))
@@ -1072,20 +678,7 @@ public class ServiceAgreementFlowTests
             adminSettings.Object,
             Mock.Of<Microsoft.Extensions.Logging.ILogger<SourcingFinanceService>>());
 
-        var signHandler = new SignServiceAgreementCommandHandler(
-            _agreements.Object, _jobs.Object, _companyUsers.Object, _users.Object, _otpService.Object,
-            _pdfRenderer.Object, _storage.Object, _notifications.Object, _audit.Object, _uow.Object,
-            sourcingFinance, adminSettings.Object);
-
-        await signHandler.Handle(new SignServiceAgreementCommand
-        {
-            JobId = job.JobId,
-            AgreementId = addedAgreement.ServiceAgreementId,
-            Otp = "123456",
-            ConsentAccepted = true,
-            UserId = clientUser.UserId,
-            ConcurrencyToken = addedAgreement.ConcurrencyToken
-        }, CancellationToken.None);
+        await sourcingFinance.EnsureDepositAsync(job, clientUser.UserId, CancellationToken.None, ServiceTypeCodes.CvSourcing);
 
         createdDeposit.Should().NotBeNull();
         createdDeposit!.Kind.Should().Be(ServiceFeeKinds.Deposit);

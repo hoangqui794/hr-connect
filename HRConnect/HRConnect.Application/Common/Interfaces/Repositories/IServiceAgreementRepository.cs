@@ -20,15 +20,5 @@ public interface IServiceAgreementRepository
 
     Task AddAsync(ServiceAgreement agreement, CancellationToken cancellationToken = default);
 
-    Task<ServiceAgreementSignatureChallenge?> GetActiveChallengeAsync(
-        Guid agreementId,
-        Guid signerUserId,
-        DateTime nowUtc,
-        CancellationToken cancellationToken = default);
-
-    Task AddChallengeAsync(ServiceAgreementSignatureChallenge challenge, CancellationToken cancellationToken = default);
-
-    Task<int> GetChallengeCountTodayAsync(Guid signerUserId, DateTime todayUtc, CancellationToken cancellationToken = default);
-
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

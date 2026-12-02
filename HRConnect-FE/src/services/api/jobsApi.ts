@@ -27,8 +27,6 @@ import type {
   ServiceAgreementDto,
   CreateServiceAgreementProposalInput,
   RespondServiceAgreementInput,
-  CreateSignatureChallengeResponse,
-  SignServiceAgreementInput,
   AgreementDocumentDownloadResponse,
 } from '@/types/api/jobs';
 
@@ -319,24 +317,6 @@ export const serviceAgreementsApi = {
   async respond(jobId: string, agreementId: string, input: RespondServiceAgreementInput): Promise<ServiceAgreementDto> {
     const res = await apiClient.post<ServiceAgreementDto>(
       `/client/jobs/${jobId}/service-agreements/${agreementId}/response`,
-      input
-    );
-    return res.data;
-  },
-
-  /** POST /client/jobs/{jobId}/service-agreements/{agreementId}/signature-challenges */
-  async createSignatureChallenge(jobId: string, agreementId: string): Promise<CreateSignatureChallengeResponse> {
-    const res = await apiClient.post<CreateSignatureChallengeResponse>(
-      `/client/jobs/${jobId}/service-agreements/${agreementId}/signature-challenges`,
-      {}
-    );
-    return res.data;
-  },
-
-  /** POST /client/jobs/{jobId}/service-agreements/{agreementId}/sign */
-  async sign(jobId: string, agreementId: string, input: SignServiceAgreementInput): Promise<ServiceAgreementDto> {
-    const res = await apiClient.post<ServiceAgreementDto>(
-      `/client/jobs/${jobId}/service-agreements/${agreementId}/sign`,
       input
     );
     return res.data;
