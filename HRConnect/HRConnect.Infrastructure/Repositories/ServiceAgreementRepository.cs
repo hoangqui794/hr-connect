@@ -77,33 +77,6 @@ public class ServiceAgreementRepository : IServiceAgreementRepository
         await _context.ServiceAgreements.AddAsync(agreement, cancellationToken);
     }
 
-    public async Task<ServiceAgreementSignatureChallenge?> GetActiveChallengeAsync(
-        Guid agreementId,
-        Guid signerUserId,
-        DateTime nowUtc,
-        CancellationToken cancellationToken = default)
-    {
-        return await _context.ServiceAgreementSignatureChallenges
-            .Where(c => c.ServiceAgreementId == agreementId &&
-                        c.SignerUserId == signerUserId &&
-                        !c.IsConsumed &&
-                        !c.IsRevoked &&
-                        c.ExpiresAt > nowUtc)
-            .OrderByDescending(c => c.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-    }
-
-    public async Task AddChallengeAsync(ServiceAgreementSignatureChallenge challenge, CancellationToken cancellationToken = default)
-    {
-        await _context.ServiceAgreementSignatureChallenges.AddAsync(challenge, cancellationToken);
-    }
-
-    public async Task<int> GetChallengeCountTodayAsync(Guid signerUserId, DateTime todayUtc, CancellationToken cancellationToken = default)
-    {
-        return await _context.ServiceAgreementSignatureChallenges
-            .CountAsync(c => c.SignerUserId == signerUserId && c.CreatedAt >= todayUtc, cancellationToken);
-    }
-
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await _context.SaveChangesAsync(cancellationToken);

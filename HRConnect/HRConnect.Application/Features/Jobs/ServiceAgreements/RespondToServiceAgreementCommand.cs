@@ -105,7 +105,7 @@ public sealed class RespondToServiceAgreementCommandHandler : IRequestHandler<Re
                 await _notifier.NotifyRoleAsync("INTERNAL_HR", new AppNotice(
                     "JOB",
                     "Client đã đồng ý thỏa thuận dịch vụ",
-                    $"Doanh nghiệp '{agreement.CompanyNameSnapshot}' đã chấp thuận dự thảo thỏa thuận (v{agreement.Version}). Đang chờ người đại diện ký điện tử.",
+                    $"Doanh nghiệp '{agreement.CompanyNameSnapshot}' đã chấp thuận dự thảo thỏa thuận (v{agreement.Version}). Đang chờ doanh nghiệp tải lên hợp đồng đã ký.",
                     "SERVICE_AGREEMENT",
                     agreement.ServiceAgreementId,
                     $"/hr/jobs?status=PENDING_AGREEMENT&highlight={job.JobId}"
@@ -127,7 +127,7 @@ public sealed class RespondToServiceAgreementCommandHandler : IRequestHandler<Re
                     NotificationId = Guid.NewGuid(),
                     UserId = agreement.CreatedByUserId,
                     Title = "Client đã đồng ý thỏa thuận dịch vụ",
-                    Message = $"Doanh nghiệp '{agreement.CompanyNameSnapshot}' đã chấp thuận dự thảo thỏa thuận (v{agreement.Version}). Đang chờ người đại diện ký điện tử.",
+                    Message = $"Doanh nghiệp '{agreement.CompanyNameSnapshot}' đã chấp thuận dự thảo thỏa thuận (v{agreement.Version}). Đang chờ doanh nghiệp tải lên hợp đồng đã ký.",
                     NotificationType = "JOB",
                     RelatedEntityType = "SERVICE_AGREEMENT",
                     RelatedEntityId = agreement.ServiceAgreementId,
