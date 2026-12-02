@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 
 namespace HRConnect.Presentation.Endpoints.V1.Jobs;
 
@@ -163,60 +162,7 @@ public static class ServiceAgreementEndpoints
         .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status409Conflict);
 
-        // 7. Client requests OTP challenge to sign
-        clientAgreements.MapPost("/signature-challenges", async (Guid jobId, Guid agreementId, ClaimsPrincipal user, [FromServices] IHostEnvironment env, ISender sender, CancellationToken ct) =>
-        {
-            var id = UserId(user);
-            if (id == null) return Results.Unauthorized();
-            if (!user.IsInRole("CLIENT_COMPANY_USER")) return Forbidden();
-
-            var command = new CreateSignatureChallengeCommand
-            {
-                JobId = jobId,
-                AgreementId = agreementId,
-                UserId = id.Value,
-                IncludeDevOtp = env.IsDevelopment()
-            };
-
-            return await Run(async () => Results.Ok(await sender.Send(command, ct)));
-        })
-        .WithName("CreateSignatureChallenge")
-        .WithSummary("Gửi mã OTP qua email cho đại diện Client để ký thỏa thuận")
-        .Produces<SignatureChallengeResponse>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status400BadRequest)
-        .Produces(StatusCodes.Status403Forbidden)
-        .Produces(StatusCodes.Status409Conflict);
-
-        // 8. Client signs with OTP
-        clientAgreements.MapPost("/sign", async (Guid jobId, Guid agreementId, [FromBody] SignRequestBody body, HttpContext httpContext, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
-        {
-            var id = UserId(user);
-            if (id == null) return Results.Unauthorized();
-            if (!user.IsInRole("CLIENT_COMPANY_USER")) return Forbidden();
-
-            var command = new SignServiceAgreementCommand
-            {
-                JobId = jobId,
-                AgreementId = agreementId,
-                UserId = id.Value,
-                ConcurrencyToken = body.ConcurrencyToken,
-                Otp = body.Otp,
-                ConsentAccepted = body.ConsentAccepted,
-                ConsentTextVersion = body.ConsentTextVersion,
-                ClientIp = httpContext.Connection.RemoteIpAddress?.ToString(),
-                UserAgent = httpContext.Request.Headers["User-Agent"].ToString()
-            };
-
-            return await Run(async () => Results.Ok(await sender.Send(command, ct)));
-        })
-        .WithName("SignServiceAgreement")
-        .WithSummary("Client nhập mã OTP xác thực và hoàn tất ký điện tử thỏa thuận dịch vụ")
-        .Produces<ServiceAgreementDto>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status400BadRequest)
-        .Produces(StatusCodes.Status403Forbidden)
-        .Produces(StatusCodes.Status409Conflict);
-
-        // 9. Internal HR / Admin voids unsigned agreement
+        // 7. Internal HR / Admin voids unsigned agreement
         internalAgreements.MapPost("/{agreementId:guid}/void", async (Guid jobId, Guid agreementId, [FromBody] VoidRequestBody body, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
         {
             var id = UserId(user);
@@ -243,7 +189,6 @@ public static class ServiceAgreementEndpoints
     }
 
     public record RespondRequestBody(Guid ConcurrencyToken, string Action, string? ChangeRequestReason);
-    public record SignRequestBody(Guid ConcurrencyToken, string Otp, bool ConsentAccepted, string? ConsentTextVersion);
     public record VoidRequestBody(string VoidReason);
 
     private static async Task<IResult> Run(Func<Task<IResult>> action)

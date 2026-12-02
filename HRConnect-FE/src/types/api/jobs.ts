@@ -484,23 +484,6 @@ export interface RespondServiceAgreementInput {
   changeRequestReason?: string;
 }
 
-export interface CreateSignatureChallengeResponse {
-  challengeId: string;
-  serviceAgreementId: string;
-  signerEmail: string;
-  expiresAt: string;
-  message: string;
-  concurrencyToken?: string;
-  devOtp?: string;
-}
-
-export interface SignServiceAgreementInput {
-  concurrencyToken: string;
-  otp: string;
-  consentAccepted: boolean;
-  consentTextVersion?: string;
-}
-
 export interface AgreementDocumentDownloadResponse {
   downloadUrl: string;
   expiresAt: string;

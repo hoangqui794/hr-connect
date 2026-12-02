@@ -2,7 +2,7 @@
  * @file ClientServiceAgreementsPage.tsx
  * @description Client Service Agreements management page (MF-01).
  * Allows client companies to review commercial terms, request adjustments,
- * and digitally sign service agreements (Headhunt / CV Sourcing) via email OTP.
+ * and upload signed service agreements (Headhunt / CV Sourcing).
  * Revamped according to Vercel Web Interface Guidelines and Anthropic Frontend Design principles.
  */
 import React, { useMemo, useState, useEffect } from 'react';

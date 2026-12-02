@@ -16,7 +16,6 @@ import type {
   JobTemplateUpsertInput,
   JobUpsertInput,
   RespondServiceAgreementInput,
-  SignServiceAgreementInput,
 } from '@/types/api/jobs';
 
 export const jobQueryKeys = {
@@ -296,15 +295,6 @@ export const useServiceAgreementMutations = (jobId?: string) => {
     respond: useMutation({
       mutationFn: (v: { jobId: string; agreementId: string; input: RespondServiceAgreementInput }) =>
         serviceAgreementsApi.respond(v.jobId, v.agreementId, v.input),
-      onSuccess: refresh,
-    }),
-    createSignatureChallenge: useMutation({
-      mutationFn: (v: { jobId: string; agreementId: string }) =>
-        serviceAgreementsApi.createSignatureChallenge(v.jobId, v.agreementId),
-    }),
-    sign: useMutation({
-      mutationFn: (v: { jobId: string; agreementId: string; input: SignServiceAgreementInput }) =>
-        serviceAgreementsApi.sign(v.jobId, v.agreementId, v.input),
       onSuccess: refresh,
     }),
     voidAgreement: useMutation({
