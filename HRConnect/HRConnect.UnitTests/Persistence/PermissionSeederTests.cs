@@ -118,6 +118,23 @@ public class PermissionSeederTests
         sql.Should().Contain("ON CONFLICT (role_id, permission_id) DO NOTHING");
     }
 
+    [Fact]
+    public void StandardizeAffiliateRoleMigration_SeedsAffiliatePermissionsAfterRenamingRole()
+    {
+        var builder = new MigrationBuilder("Npgsql.EntityFrameworkCore.PostgreSQL");
+        new StandardizeAffiliateRoleMigrationHarness().BuildUp(builder);
+        var sql = string.Join("\n", builder.Operations.OfType<SqlOperation>().Select(x => x.Sql));
+
+        var renameIndex = sql.IndexOf("SET code = 'AFFILIATE'", StringComparison.Ordinal);
+        var grantIndex = sql.IndexOf("WHERE r.code = 'AFFILIATE'", StringComparison.Ordinal);
+
+        renameIndex.Should().BeGreaterThanOrEqualTo(0);
+        grantIndex.Should().BeGreaterThan(renameIndex);
+        sql.Should().Contain("'job.view'");
+        sql.Should().Contain("'submission.create'");
+        sql.Should().Contain("'attribution.view_own'");
+    }
+
     private static void AssertAffiliateAttributionPermission(string sql)
     {
         sql.Should().Contain("('attribution.view_own'");
@@ -162,6 +179,11 @@ public class PermissionSeederTests
     }
 
     private sealed class CandidateDuplicatePermissionMigrationHarness : SeedCandidateDuplicatePermissions
+    {
+        public void BuildUp(MigrationBuilder builder) => Up(builder);
+    }
+
+    private sealed class StandardizeAffiliateRoleMigrationHarness : StandardizeAffiliateRole
     {
         public void BuildUp(MigrationBuilder builder) => Up(builder);
     }
