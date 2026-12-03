@@ -475,6 +475,14 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         consent.UpdatedAt = now;
         consent.ConcurrencyToken = Guid.NewGuid();
         consent.Submission.Status = submissionStatus;
+        if (submissionStatus == "BLOCKED_DUPLICATE")
+        {
+            consent.Submission.Note = "Ứng viên đã có hồ sơ được tiếp nhận cho công việc này trước đó.";
+        }
+        else if (submissionStatus == "BLOCKED_CLIENT_OWNED")
+        {
+            consent.Submission.Note = "Ứng viên đang thuộc quyền sở hữu của doanh nghiệp trong thời hạn quy định.";
+        }
         consent.Submission.UpdatedAt = now;
         if (consent.Submission.CandidateCv.Status == "PENDING_CONSENT")
         {
