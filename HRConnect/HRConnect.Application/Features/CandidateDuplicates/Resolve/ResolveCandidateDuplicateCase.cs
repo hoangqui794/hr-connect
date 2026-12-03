@@ -243,6 +243,7 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
                     {
                         loser.Status = "BLOCKED_DUPLICATE";
                         loser.DuplicateOfSubmissionId = winner.SubmissionId;
+                        loser.Note = "Hồ sơ ứng viên trùng danh tính và đã được quản trị viên hợp nhất về hồ sơ đã nộp trước đó.";
                         loser.UpdatedAt = now;
                         if (loser.Consent is { Status: "PENDING" } pendingConsent)
                         {

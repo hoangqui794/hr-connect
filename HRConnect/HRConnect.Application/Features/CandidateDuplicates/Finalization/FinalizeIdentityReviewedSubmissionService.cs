@@ -267,6 +267,14 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
         DateTime now)
     {
         submission.Status = status;
+        if (status == "BLOCKED_DUPLICATE")
+        {
+            submission.Note = "Ứng viên đã có hồ sơ được tiếp nhận cho công việc này trước đó.";
+        }
+        else if (status == "BLOCKED_CLIENT_OWNED")
+        {
+            submission.Note = "Ứng viên đang thuộc quyền sở hữu của doanh nghiệp trong thời hạn quy định.";
+        }
         submission.UpdatedAt = now;
         _submissions.Update(submission);
         return new IdentityReviewFinalizationResult(

@@ -101,4 +101,99 @@ describe('AffiliateSubmissionDetailPage', () => {
     expect(affiliateApi.resendConsent).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: /Đã gửi lại yêu cầu/ })).toBeDisabled();
   });
+
+  it('shows clear blocked duplicate reason and attribution status when merged by admin', async () => {
+    vi.spyOn(affiliateApi, 'submissionDetail').mockResolvedValueOnce({
+      submissionId: 'submission-dup-1',
+      candidateId: 'candidate-2',
+      candidateName: 'Khúc Ngọc Quí',
+      candidateEmail: 'dup@example.com',
+      candidatePhone: '0344444445',
+      jobId: 'job-1',
+      jobTitle: 'Principal Backend Engineer',
+      companyName: 'HR Connect Demo Company',
+      cvId: 'cv-2',
+      cvTitle: 'CV',
+      cvFileName: 'cv.pdf',
+      status: 'BLOCKED_DUPLICATE',
+      consentStatus: 'CONFIRMED',
+      consentRequestedAt: '2026-12-03T08:00:00Z',
+      consentExpiresAt: '2026-12-05T08:00:00Z',
+      consentRespondedAt: '2026-12-03T08:02:00Z',
+      consentEmailSentAt: '2026-12-03T08:00:00Z',
+      applicationId: null,
+      attributionId: null,
+      duplicateOfSubmissionId: 'submission-winner-1',
+      reason: 'Hồ sơ ứng viên trùng danh tính và đã được quản trị viên hợp nhất về hồ sơ đã nộp trước đó.',
+      submittedAt: '2026-12-03T08:00:00Z',
+      updatedAt: '2026-12-03T08:04:00Z',
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <MemoryRouter initialEntries={['/affiliate/submissions/submission-dup-1']}>
+        <QueryClientProvider client={queryClient}>
+          <AntApp>
+            <Routes>
+              <Route path="/affiliate/submissions/:submissionId" element={<AffiliateSubmissionDetailPage />} />
+            </Routes>
+          </AntApp>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Lý do bị chặn do trùng')).toBeInTheDocument();
+    expect(screen.getByText('Hồ sơ ứng viên trùng danh tính và đã được quản trị viên hợp nhất về hồ sơ đã nộp trước đó.')).toBeInTheDocument();
+    expect(screen.getByText('Không được ghi nhận')).toBeInTheDocument();
+    expect(screen.getByText('Không tạo hồ sơ ứng tuyển')).toBeInTheDocument();
+    expect(screen.queryByText('Có sau khi ứng viên đồng ý')).not.toBeInTheDocument();
+  });
+
+  it('shows safe fallback duplicate reason when blocked submission has no note', async () => {
+    vi.spyOn(affiliateApi, 'submissionDetail').mockResolvedValueOnce({
+      submissionId: 'submission-dup-2',
+      candidateId: 'candidate-2',
+      candidateName: 'Khúc Ngọc Quí',
+      candidateEmail: 'dup@example.com',
+      candidatePhone: '0344444445',
+      jobId: 'job-1',
+      jobTitle: 'Principal Backend Engineer',
+      companyName: 'HR Connect Demo Company',
+      cvId: 'cv-2',
+      cvTitle: 'CV',
+      cvFileName: 'cv.pdf',
+      status: 'BLOCKED_DUPLICATE',
+      consentStatus: 'CANCELLED',
+      consentRequestedAt: '2026-12-03T08:00:00Z',
+      consentExpiresAt: '2026-12-05T08:00:00Z',
+      consentRespondedAt: '2026-12-03T08:02:00Z',
+      consentEmailSentAt: '2026-12-03T08:00:00Z',
+      applicationId: null,
+      attributionId: null,
+      duplicateOfSubmissionId: 'submission-winner-1',
+      reason: null,
+      submittedAt: '2026-12-03T08:00:00Z',
+      updatedAt: '2026-12-03T08:04:00Z',
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <MemoryRouter initialEntries={['/affiliate/submissions/submission-dup-2']}>
+        <QueryClientProvider client={queryClient}>
+          <AntApp>
+            <Routes>
+              <Route path="/affiliate/submissions/:submissionId" element={<AffiliateSubmissionDetailPage />} />
+            </Routes>
+          </AntApp>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Lý do bị chặn do trùng')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Hệ thống xác định ứng viên đã có hồ sơ hợp lệ trước đó trong tin tuyển dụng này. Vì lý do bảo mật, thông tin hồ sơ gốc và Affiliate giới thiệu trước không được hiển thị.'
+      )
+    ).toBeInTheDocument();
+  });
 });

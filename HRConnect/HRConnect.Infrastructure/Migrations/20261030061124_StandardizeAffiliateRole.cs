@@ -28,6 +28,10 @@ namespace HRConnect.Infrastructure.Migrations
                 WHERE affiliate_type IN ('RECRUITER', 'INDIVIDUAL');
                 """);
 
+            // Re-apply idempotent permission grants now that role code is standardized to AFFILIATE
+            // (fresh databases ran 20261016_AddProductionRbacManagement while the role was still AFFILIATE_RECRUITER).
+            migrationBuilder.Sql(HRConnect.Infrastructure.Persistence.DatabaseSeeder.EmbeddedPermissionSeedSql);
+
             migrationBuilder.AlterTable(
                 name: "affiliate_application",
                 schema: "public",

@@ -49,6 +49,8 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandlerTests
         fixture.CandidateA.MergedIntoCandidateId.Should().Be(fixture.CandidateB.CandidateId);
         late.Status.Should().Be("BLOCKED_DUPLICATE");
         late.DuplicateOfSubmissionId.Should().Be(early.SubmissionId);
+        late.Note.Should().Be("Hồ sơ ứng viên trùng danh tính và đã được quản trị viên hợp nhất về hồ sơ đã nộp trước đó.");
+        late.Note.Should().NotContain(CreateCommand(fixture).Reason);
         lateApplication.Status.Should().Be("CLOSED");
         lateAttribution.Status.Should().Be("SUPERSEDED");
         _notifications.Verify(x => x.AddAsync(It.Is<Notification>(notification =>
@@ -317,6 +319,7 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandlerTests
         response.Status.Should().Be("MERGED");
         pendingConsent.Status.Should().Be("BLOCKED_DUPLICATE");
         pendingConsent.DuplicateOfSubmissionId.Should().Be(accepted.SubmissionId);
+        pendingConsent.Note.Should().Be("Hồ sơ ứng viên trùng danh tính và đã được quản trị viên hợp nhất về hồ sơ đã nộp trước đó.");
         pendingConsent.Consent!.Status.Should().Be("CANCELLED");
         pendingConsent.Consent.RespondedAt.Should().NotBeNull();
         _unitOfWork.Verify(x => x.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);

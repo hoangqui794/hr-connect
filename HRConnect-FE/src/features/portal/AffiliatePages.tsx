@@ -2107,7 +2107,7 @@ export const AffiliateSubmissionsPage: React.FC = () => {
                 </div>
               </div>
               <p className="m-0 mt-3 rounded-lg bg-slate-50 px-3 py-2.5 text-[13px] leading-relaxed text-gray-700">
-                {selected.hint}
+                {selected.status === 'BLOCKED_DUPLICATE' && selected.reason ? selected.reason : selected.hint}
                 {selected.rowGroup === 'PENDING_CONSENT' && selected.consentExpiresAt && ` Hết hạn ${dayjs(selected.consentExpiresAt).fromNow()}.`}
               </p>
               <dl className="m-0 mt-3.5 grid grid-cols-2 gap-2.5 border-0 border-y border-solid border-slate-100 py-3 text-xs">
@@ -2290,10 +2290,18 @@ export const AffiliateSubmissionDetailPage: React.FC = () => {
       current: !consentResolved,
     },
     {
-      label: submission.applicationId ? 'Đã tạo hồ sơ ứng tuyển' : 'Chưa tạo hồ sơ ứng tuyển',
-      caption: submission.attributionId ? 'Quyền giới thiệu đã được ghi nhận' : 'Thực hiện sau khi ứng viên đồng ý',
+      label: submission.applicationId
+        ? 'Đã tạo hồ sơ ứng tuyển'
+        : reasonIsActionable
+          ? 'Không tạo hồ sơ ứng tuyển'
+          : 'Chưa tạo hồ sơ ứng tuyển',
+      caption: submission.attributionId
+        ? 'Quyền giới thiệu đã được ghi nhận'
+        : reasonIsActionable
+          ? status.label
+          : 'Thực hiện sau khi ứng viên đồng ý',
       complete: Boolean(submission.applicationId && submission.attributionId),
-      current: consentResolved && !submission.applicationId,
+      current: consentResolved && !submission.applicationId && !reasonIsActionable,
     },
   ];
   const sentAt = submission.consentEmailSentAt ?? submission.consentRequestedAt ?? submission.submittedAt;
@@ -2342,7 +2350,16 @@ export const AffiliateSubmissionDetailPage: React.FC = () => {
               <div><dt className="text-xs font-medium text-slate-500">Gửi lúc</dt><dd className="m-0 mt-0.5 font-medium text-slate-900 tabular-nums">{fmt(submission.submittedAt)}</dd></div>
               <div><dt className="text-xs font-medium text-slate-500">CV</dt><dd className="m-0 mt-0.5 truncate font-medium text-slate-900" title={submission.cvTitle || submission.cvFileName || ''}>{submission.cvTitle || submission.cvFileName || 'Chưa có tên CV'}</dd></div>
               <div><dt className="text-xs font-medium text-slate-500">Hồ sơ ứng tuyển</dt><dd className={`m-0 mt-0.5 font-semibold ${submission.applicationId ? 'text-emerald-700' : 'text-slate-500'}`}>{submission.applicationId ? 'Đã được tạo' : 'Chưa được tạo'}</dd></div>
-              <div><dt className="text-xs font-medium text-slate-500">Ghi nhận nguồn</dt><dd className={`m-0 mt-0.5 font-semibold ${submission.attributionId ? 'text-emerald-700' : 'text-slate-500'}`}>{submission.attributionId ? 'Đã ghi nhận cho bạn' : 'Có sau khi ứng viên đồng ý'}</dd></div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Ghi nhận nguồn</dt>
+                <dd className={`m-0 mt-0.5 font-semibold ${submission.attributionId ? 'text-emerald-700' : reasonIsActionable ? 'text-red-700' : 'text-slate-500'}`}>
+                  {submission.attributionId
+                    ? 'Đã ghi nhận cho bạn'
+                    : reasonIsActionable
+                      ? 'Không được ghi nhận'
+                      : 'Có sau khi ứng viên đồng ý'}
+                </dd>
+              </div>
             </dl>
           </section>
 
@@ -2389,7 +2406,20 @@ export const AffiliateSubmissionDetailPage: React.FC = () => {
               <div><dt className="text-gray-500">Hạn xác nhận</dt><dd className="m-0 tabular-nums">{fmt(submission.consentExpiresAt)}</dd></div>
               <div><dt className="text-gray-500">Thời gian phản hồi</dt><dd className="m-0 tabular-nums">{fmt(submission.consentRespondedAt)}</dd></div>
             </dl>}
-            {submission.reason && reasonIsActionable && <Alert className="mt-4" type="info" showIcon message="Lý do cần lưu ý" description={submission.reason} />}
+            {submission.status === 'BLOCKED_DUPLICATE' ? (
+              <Alert
+                className="mt-4"
+                type="warning"
+                showIcon
+                message="Lý do bị chặn do trùng"
+                description={
+                  submission.reason ||
+                  'Hệ thống xác định ứng viên đã có hồ sơ hợp lệ trước đó trong tin tuyển dụng này. Vì lý do bảo mật, thông tin hồ sơ gốc và Affiliate giới thiệu trước không được hiển thị.'
+                }
+              />
+            ) : (
+              submission.reason && reasonIsActionable && <Alert className="mt-4" type="info" showIcon message="Lý do cần lưu ý" description={submission.reason} />
+            )}
             {submission.status === 'PENDING_CONSENT' && (
               <Alert
                 className="mt-4"
