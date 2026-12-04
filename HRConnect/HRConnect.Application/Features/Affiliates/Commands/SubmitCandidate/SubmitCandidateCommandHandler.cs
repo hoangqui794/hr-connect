@@ -768,12 +768,15 @@ public class SubmitCandidateCommandHandler : IRequestHandler<SubmitCandidateComm
         var deliveryStatus = "SENT";
         try
         {
-            var confirmationUrl = candidate.UserId.HasValue
-                ? $"{_consentSettings.ConfirmationUrlBase.TrimEnd('/')}#submissionId={submission.SubmissionId}"
-                : $"{_consentSettings.ConfirmationUrlBase.TrimEnd('/')}#token={Uri.EscapeDataString(rawToken)}";
+            var baseConfirmationUrl = _consentSettings.ConfirmationUrlBase.TrimEnd('/');
+            var confirmationUrl = $"{baseConfirmationUrl}#token={Uri.EscapeDataString(rawToken)}";
+            var accountConfirmationUrl = candidate.UserId.HasValue
+                ? $"{baseConfirmationUrl}#submissionId={submission.SubmissionId}"
+                : null;
             var email = HRConnect.Application.Common.Email.HrConnectEmailTemplates.SubmissionConsent(
                 candidate.FullName, job.Title, job.Company?.CompanyName ?? "doanh nghiệp tuyển dụng",
-                confirmationUrl, expiresAt, candidate.UserId.HasValue, isReminder: false);
+                confirmationUrl, expiresAt, candidate.UserId.HasValue, isReminder: false,
+                accountConfirmationUrl: accountConfirmationUrl);
             emailOutbox.Subject = email.Subject;
             var result = await _emailService.SendEmailAsync(
                 consent.RecipientEmail, email.Subject, email.HtmlBody, CancellationToken.None);

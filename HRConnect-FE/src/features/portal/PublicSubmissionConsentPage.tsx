@@ -140,8 +140,16 @@ export const PublicSubmissionConsentPage: React.FC = () => {
       return (
         <Notice
           title="Đã đồng ý nộp hồ sơ"
-          text={`${progress} Để theo dõi kết quả, hãy đăng ký tài khoản bằng đúng email đã nhận lời giới thiệu này.`}
-          action={<Link to="/register" className={`${PRIMARY} min-w-[160px]`}>Đăng ký tài khoản</Link>}
+          text={
+            consent.candidateHasAccount
+              ? `${progress} Bạn có thể đăng nhập tài khoản HR Connect để theo dõi tiến độ ứng tuyển.`
+              : `${progress} Để theo dõi kết quả, hãy đăng ký tài khoản bằng đúng email đã nhận lời giới thiệu này.`
+          }
+          action={
+            consent.candidateHasAccount
+              ? <Link to="/candidate/applications" className={`${PRIMARY} min-w-[160px]`}>Đăng nhập để theo dõi</Link>
+              : <Link to="/register" className={`${PRIMARY} min-w-[160px]`}>Đăng ký tài khoản</Link>
+          }
         />
       );
     }
@@ -263,7 +271,17 @@ export const PublicSubmissionConsentPage: React.FC = () => {
             </button>
           </Popconfirm>
         </div>
-        <p className="m-0 mt-[14px] text-[13px] text-[#6B7280]">Quá hạn mà bạn chưa trả lời, lời giới thiệu sẽ tự hủy. Bạn có thể đăng ký tài khoản sau khi đồng ý để theo dõi kết quả ứng tuyển.</p>
+        {consent.candidateHasAccount ? (
+          <p className="m-0 mt-[14px] text-[13px] text-[#6B7280]">
+            Quá hạn mà bạn chưa trả lời, lời giới thiệu sẽ tự hủy. Bạn đã có tài khoản HR Connect? Bạn cũng có thể{' '}
+            <Link to={`/candidate/submission-consents/${encodeURIComponent(consent.submissionId)}`} className={`font-semibold ${LINK}`}>
+              đăng nhập để xác nhận
+            </Link>{' '}
+            và theo dõi tiến độ ứng tuyển trực tiếp trên hệ thống.
+          </p>
+        ) : (
+          <p className="m-0 mt-[14px] text-[13px] text-[#6B7280]">Quá hạn mà bạn chưa trả lời, lời giới thiệu sẽ tự hủy. Bạn có thể đăng ký tài khoản sau khi đồng ý để theo dõi kết quả ứng tuyển.</p>
+        )}
       </motion.section>
 
       <motion.section

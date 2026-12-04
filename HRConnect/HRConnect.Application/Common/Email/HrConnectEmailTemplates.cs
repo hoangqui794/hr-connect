@@ -156,16 +156,20 @@ public static class HrConnectEmailTemplates
         string companyName,
         string confirmationUrl,
         DateTime expiresAtUtc,
-        bool requiresLogin,
-        bool isReminder)
+        bool hasAccount,
+        bool isReminder,
+        string? accountConfirmationUrl = null)
     {
         var title = isReminder ? "Nhắc bạn xác nhận hồ sơ ứng tuyển" : "Bạn có một hồ sơ cần xác nhận";
-        var instruction = requiresLogin
-            ? "Đăng nhập đúng tài khoản Candidate để xem CV và đưa ra quyết định."
-            : "Mở liên kết bảo mật bên dưới để xem CV và đưa ra quyết định.";
+        const string instruction = "Mở liên kết bảo mật bên dưới để xem CV và đưa ra quyết định.";
         // Vietnam stays on UTC+7 year-round, so this is safe in minimal containers
         // that do not ship the operating system time-zone database.
         var localExpiry = DateTime.SpecifyKind(expiresAtUtc, DateTimeKind.Utc).AddHours(7);
+        var accountHint = !hasAccount
+            ? string.Empty
+            : !string.IsNullOrWhiteSpace(accountConfirmationUrl)
+                ? $"<p style=\"margin:16px 0 0;font-size:13px;line-height:1.6;color:#475569\">Bạn đã có tài khoản HR Connect? Bạn cũng có thể <a href=\"{E(accountConfirmationUrl)}\" style=\"color:#2563eb;font-weight:600;text-decoration:underline\">đăng nhập để xác nhận</a> và theo dõi tiến độ ứng tuyển trực tiếp trên hệ thống.</p>"
+                : "<p style=\"margin:16px 0 0;font-size:13px;line-height:1.6;color:#475569\">Bạn đã có tài khoản HR Connect? Bạn cũng có thể đăng nhập để xác nhận và theo dõi tiến độ ứng tuyển trực tiếp trên hệ thống.</p>";
 
         return new HrConnectEmail(
             SubjectText($"{(isReminder ? "Nhắc lại: " : string.Empty)}Xác nhận hồ sơ ứng tuyển {jobTitle}"),
@@ -175,6 +179,7 @@ public static class HrConnectEmailTemplates
                 $"<p style=\"margin:0 0 16px\">Một Cộng tác viên (Affiliate) đã giới thiệu hồ sơ của bạn cho vị trí <strong>{E(jobTitle)}</strong> tại <strong>{E(companyName)}</strong>.</p>" +
                 $"<p style=\"margin:0 0 22px\">{instruction} CV không được đính kèm trong email để bảo vệ thông tin cá nhân của bạn.</p>" +
                 Button("Xem và xác nhận hồ sơ", confirmationUrl) +
+                accountHint +
                 $"<p style=\"margin:20px 0 0;font-size:13px;line-height:1.6;color:#64748b\">Yêu cầu hết hạn lúc <strong style=\"color:#334155\">{localExpiry:HH:mm 'ngày' dd/MM/yyyy}</strong> (giờ Việt Nam). Nếu bạn không biết yêu cầu này, hãy chọn Từ chối.</p>",
                 $"Xác nhận hồ sơ cho vị trí {jobTitle} trước khi hết hạn."));
     }
