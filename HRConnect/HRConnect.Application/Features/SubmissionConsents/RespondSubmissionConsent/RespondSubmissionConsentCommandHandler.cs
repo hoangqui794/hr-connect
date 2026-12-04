@@ -84,16 +84,17 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
             throw new ConflictException($"Yêu cầu xác nhận đã kết thúc với trạng thái {consent.Status}.");
         }
 
+        var ownerActorUserId = ResolveOwnerActorUserId(consent, request.RequesterUserId);
         var now = DateTime.UtcNow;
         if (consent.ExpiresAt <= now)
         {
-            await SetTerminalWithoutApplicationAsync(consent, "EXPIRED", "CONSENT_EXPIRED", request, now, cancellationToken);
+            await SetTerminalWithoutApplicationAsync(consent, "EXPIRED", "CONSENT_EXPIRED", request, ownerActorUserId, now, cancellationToken);
             throw new BadRequestException("Yêu cầu xác nhận đã hết hạn. Affiliate cần tạo lượt nộp mới.");
         }
 
         if (decision == "DECLINE")
         {
-            await SetTerminalWithoutApplicationAsync(consent, "DECLINED", "CONSENT_REJECTED", request, now, cancellationToken);
+            await SetTerminalWithoutApplicationAsync(consent, "DECLINED", "CONSENT_REJECTED", request, ownerActorUserId, now, cancellationToken);
             return new RespondSubmissionConsentResponse
             {
                 Message = "Bạn đã từ chối cho phép sử dụng hồ sơ cho công việc này.",
@@ -105,7 +106,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         if (consent.Submission.Job.Status != JobStatuses.Active ||
             (consent.Submission.Job.ApplicationDeadline.HasValue && consent.Submission.Job.ApplicationDeadline.Value <= now))
         {
-            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, now, cancellationToken);
+            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, ownerActorUserId, now, cancellationToken);
             throw new ConflictException("Công việc hiện không còn nhận hồ sơ.");
         }
 
@@ -114,7 +115,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
             var acceptedCount = await _jobRepository.CountAcceptedApplicationsByJobIdAsync(consent.Submission.JobId, cancellationToken);
             if (acceptedCount >= consent.Submission.Job.MaxApplications.Value)
             {
-                await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, now, cancellationToken);
+                await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, ownerActorUserId, now, cancellationToken);
                 throw new ConflictException("Tin tuyển dụng đã nhận đủ số lượng hồ sơ tối đa theo gói đăng tin.");
             }
         }
@@ -123,7 +124,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         if (!string.Equals(candidate.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase) ||
             candidate.MergedIntoCandidateId.HasValue)
         {
-            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, now, cancellationToken);
+            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, ownerActorUserId, now, cancellationToken);
             throw new ConflictException("Hồ sơ Candidate đã bị khóa, lưu trữ hoặc hợp nhất nên không thể xác nhận lượt nộp này.");
         }
 
@@ -134,7 +135,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         if (existingSubmission != null || existingApplication != null)
         {
             consent.Submission.DuplicateOfSubmissionId = existingSubmission?.SubmissionId;
-            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "BLOCKED_DUPLICATE", request, now, cancellationToken);
+            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "BLOCKED_DUPLICATE", request, ownerActorUserId, now, cancellationToken);
             throw new ConflictException(
                 "Candidate đã có hồ sơ được tiếp nhận cho công việc này.",
                 "CANDIDATE_ALREADY_SUBMITTED");
@@ -143,7 +144,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         var affiliate = await _affiliateRepository.GetByUserIdWithDetailsAsync(consent.Submission.SubmittedBy, cancellationToken);
         if (!SubmissionAcceptancePolicy.IsAffiliateEligible(affiliate))
         {
-            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, now, cancellationToken);
+            await SetTerminalWithoutApplicationAsync(consent, "CANCELLED", "CANCELLED", request, ownerActorUserId, now, cancellationToken);
             throw new ConflictException("Affiliate đã bị khóa, chưa được phê duyệt hoặc không còn hoạt động nên lượt nộp không thể tiếp tục.");
         }
 
@@ -162,7 +163,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                 .GetActiveSameJobCaseForSubmissionAsync(consent.SubmissionId, cancellationToken);
             if (identityReviewCase != null)
             {
-                await ApplyConfirmedConsentAndCvReuseAsync(consent, request, now, cancellationToken);
+                await ApplyConfirmedConsentAndCvReuseAsync(consent, request, ownerActorUserId, now, cancellationToken);
                 consent.Submission.Status = "PENDING_IDENTITY_REVIEW";
                 consent.Submission.UpdatedAt = now;
 
@@ -171,7 +172,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                     Action = AuditActions.SubmissionIdentityReviewHeld,
                     EntityType = "SUBMISSION",
                     EntityId = consent.SubmissionId,
-                    ActorUserId = request.RequesterUserId,
+                    ActorUserId = ownerActorUserId,
                     CorrelationId = identityReviewCase.DuplicateCaseId,
                     OldValues = new { status = "PENDING_CONSENT" },
                     NewValues = new
@@ -216,6 +217,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                         "CANCELLED",
                         "CANCELLED",
                         request,
+                        ownerActorUserId,
                         now,
                         cancellationToken,
                         ReplacementSlotErrorCodes.Unavailable);
@@ -244,7 +246,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
             {
                 consent.Submission.DuplicateOfSubmissionId = existingSubmission?.SubmissionId;
                 await SetTerminalWithoutApplicationAsync(
-                    consent, "CANCELLED", "BLOCKED_DUPLICATE", request, now, cancellationToken);
+                    consent, "CANCELLED", "BLOCKED_DUPLICATE", request, ownerActorUserId, now, cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
                 transactionCompleted = true;
                 throw new ConflictException(
@@ -262,7 +264,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                 if (isOwnedByClient)
                 {
                     await SetTerminalWithoutApplicationAsync(
-                        consent, "CANCELLED", "BLOCKED_CLIENT_OWNED", request, now, cancellationToken);
+                        consent, "CANCELLED", "BLOCKED_CLIENT_OWNED", request, ownerActorUserId, now, cancellationToken);
                     await _unitOfWork.CommitTransactionAsync(cancellationToken);
                     transactionCompleted = true;
                     throw new ConflictException(
@@ -272,7 +274,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                 }
             }
 
-            await ApplyConfirmedConsentAndCvReuseAsync(consent, request, now, cancellationToken);
+            await ApplyConfirmedConsentAndCvReuseAsync(consent, request, ownerActorUserId, now, cancellationToken);
             consent.Submission.Status = "ACCEPTED";
             consent.Submission.UpdatedAt = now;
 
@@ -318,7 +320,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                 Action = AuditActions.SubmissionConsentConfirmed,
                 EntityType = "SUBMISSION",
                 EntityId = consent.SubmissionId,
-                ActorUserId = request.RequesterUserId,
+                ActorUserId = ownerActorUserId,
                 OldValues = new { status = "PENDING_CONSENT" },
                 NewValues = new
                 {
@@ -401,6 +403,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
     private async Task ApplyConfirmedConsentAndCvReuseAsync(
         HRConnect.Domain.Entities.SubmissionConsent consent,
         RespondSubmissionConsentCommand request,
+        Guid? ownerActorUserId,
         DateTime now,
         CancellationToken cancellationToken)
     {
@@ -430,7 +433,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
             {
                 candidateCv.AffiliateReuseStatus = nextReuseStatus;
                 candidateCv.AffiliateReuseChangedAt = now;
-                candidateCv.AffiliateReuseChangedByUserId = request.RequesterUserId;
+                candidateCv.AffiliateReuseChangedByUserId = ownerActorUserId;
                 candidateCv.AffiliateReuseConcurrencyToken = Guid.NewGuid();
                 candidateCv.UpdatedAt = now;
                 await _audit.AddAsync(new AuditEntry
@@ -440,7 +443,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                         : AuditActions.AffiliateCvReuseRevoked,
                     EntityType = "CANDIDATE_CV",
                     EntityId = candidateCv.CvId,
-                    ActorUserId = request.RequesterUserId,
+                    ActorUserId = ownerActorUserId,
                     CorrelationId = consent.ConsentId,
                     OldValues = new { affiliateReuseStatus = previousReuseStatus },
                     NewValues = new
@@ -450,7 +453,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                         consent.Submission.JobId,
                         consent.Submission.CandidateId,
                         affiliateUserId = consent.Submission.SubmittedBy,
-                        accessMethod = request.RequesterUserId.HasValue ? "CANDIDATE_ACCOUNT" : "EMAIL_LINK"
+                        accessMethod = ownerActorUserId.HasValue ? "CANDIDATE_ACCOUNT" : "EMAIL_LINK"
                     }
                 }, cancellationToken);
             }
@@ -464,6 +467,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         string consentStatus,
         string submissionStatus,
         RespondSubmissionConsentCommand request,
+        Guid? ownerActorUserId,
         DateTime now,
         CancellationToken cancellationToken,
         string? reasonCode = null)
@@ -494,7 +498,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
             Action = consentStatus == "DECLINED" ? AuditActions.SubmissionConsentDeclined : AuditActions.SubmissionConsentClosed,
             EntityType = "SUBMISSION",
             EntityId = consent.SubmissionId,
-            ActorUserId = request.RequesterUserId,
+            ActorUserId = ownerActorUserId,
             NewValues = new
             {
                 consentStatus,
@@ -561,7 +565,6 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         var tokenConsent = await _consentRepository.GetByTokenHashAsync(
             SubmissionConsentToken.Hash(request.Token), cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy yêu cầu xác nhận hoặc liên kết không hợp lệ.");
-        EnsureIdentity(tokenConsent.Submission.Candidate.UserId, request.RequesterUserId);
         return tokenConsent;
     }
 
@@ -572,14 +575,14 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         var winner = await _submissionRepository.GetAcceptedSubmissionAsync(
             current.Submission.CandidateId, current.Submission.JobId, cancellationToken);
         current.Submission.DuplicateOfSubmissionId = winner?.SubmissionId;
-        await SetTerminalWithoutApplicationAsync(current, "CANCELLED", "BLOCKED_DUPLICATE", request, DateTime.UtcNow, cancellationToken);
+        var ownerActorUserId = ResolveOwnerActorUserId(current, request.RequesterUserId);
+        await SetTerminalWithoutApplicationAsync(current, "CANCELLED", "BLOCKED_DUPLICATE", request, ownerActorUserId, DateTime.UtcNow, cancellationToken);
     }
 
-    private static void EnsureIdentity(Guid? candidateUserId, Guid? requesterUserId)
-    {
-        if (candidateUserId.HasValue && requesterUserId != candidateUserId)
-            throw new ForbiddenException("Vui lòng đăng nhập đúng tài khoản Candidate để xác nhận hồ sơ.");
-    }
+    private static Guid? ResolveOwnerActorUserId(HRConnect.Domain.Entities.SubmissionConsent consent, Guid? requesterUserId) =>
+        requesterUserId.HasValue && requesterUserId == consent.Submission.Candidate.UserId
+            ? requesterUserId
+            : null;
 
     private async Task<RespondSubmissionConsentResponse> ExistingResponseAsync(
         HRConnect.Domain.Entities.SubmissionConsent consent,

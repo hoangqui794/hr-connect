@@ -111,13 +111,16 @@ public sealed class ResendSubmissionConsentCommandHandler : IRequestHandler<Rese
         }, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var confirmationUrl = consent.Submission.Candidate.UserId.HasValue
-            ? $"{_settings.ConfirmationUrlBase.TrimEnd('/')}#submissionId={consent.SubmissionId}"
-            : $"{_settings.ConfirmationUrlBase.TrimEnd('/')}#token={Uri.EscapeDataString(rawToken)}";
+        var baseConfirmationUrl = _settings.ConfirmationUrlBase.TrimEnd('/');
+        var confirmationUrl = $"{baseConfirmationUrl}#token={Uri.EscapeDataString(rawToken)}";
+        var accountConfirmationUrl = consent.Submission.Candidate.UserId.HasValue
+            ? $"{baseConfirmationUrl}#submissionId={consent.SubmissionId}"
+            : null;
         var email = HRConnect.Application.Common.Email.HrConnectEmailTemplates.SubmissionConsent(
             consent.Submission.Candidate.FullName, consent.Submission.Job.Title,
             consent.Submission.Job.Company.CompanyName, confirmationUrl, consent.ExpiresAt,
-            consent.Submission.Candidate.UserId.HasValue, isReminder: true);
+            consent.Submission.Candidate.UserId.HasValue, isReminder: true,
+            accountConfirmationUrl: accountConfirmationUrl);
         outbox.Subject = email.Subject;
         var result = await _email.SendEmailAsync(
             consent.RecipientEmail, email.Subject, email.HtmlBody, CancellationToken.None);

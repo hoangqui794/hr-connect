@@ -81,6 +81,7 @@ export interface SubmissionConsentReview {
   cvUrlExpiresAt: string | null;
   affiliateReuseStatus: string | null;
   reuseConcurrencyToken: string | null;
+  candidateHasAccount?: boolean;
 }
 
 export interface SubmissionConsentDecisionResult {
@@ -92,6 +93,7 @@ export interface SubmissionConsentDecisionResult {
   aiStatus: string;
   affiliateReuseStatus: string | null;
   reuseConcurrencyToken: string | null;
+  candidateHasAccount?: boolean;
 }
 
 export interface ReportUnauthorizedConsentResult {

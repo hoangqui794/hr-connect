@@ -49,7 +49,7 @@ public sealed class ResendSubmissionConsentCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_CandidateWithAccount_SendsSubmissionLinkWithoutConsentToken()
+    public async Task Handle_CandidateWithAccount_SendsDirectTokenLinkAndOptionalAccountLoginLink()
     {
         var ownerId = Guid.NewGuid();
         var consent = CreateConsent(ownerId, candidateHasAccount: true);
@@ -70,7 +70,9 @@ public sealed class ResendSubmissionConsentCommandHandlerTests
 
         await handler.Handle(new ResendSubmissionConsentCommand(consent.SubmissionId, ownerId), CancellationToken.None);
 
-        emailHtml.Should().Contain($"#submissionId={consent.SubmissionId}").And.NotContain("#token=");
+        emailHtml.Should().Contain("#token=")
+            .And.Contain($"#submissionId={consent.SubmissionId}")
+            .And.Contain("đăng nhập để xác nhận");
     }
 
     [Fact]

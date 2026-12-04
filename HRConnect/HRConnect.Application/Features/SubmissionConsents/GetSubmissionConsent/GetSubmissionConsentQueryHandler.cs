@@ -48,18 +48,20 @@ public sealed class GetSubmissionConsentQueryHandler : IRequestHandler<GetSubmis
             url = download.DownloadUrl;
             urlExpiresAt = download.ExpiresAt;
 
+            var isAuthenticatedOwner = request.RequesterUserId.HasValue &&
+                request.RequesterUserId == consent.Submission.Candidate.UserId;
             await _audit.AddAsync(new AuditEntry
             {
                 Action = AuditActions.SubmissionConsentCvDownloadUrlIssued,
                 EntityType = "CANDIDATE_CV",
                 EntityId = consent.Submission.CvId,
-                ActorUserId = request.RequesterUserId,
+                ActorUserId = isAuthenticatedOwner ? request.RequesterUserId : null,
                 CorrelationId = consent.ConsentId,
                 NewValues = new
                 {
                     consent.SubmissionId,
                     consent.Submission.CandidateId,
-                    accessMethod = request.RequesterUserId.HasValue ? "CANDIDATE_ACCOUNT" : "EMAIL_LINK",
+                    accessMethod = isAuthenticatedOwner ? "CANDIDATE_ACCOUNT" : "EMAIL_LINK",
                     download.ExpiresAt
                 }
             }, cancellationToken);
@@ -110,7 +112,8 @@ public sealed class GetSubmissionConsentQueryHandler : IRequestHandler<GetSubmis
                 CvDownloadUrl = url,
                 CvUrlExpiresAt = urlExpiresAt,
                 AffiliateReuseStatus = consent.Submission.CandidateCv.AffiliateReuseStatus,
-                ReuseConcurrencyToken = consent.Submission.CandidateCv.AffiliateReuseConcurrencyToken
+                ReuseConcurrencyToken = consent.Submission.CandidateCv.AffiliateReuseConcurrencyToken,
+                CandidateHasAccount = consent.Submission.Candidate.UserId.HasValue
             }
         };
     }
@@ -169,13 +172,6 @@ public sealed class GetSubmissionConsentQueryHandler : IRequestHandler<GetSubmis
         var tokenConsent = await _repository.GetByTokenHashAsync(
             SubmissionConsentToken.Hash(request.Token), cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy yêu cầu xác nhận hoặc liên kết không hợp lệ.");
-        EnsureIdentity(tokenConsent.Submission.Candidate.UserId, request.RequesterUserId);
         return tokenConsent;
-    }
-
-    private static void EnsureIdentity(Guid? candidateUserId, Guid? requesterUserId)
-    {
-        if (candidateUserId.HasValue && requesterUserId != candidateUserId)
-            throw new ForbiddenException("Vui lòng đăng nhập đúng tài khoản Candidate để xem và xác nhận hồ sơ.");
     }
 }

@@ -47,6 +47,21 @@ public class HrConnectEmailTemplatesTests
         Assert.Contains("giờ Việt Nam", email.HtmlBody);
         Assert.Contains("background:#2563eb", email.HtmlBody);
         Assert.Contains("email-button", email.HtmlBody);
+        Assert.DoesNotContain("đăng nhập để xác nhận", email.HtmlBody);
+    }
+
+    [Fact]
+    public void SubmissionConsent_ForAccountLinkedCandidate_IncludesDirectTokenButtonAndOptionalLoginLink()
+    {
+        var email = HrConnectEmailTemplates.SubmissionConsent(
+            "Candidate", "Senior Developer", "Example Co", "https://example.test/consent#token=abc",
+            new DateTime(2026, 10, 3, 10, 0, 0, DateTimeKind.Utc), true, false,
+            accountConfirmationUrl: "https://example.test/consent#submissionId=sub-1");
+
+        Assert.Contains("https://example.test/consent#token=abc", email.HtmlBody);
+        Assert.Contains("Bạn cũng có thể", email.HtmlBody);
+        Assert.Contains("đăng nhập để xác nhận", email.HtmlBody);
+        Assert.Contains("https://example.test/consent#submissionId=sub-1", email.HtmlBody);
     }
 
     [Fact]
