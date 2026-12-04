@@ -48,4 +48,5 @@ public sealed class SubmissionConsentReviewData
     public DateTime? CvUrlExpiresAt { get; set; }
     public string? AffiliateReuseStatus { get; set; }
     public Guid? ReuseConcurrencyToken { get; set; }
+    public bool CandidateHasAccount { get; set; }
 }

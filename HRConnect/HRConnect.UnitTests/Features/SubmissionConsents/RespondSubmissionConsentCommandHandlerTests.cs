@@ -272,14 +272,43 @@ public sealed class RespondSubmissionConsentCommandHandlerTests
     }
 
     [Fact]
-    public async Task ExistingCandidateAccount_RequiresMatchingAuthenticatedUser()
+    public async Task ExistingCandidateAccount_AllowsConfirmByValidEmailTokenWithoutCandidateLogin()
     {
         var fixture = CreateConsent();
         _consents.Setup(x => x.GetByTokenHashAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(fixture.Consent);
+        _submissions.Setup(x => x.GetAcceptedSubmissionAsync(fixture.Candidate.CandidateId, fixture.Job.JobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Submission?)null);
+        _applications.Setup(x => x.GetByCandidateAndJobAsync(fixture.Candidate.CandidateId, fixture.Job.JobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((JobApplication?)null);
+        _affiliates.Setup(x => x.GetByUserIdWithDetailsAsync(fixture.Submission.SubmittedBy, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateEligibleAffiliate(fixture.Submission.SubmittedBy));
+        _applications.Setup(x => x.AddAsync(It.IsAny<JobApplication>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var response = await Handler().Handle(new RespondSubmissionConsentCommand
+        {
+            Token = "valid-token",
+            Decision = "CONFIRM",
+            RequesterUserId = Guid.NewGuid()
+        }, CancellationToken.None);
+
+        response.SubmissionStatus.Should().Be("ACCEPTED");
+        _applications.Verify(x => x.AddAsync(It.IsAny<JobApplication>(), It.IsAny<CancellationToken>()), Times.Once);
+        _audit.Verify(x => x.AddAsync(It.Is<AuditEntry>(entry =>
+            entry.Action == AuditActions.SubmissionConsentConfirmed &&
+            entry.ActorUserId == null), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task AuthenticatedSubmissionIdPath_StillRejectsDifferentUser()
+    {
+        var fixture = CreateConsent();
+        _consents.Setup(x => x.GetBySubmissionIdAsync(fixture.Submission.SubmissionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(fixture.Consent);
 
         var action = () => Handler().Handle(new RespondSubmissionConsentCommand
         {
-            Token = "valid-token",
+            SubmissionId = fixture.Submission.SubmissionId,
             Decision = "CONFIRM",
             RequesterUserId = Guid.NewGuid()
         }, CancellationToken.None);

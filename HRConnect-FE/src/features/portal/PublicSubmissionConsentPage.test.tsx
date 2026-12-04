@@ -224,4 +224,26 @@ describe('PublicSubmissionConsentPage', () => {
 
     expect(await screen.findByText('Yêu cầu xác nhận đã kết thúc')).toBeInTheDocument();
   });
+
+  it('shows optional login link alongside direct confirm actions when candidate already has an account', async () => {
+    reviewMock.mockResolvedValue({ ...consent, candidateHasAccount: true });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Đồng ý ứng tuyển' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'đăng nhập để xác nhận' })).toHaveAttribute(
+      'href',
+      '/candidate/submission-consents/submission-1'
+    );
+  });
+
+  it('offers login to track progress when account-linked candidate has already confirmed', async () => {
+    reviewMock.mockResolvedValue({ ...consent, status: 'CONFIRMED', candidateHasAccount: true });
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Đăng nhập để theo dõi' })).toHaveAttribute(
+      'href',
+      '/candidate/applications'
+    );
+    expect(screen.queryByRole('link', { name: 'Đăng ký tài khoản' })).not.toBeInTheDocument();
+  });
 });

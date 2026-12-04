@@ -134,4 +134,53 @@ public sealed class GetSubmissionConsentQueryHandlerTests
         unitOfWork.Verify(unit => unit.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         JsonSerializer.Serialize(capturedAudit!.NewValues).Should().NotContain("signed-url").And.NotContain("secret");
     }
+
+    [Fact]
+    public async Task Handle_AccountLinkedCandidateViewingViaEmailToken_ReturnsConsentAndAccountFlagWithoutLogin()
+    {
+        var consents = new Mock<ISubmissionConsentRepository>();
+        var storage = new Mock<ICvStorageService>();
+        var expiryService = new Mock<ISubmissionConsentExpiryService>();
+        var audit = new Mock<IAuditLogService>();
+        var unitOfWork = new Mock<IUnitOfWork>();
+        var candidate = new Candidate { CandidateId = Guid.NewGuid(), UserId = Guid.NewGuid(), FullName = "Candidate", Status = "ACTIVE" };
+        var job = new Job
+        {
+            JobId = Guid.NewGuid(),
+            Title = "Backend Developer",
+            Company = new Company { CompanyId = Guid.NewGuid(), CompanyName = "Example" }
+        };
+        var cv = new CandidateCv
+        {
+            CvId = Guid.NewGuid(), CandidateId = candidate.CandidateId, Status = "PENDING_CONSENT", FileName = "cv.pdf"
+        };
+        var submission = new Submission
+        {
+            SubmissionId = Guid.NewGuid(), CandidateId = candidate.CandidateId, Candidate = candidate,
+            CvId = cv.CvId, CandidateCv = cv, JobId = job.JobId, Job = job,
+            SubmittedBy = Guid.NewGuid(), Status = "PENDING_CONSENT"
+        };
+        var consent = new SubmissionConsent
+        {
+            ConsentId = Guid.NewGuid(), SubmissionId = submission.SubmissionId, Submission = submission,
+            TokenHash = "hash", RecipientEmail = "candidate@example.com", Status = "PENDING",
+            ExpiresAt = DateTime.UtcNow.AddHours(1)
+        };
+        consents.Setup(repository => repository.GetByTokenHashAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(consent);
+        storage.Setup(service => service.GetCvDownloadUrlAsync(cv.CvId, TimeSpan.FromMinutes(5), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CvDownloadUrlResult
+            {
+                CvId = cv.CvId,
+                DownloadUrl = "https://storage.example/signed-url",
+                ExpiresAt = DateTime.UtcNow.AddMinutes(5)
+            });
+
+        var result = await new GetSubmissionConsentQueryHandler(
+            consents.Object, storage.Object, expiryService.Object, audit.Object, unitOfWork.Object).Handle(
+            new GetSubmissionConsentQuery("email-token", null, null), CancellationToken.None);
+
+        result.Data!.CandidateHasAccount.Should().BeTrue();
+        result.Data.CvDownloadUrl.Should().NotBeNull();
+    }
 }
