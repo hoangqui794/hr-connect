@@ -844,7 +844,7 @@ export const ClientOverviewPage: React.FC = () => {
               className="!px-0 text-xs font-bold text-[#0284C7] hover:text-[#0369A1]"
               onClick={() => navigate('/client/candidates')}
             >
-              Mở bảng Kanban <ArrowRightOutlined className="text-xs" />
+              Mở bảng giai đoạn <ArrowRightOutlined className="text-xs" />
             </Button>
           </div>
 
