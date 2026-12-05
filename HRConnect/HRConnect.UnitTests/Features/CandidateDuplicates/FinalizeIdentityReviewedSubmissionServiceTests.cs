@@ -138,6 +138,56 @@ public sealed class FinalizeIdentityReviewedSubmissionServiceTests
         result.ReasonCode.Should().Be("CANDIDATE_ALREADY_SUBMITTED");
         submission.DuplicateOfSubmissionId.Should().Be(existing.AcceptedSubmissionId);
         _applications.Verify(x => x.AddAsync(It.IsAny<JobApplication>(), It.IsAny<CancellationToken>()), Times.Never);
+        _notifications.Verify(x => x.AddAsync(It.Is<Notification>(notification =>
+            notification.UserId == submission.SubmittedBy &&
+            notification.NotificationType == "ACCOUNT" &&
+            notification.RelatedEntityType == "SUBMISSION" &&
+            notification.RelatedEntityId == submission.SubmissionId &&
+            notification.Metadata.Contains($"/affiliate/submissions/{submission.SubmissionId}")),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Finalize_WithAppNotifier_SendsSingleNotificationPerRecipientWithoutDuplicate()
+    {
+        var submission = CreateHeldSubmission();
+        SetupNoExistingApplication(submission);
+        _affiliates.Setup(x => x.GetByUserIdWithDetailsAsync(
+                submission.SubmittedBy, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateEligibleAffiliate(submission.SubmittedBy));
+        _applications.Setup(x => x.AddAsync(It.IsAny<JobApplication>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var notifier = new Mock<IAppNotifier>();
+        var service = new FinalizeIdentityReviewedSubmissionService(
+            _submissions.Object,
+            _applications.Object,
+            _affiliates.Object,
+            _attributions.Object,
+            _finance.Object,
+            _notifications.Object,
+            _scoring.Object,
+            _audit.Object,
+            _unitOfWork.Object,
+            _candidateCompanyLock.Object,
+            _businessSettings.Object,
+            notifier: notifier.Object);
+
+        var result = await service.FinalizeAsync(
+            submission, Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow, CancellationToken.None);
+
+        result.Status.Should().Be("ACCEPTED");
+        _notifications.Verify(x => x.AddAsync(It.IsAny<Notification>(), It.IsAny<CancellationToken>()), Times.Never);
+        notifier.Verify(x => x.NotifyUsersAsync(
+            It.Is<IEnumerable<Guid>>(ids => ids.Single() == submission.Candidate.UserId!.Value),
+            It.Is<AppNotice>(n => n.RelatedEntityType == "APPLICATION"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        notifier.Verify(x => x.NotifyUsersAsync(
+            It.Is<IEnumerable<Guid>>(ids => ids.Single() == submission.SubmittedBy),
+            It.Is<AppNotice>(n =>
+                n.RelatedEntityType == "SUBMISSION" &&
+                n.RelatedEntityId == submission.SubmissionId &&
+                n.RouteHint == $"/affiliate/submissions/{submission.SubmissionId}"),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private FinalizeIdentityReviewedSubmissionService CreateService() => new(

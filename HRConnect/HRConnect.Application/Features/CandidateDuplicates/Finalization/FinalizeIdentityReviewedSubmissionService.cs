@@ -1,3 +1,4 @@
+using System.Text.Json;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
@@ -100,19 +101,19 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
 
         if (submission.Job.Status != JobStatuses.Active ||
             (submission.Job.ApplicationDeadline.HasValue && submission.Job.ApplicationDeadline.Value <= now))
-            return Block(submission, "CANCELLED", "JOB_NOT_ACTIVE", now);
+            return await BlockAsync(submission, "CANCELLED", "JOB_NOT_ACTIVE", now, cancellationToken);
 
         if (submission.Job.MaxApplications is > 0 && _jobs != null)
         {
             var acceptedCount = await _jobs.CountAcceptedApplicationsByJobIdAsync(submission.JobId, cancellationToken);
             if (acceptedCount >= submission.Job.MaxApplications.Value)
-                return Block(submission, "CANCELLED", "JOB_QUOTA_REACHED", now);
+                return await BlockAsync(submission, "CANCELLED", "JOB_QUOTA_REACHED", now, cancellationToken);
         }
 
         var affiliate = await _affiliates.GetByUserIdWithDetailsAsync(
             submission.SubmittedBy, cancellationToken);
         if (!SubmissionAcceptancePolicy.IsAffiliateEligible(affiliate))
-            return Block(submission, "CANCELLED", "AFFILIATE_NOT_ELIGIBLE", now);
+            return await BlockAsync(submission, "CANCELLED", "AFFILIATE_NOT_ELIGIBLE", now, cancellationToken);
 
         if (submission.ReplacementSlotId.HasValue)
         {
@@ -124,7 +125,7 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
                 !replacementSlot.ExpiresAt.HasValue ||
                 replacementSlot.ExpiresAt.Value <= now)
             {
-                return Block(submission, "CANCELLED", ReplacementSlotErrorCodes.Unavailable, now);
+                return await BlockAsync(submission, "CANCELLED", ReplacementSlotErrorCodes.Unavailable, now, cancellationToken);
             }
         }
 
@@ -141,7 +142,7 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
                 now.AddDays(-ownershipDays),
                 cancellationToken);
             if (isOwnedByClient)
-                return Block(submission, "BLOCKED_CLIENT_OWNED", "CANDIDATE_OWNED_BY_CLIENT", now);
+                return await BlockAsync(submission, "BLOCKED_CLIENT_OWNED", "CANDIDATE_OWNED_BY_CLIENT", now, cancellationToken);
         }
 
         var accepted = await _submissions.GetAcceptedSubmissionAsync(
@@ -151,7 +152,7 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
         if (accepted != null || existingApplication != null)
         {
             submission.DuplicateOfSubmissionId = accepted?.SubmissionId ?? existingApplication?.AcceptedSubmissionId;
-            return Block(submission, "BLOCKED_DUPLICATE", "CANDIDATE_ALREADY_SUBMITTED", now);
+            return await BlockAsync(submission, "BLOCKED_DUPLICATE", "CANDIDATE_ALREADY_SUBMITTED", now, cancellationToken);
         }
 
         submission.Status = "ACCEPTED";
@@ -206,50 +207,30 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
             }
         }, cancellationToken);
 
+        var jobTitle = submission.Job?.Title ?? "vị trí tuyển dụng";
         if (submission.Candidate.UserId.HasValue)
         {
-            await AddNotificationAsync(
+            await NotifyUserAsync(
                 submission.Candidate.UserId.Value,
                 "Hồ sơ đã được tiếp nhận",
-                $"Hồ sơ của bạn cho vị trí {submission.Job.Title} đã hoàn tất đối chiếu và được tiếp nhận.",
+                $"Hồ sơ của bạn cho vị trí {jobTitle} đã hoàn tất đối chiếu và được tiếp nhận.",
                 "APPLICATION",
                 application.ApplicationId,
+                $"/candidate/applications/{application.ApplicationId}",
                 now,
                 cancellationToken);
-
-            if (_notifier != null)
-            {
-                await _notifier.NotifyUsersAsync(
-                    [submission.Candidate.UserId.Value],
-                    new AppNotice(
-                        "ACCOUNT",
-                        "Hồ sơ đã được tiếp nhận",
-                        $"Hồ sơ của bạn cho vị trí {submission.Job.Title} đã hoàn tất đối chiếu và được tiếp nhận.",
-                        "APPLICATION",
-                        application.ApplicationId,
-                        $"/candidate/applications/{application.ApplicationId}"),
-                    cancellationToken);
-            }
         }
-        await AddNotificationAsync(
-            submission.SubmittedBy,
-            "Ứng viên đã hoàn tất đối chiếu",
-            $"Hồ sơ giới thiệu cho vị trí {submission.Job.Title} đã được tiếp nhận.",
-            "SUBMISSION",
-            submission.SubmissionId,
-            now,
-            cancellationToken);
-        if (_notifier != null)
+
+        if (submission.SubmittedBy != Guid.Empty)
         {
-            await _notifier.NotifyUsersAsync(
-                [submission.SubmittedBy],
-                new AppNotice(
-                    "ACCOUNT",
-                    "Ứng viên đã hoàn tất đối chiếu",
-                    $"Hồ sơ giới thiệu cho vị trí {submission.Job.Title} đã được tiếp nhận.",
-                    "SUBMISSION",
-                    submission.SubmissionId,
-                    "/affiliate/submissions"),
+            await NotifyUserAsync(
+                submission.SubmittedBy,
+                "Ứng viên đã hoàn tất đối chiếu",
+                $"Hồ sơ giới thiệu cho vị trí {jobTitle} đã được tiếp nhận.",
+                "SUBMISSION",
+                submission.SubmissionId,
+                $"/affiliate/submissions/{submission.SubmissionId}",
+                now,
                 cancellationToken);
         }
 
@@ -260,11 +241,12 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
             AiStatus: "PENDING");
     }
 
-    private IdentityReviewFinalizationResult Block(
+    private async Task<IdentityReviewFinalizationResult> BlockAsync(
         Submission submission,
         string status,
         string reasonCode,
-        DateTime now)
+        DateTime now,
+        CancellationToken cancellationToken)
     {
         submission.Status = status;
         if (status == "BLOCKED_DUPLICATE")
@@ -277,8 +259,66 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
         }
         submission.UpdatedAt = now;
         _submissions.Update(submission);
+
+        if (submission.SubmittedBy != Guid.Empty &&
+            string.Equals(submission.Source, "AFFILIATE", StringComparison.OrdinalIgnoreCase))
+        {
+            var jobTitle = submission.Job?.Title ?? "vị trí tuyển dụng";
+            var (title, message) = status switch
+            {
+                "BLOCKED_DUPLICATE" => (
+                    "Hồ sơ giới thiệu bị chặn trùng",
+                    $"Hồ sơ giới thiệu cho vị trí {jobTitle} không thể tiếp nhận vì ứng viên đã có hồ sơ trước đó."),
+                "BLOCKED_CLIENT_OWNED" => (
+                    "Hồ sơ bị chặn do quyền sở hữu doanh nghiệp",
+                    $"Hồ sơ giới thiệu cho vị trí {jobTitle} không thể tiếp nhận vì ứng viên đang trong thời hạn ưu tiên của doanh nghiệp."),
+                _ => (
+                    "Hồ sơ giới thiệu đã bị hủy",
+                    $"Hồ sơ giới thiệu cho vị trí {jobTitle} không thể tiếp tục sau khi hoàn tất đối chiếu danh tính.")
+            };
+
+            await NotifyUserAsync(
+                submission.SubmittedBy,
+                title,
+                message,
+                "SUBMISSION",
+                submission.SubmissionId,
+                $"/affiliate/submissions/{submission.SubmissionId}",
+                now,
+                cancellationToken);
+        }
+
         return new IdentityReviewFinalizationResult(
             submission.SubmissionId, status, ReasonCode: reasonCode);
+    }
+
+    private Task NotifyUserAsync(
+        Guid userId,
+        string title,
+        string message,
+        string relatedEntityType,
+        Guid relatedEntityId,
+        string routeHint,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        if (_notifier != null)
+        {
+            return _notifier.NotifyUsersAsync(
+                [userId],
+                new AppNotice("ACCOUNT", title, message, relatedEntityType, relatedEntityId, routeHint),
+                cancellationToken);
+        }
+
+        return AddNotificationAsync(
+            userId,
+            title,
+            message,
+            relatedEntityType,
+            relatedEntityId,
+            routeHint,
+            now,
+            cancellationToken);
     }
 
     private async Task AddNotificationAsync(
@@ -287,6 +327,7 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
         string message,
         string relatedEntityType,
         Guid relatedEntityId,
+        string routeHint,
         DateTime now,
         CancellationToken cancellationToken) =>
         await _notifications.AddAsync(new Notification
@@ -300,7 +341,7 @@ public sealed class FinalizeIdentityReviewedSubmissionService : IFinalizeIdentit
             Message = message,
             RelatedEntityType = relatedEntityType,
             RelatedEntityId = relatedEntityId,
-            Metadata = "{}",
+            Metadata = JsonSerializer.Serialize(new { routeHint, entityId = relatedEntityId }),
             IsRead = false,
             CreatedAt = now
         }, cancellationToken);
