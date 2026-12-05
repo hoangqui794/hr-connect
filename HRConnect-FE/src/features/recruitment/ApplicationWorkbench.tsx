@@ -133,6 +133,20 @@ const INTERVIEW_TYPE_LABEL: Record<string, string> = {
   OFFLINE: 'Trực tiếp',
   PHONE: 'Điện thoại',
 };
+const localizeTimelineText = (text?: string | null): string =>
+  (text ?? '')
+    .replace(/^(Cập nhật phỏng vấn Vòng \d+:\s*)(SCHEDULED|COMPLETED|CANCELLED|NO_SHOW)\b/, (_, prefix, code) =>
+      `${prefix}${INTERVIEW_STATUS[code]?.label ?? code}`
+    )
+    .replace(/^(Kết quả phỏng vấn Vòng \d+:\s*)(PASS|FAIL|BACKUP)\b/, (_, prefix, code) =>
+      `${prefix}${INTERVIEW_RESULT[code] ?? code}`
+    )
+    .replace(/^(Ghi nhận kết quả:\s*)(PASS|FAIL|BACKUP)\b/, (_, prefix, code) =>
+      `${prefix}${INTERVIEW_RESULT[code] ?? code}`
+    )
+    .replace(/(Hình thức:\s*)(ONLINE|OFFLINE|PHONE)\b/, (_, prefix, code) =>
+      `${prefix}${INTERVIEW_TYPE_LABEL[code] ?? code}`
+    );
 const notPast = (d: Dayjs) => d.isBefore(dayjs().startOf('day'));
 const SALARY_BASIS_OPTIONS = [
   { value: 'GROSS', label: 'Gross' },
@@ -1465,8 +1479,8 @@ export const ApplicationWorkbench: React.FC<{
                       {i < timeline.data!.length - 1 && <span className="absolute top-4 h-full w-px bg-slate-200" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium text-slate-900">{e.title}</div>
-                      {e.description && <div className="text-[13px] text-slate-600">{e.description}</div>}
+                      <div className="text-sm font-medium text-slate-900">{localizeTimelineText(e.title)}</div>
+                      {e.description && <div className="text-[13px] text-slate-600">{localizeTimelineText(e.description)}</div>}
                       {e.reasonCode && <div className="text-[13px] text-red-800">Lý do: {reasonLabel(e.reasonCode)}</div>}
                       <div className="mt-0.5 text-xs text-slate-500">
                         {fmt(e.timestamp)}
@@ -1605,7 +1619,7 @@ export const ApplicationWorkbench: React.FC<{
               </Form.Item>
               <Form.Item
                 name="meetingLink"
-                label="Link họp online"
+                label="Link phòng họp trực tuyến"
                 rules={[
                   { type: 'url', message: 'Link không hợp lệ.' },
                   ...(effectiveInterviewType === 'ONLINE'

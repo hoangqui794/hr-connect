@@ -173,8 +173,8 @@ export const ClientCandidatesPage: React.FC = () => {
 
   // Local state for modal workbench so opening drawer doesn't reload page or displace behind screen
   const [activeAppId, setActiveAppId] = useState<string | undefined>(urlOpenId);
-  // On the "Tất cả" tab, show a true server-driven accordion per stage (Steps 1–4 open, Step 5 & Dừng tuyển collapsed).
-  const [groupByStage, setGroupByStage] = useState(true);
+  // On the "Tất cả" tab, default to a flat list ordered by latest update; Client can toggle "Gom theo giai đoạn" on demand.
+  const [groupByStage, setGroupByStage] = useState(false);
   const [expandedStages, setExpandedStages] = useState<HiringStageKey[]>(DEFAULT_EXPANDED_STAGES);
   const [onlyUrgent, setOnlyUrgent] = useState(false);
 
@@ -579,7 +579,7 @@ export const ClientCandidatesPage: React.FC = () => {
                 }`}
               />
               {view === 'board'
-                ? 'Bảng Kanban'
+                ? 'Bảng giai đoạn'
                 : group === 'all' && onlyUrgent
                   ? `${headerTotalCount} hồ sơ cần xử lý`
                   : `${headerTotalCount} hồ sơ`}
@@ -673,7 +673,7 @@ export const ClientCandidatesPage: React.FC = () => {
               {(
                 [
                   ['list', <UnorderedListOutlined key="l" />, 'Danh sách'],
-                  ['board', <AppstoreOutlined key="b" />, 'Kanban giai đoạn'],
+                  ['board', <AppstoreOutlined key="b" />, 'Bảng giai đoạn'],
                 ] as const
               ).map(([v, icon, label]) => (
                 <button

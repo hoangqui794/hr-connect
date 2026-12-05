@@ -73,11 +73,6 @@ describe('Client › Hồ sơ ứng viên', () => {
     expect(within(good).getByText('Rất phù hợp')).toBeInTheDocument();
     expect(within(good).getByRole('button', { name: 'Lên lịch phỏng vấn' })).toBeInTheDocument();
 
-    // Closed stage ("Dừng tuyển") starts collapsed on the All tab; clicking expands it to show failed/rejected candidates.
-    const closedToggle = screen.getByRole('button', { name: /Dừng tuyển \(Không đạt/ });
-    expect(closedToggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(closedToggle);
-
     const failed = (await screen.findByText('Demo Candidate 2')).closest('tr')!;
     expect(within(failed).getByText('Chấm lỗi')).toBeInTheDocument();
     expect(within(failed).queryByText('Lỗi AI')).not.toBeInTheDocument();
@@ -245,8 +240,6 @@ describe('Client › Hồ sơ ứng viên', () => {
     const srcRow = screen.getByText('Ứng Viên Sourcing').closest('tr')!;
     expect(within(srcRow).getByText('Đã quá hạn phản hồi CV')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Dừng tuyển \(Không đạt/ }));
-
     const rejRow = (await screen.findByText('Ứng Viên Bị Loại')).closest('tr')!;
     expect(within(rejRow).getByText(/Lý do: Chưa đủ kinh nghiệm: Thiếu kinh nghiệm cloud/)).toBeInTheDocument();
     expect(within(rejRow).getByText('Suất thay thế')).toBeInTheDocument();
@@ -260,8 +253,14 @@ describe('Client › Hồ sơ ứng viên', () => {
     expect(within(nullRow).queryByText(/Invalid Date|undefined/)).toBeNull();
   });
 
-  it('renders server-driven stage accordion on All tab and filters server-side when clicking Cần xử lý', async () => {
+  it('defaults to flat list sorted by latest update, toggles stage accordion on demand, and filters server-side when clicking Cần xử lý', async () => {
     renderPage();
+
+    expect(await screen.findByText('Đang hiển thị danh sách phẳng theo thời gian cập nhật mới nhất')).toBeInTheDocument();
+    expect(await screen.findByText('Ứng Viên e2e5')).toBeInTheDocument();
+
+    // Toggling "Gom theo giai đoạn" enables the server-driven stage accordion.
+    fireEvent.click(screen.getByRole('button', { name: 'Gom theo giai đoạn' }));
 
     const shortlistedSection = await screen.findByRole('region', { name: 'Bước 2/5 · Đã chọn chờ phỏng vấn' });
     expect(await within(shortlistedSection).findByText('Ứng Viên e2e5')).toBeInTheDocument();

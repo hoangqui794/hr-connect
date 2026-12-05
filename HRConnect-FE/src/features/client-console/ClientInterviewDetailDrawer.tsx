@@ -461,7 +461,7 @@ export const ClientInterviewDetailDrawer: React.FC<ClientInterviewDetailDrawerPr
                             <span className="text-xs font-medium text-slate-500">Hình thức phỏng vấn</span>
                             <div className="mt-1 text-base font-semibold text-slate-900">
                               {interview.interviewType === 'ONLINE'
-                                ? 'Trực tuyến (Online)'
+                                ? 'Trực tuyến'
                                 : interview.interviewType === 'OFFLINE'
                                   ? 'Trực tiếp (Tại văn phòng)'
                                   : interview.interviewType === 'PHONE'
@@ -702,7 +702,7 @@ export const ClientInterviewDetailDrawer: React.FC<ClientInterviewDetailDrawerPr
                   ]);
                 }}
                 options={[
-                  { value: 'ONLINE', label: 'Trực tuyến (Online)' },
+                  { value: 'ONLINE', label: 'Trực tuyến' },
                   { value: 'OFFLINE', label: 'Trực tiếp (Tại văn phòng)' },
                 ]}
               />

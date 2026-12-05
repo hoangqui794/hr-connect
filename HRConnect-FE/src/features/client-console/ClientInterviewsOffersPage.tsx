@@ -954,7 +954,7 @@ export const ClientInterviewsOffersPage: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center justify-between border-0 border-t border-solid border-slate-100 pt-2 text-xs text-slate-500">
-            <span>Onboarding & Bảo hành</span>
+            <span>Nhận việc & Bảo hành</span>
             <span className={`font-bold ${tab === 'placements' ? 'text-emerald-600' : 'text-slate-400'}`}>
               {tab === 'placements' ? 'Đang xem' : 'Mở tab →'}
             </span>
