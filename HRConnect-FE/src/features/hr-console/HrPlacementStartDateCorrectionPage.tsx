@@ -125,7 +125,7 @@ export const HrPlacementStartDateCorrectionPage: React.FC = () => {
   const serviceFeePaid = detail.data?.financial?.serviceFeeStatus?.toUpperCase() === 'PAID';
   const correctionDisabled = correctionWindowExpired || serviceFeePaid;
   const disabledReason = serviceFeePaid
-    ? 'Phí dịch vụ của placement này đã được thanh toán nên không thể chỉnh sửa ngày đi làm.'
+    ? 'Phí dịch vụ của đợt nhận việc này đã được thanh toán nên không thể chỉnh sửa ngày đi làm.'
     : correctionWindowExpired
       ? `Đã quá hạn sửa ngày đi làm${correctionDeadline ? ` (hạn ${correctionDeadline.format('DD/MM/YYYY')})` : ''}.`
       : undefined;
@@ -311,7 +311,7 @@ export const HrPlacementStartDateCorrectionPage: React.FC = () => {
                 type="warning"
                 showIcon
                 message="Không thể sửa ngày đi làm (đã thu phí)"
-                description="Phí dịch vụ của placement này đã được thanh toán (PAID), hệ thống đã khóa chỉnh sửa ngày đi làm."
+                description="Phí dịch vụ của đợt nhận việc này đã được thanh toán, hệ thống đã khóa chỉnh sửa ngày đi làm."
               />
             )}
             {!serviceFeePaid && correctionWindowExpired && (

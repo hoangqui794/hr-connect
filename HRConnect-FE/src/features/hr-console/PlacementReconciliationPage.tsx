@@ -272,7 +272,7 @@ const PlacementReconciliationPage: React.FC<{ admin?: boolean }> = ({ admin = fa
         showIcon
         message={admin ? 'Chỉ xử lý hồ sơ đã được báo không khớp' : 'Internal HR chỉ xác minh, không thay đổi quyết định tuyển dụng của Client'}
         description={admin
-          ? 'Ghi rõ kết quả xử lý. Khi hoàn tất, phí của placement mới được tiếp tục theo hạn thanh toán.'
+          ? 'Ghi rõ kết quả xử lý. Khi hoàn tất, phí dịch vụ của đợt nhận việc mới được tiếp tục theo hạn thanh toán.'
           : 'Nếu Client nhập sai ngày đi làm, sửa ngày trước rồi mới xác nhận. Nếu thông tin không khớp, ghi chú và chuyển Admin xử lý.'}
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
