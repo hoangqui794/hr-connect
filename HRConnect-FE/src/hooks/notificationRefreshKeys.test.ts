@@ -77,6 +77,24 @@ describe('refreshKeysFor', () => {
     }
   });
 
+  it('includes affiliate submissions, attributions, library, performance, and referral keys on submission and duplicate case events', () => {
+    const expectedAffiliateKeys = [
+      ['aff-submissions'],
+      ['aff-attributions'],
+      ['aff-library'],
+      ['aff-performance'],
+      ['affiliate-performance'],
+      ['aff-referrals'],
+    ];
+
+    for (const entityType of ['SUBMISSION', 'SUBMISSION_CONSENT', 'ATTRIBUTION', 'CANDIDATE_DUPLICATE_CASE']) {
+      const keys = refreshKeysFor(entityType);
+      for (const expectedKey of expectedAffiliateKeys) {
+        expect(keys).toContainEqual(expectedKey);
+      }
+    }
+  });
+
   it('returns nothing for unknown or missing types', () => {
     expect(refreshKeysFor('UNKNOWN')).toEqual([]);
     expect(refreshKeysFor(null)).toEqual([]);
