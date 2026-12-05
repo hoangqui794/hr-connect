@@ -15,6 +15,10 @@ const APPLICATION = [
   ['aff-attributions'], ['aff-submissions'], ['sourcing-deliveries'],
   ['client-interviews'], ['client-offers'], ['client-placements'],
 ];
+const AFFILIATE_REFERRAL_KEYS = [
+  ['aff-submissions'], ['aff-attributions'], ['aff-library'],
+  ['aff-performance'], ['affiliate-performance'], ['aff-referrals'],
+];
 const FINANCE = [
   ['mf01-jobs'], ['service-fees'],
   ['mf05-fees'], ['mf05-client-fees'], ['mf05-posting-fees'], ['mf05-commissions'], ['mf05-my-commissions'],
@@ -31,21 +35,19 @@ const BY_ENTITY: Record<string, string[][]> = {
   APPLICATION,
   SUBMISSION: [
     ...APPLICATION,
+    ...AFFILIATE_REFERRAL_KEYS,
     ['candidate-submission-consents'],
     ['candidate-submission-consent'],
     ['candidate-affiliate-cvs'],
-    ['aff-submissions'],
-    ['aff-attributions'],
   ],
   SUBMISSION_CONSENT: [
     ...APPLICATION,
+    ...AFFILIATE_REFERRAL_KEYS,
     ['candidate-submission-consents'],
     ['candidate-submission-consent'],
     ['candidate-affiliate-cvs'],
-    ['aff-submissions'],
-    ['aff-attributions'],
   ],
-  ATTRIBUTION: [...APPLICATION, ['aff-attributions'], ['aff-submissions']],
+  ATTRIBUTION: [...APPLICATION, ...AFFILIATE_REFERRAL_KEYS],
   SOURCING_DELIVERY: [...APPLICATION, ...FINANCE],
   INTERVIEW: [...APPLICATION, ['interview-history'], ['client-interview-detail'], ['candidate', 'interviews']],
   OFFER: [...APPLICATION, ['candidate-offer'], ['candidate-offer-versions'], ['candidate-offer-impact']],
@@ -74,8 +76,7 @@ const BY_ENTITY: Record<string, string[][]> = {
     ['candidate-email-identities'],
     ['candidate-duplicate-cases'],
     ['candidate-submission-consents'],
-    ['aff-submissions'],
-    ['aff-attributions'],
+    ...AFFILIATE_REFERRAL_KEYS,
     ...APPLICATION,
   ],
 };

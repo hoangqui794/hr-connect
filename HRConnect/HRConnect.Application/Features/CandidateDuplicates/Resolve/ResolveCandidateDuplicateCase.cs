@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
@@ -117,6 +118,7 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
             Guid? sourceCandidateId = null;
             var pendingFinalization = new List<Guid>();
             var finalizationResults = new List<IdentityReviewFinalizationResult>();
+            var notifiedSubmissionIds = new HashSet<Guid>();
 
             if (decision == "NEED_MORE_EVIDENCE")
             {
@@ -148,9 +150,34 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
                         duplicateCase.DuplicateCaseId,
                         now,
                         cancellationToken);
+                    notifiedSubmissionIds.Add(heldSubmission.SubmissionId);
                     finalizationResults.Add(result);
                     if (result.Status is not ("ACCEPTED" or "ALREADY_FINALIZED"))
                         pendingFinalization.Add(heldSubmission.SubmissionId);
+                }
+
+                var remainingAffiliateSubmissions = related
+                    .Where(item =>
+                        !notifiedSubmissionIds.Contains(item.SubmissionId) &&
+                        item.SubmittedBy != Guid.Empty &&
+                        string.Equals(item.Source, "AFFILIATE", StringComparison.OrdinalIgnoreCase) &&
+                        (item.SubmissionId == duplicateCase.SubmissionId ||
+                         (item.Status == "PENDING_CONSENT" &&
+                          (!duplicateCase.JobId.HasValue || item.JobId == duplicateCase.JobId.Value))))
+                    .ToArray();
+                foreach (var item in remainingAffiliateSubmissions)
+                {
+                    if (!notifiedSubmissionIds.Add(item.SubmissionId))
+                        continue;
+                    var jobTitle = item.Job?.Title ?? "vị trí tuyển dụng";
+                    await NotifyAffiliateSubmissionAsync(
+                        item.SubmittedBy,
+                        item.SubmissionId,
+                        duplicateCase.DuplicateCaseId,
+                        "Đã hoàn tất đối chiếu danh tính",
+                        $"Quản trị viên đã xác nhận hồ sơ giới thiệu cho vị trí {jobTitle} không trùng lặp.",
+                        now,
+                        cancellationToken);
                 }
             }
             else
@@ -217,6 +244,7 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
                             duplicateCase.DuplicateCaseId,
                             now,
                             cancellationToken);
+                        notifiedSubmissionIds.Add(candidateSubmission.SubmissionId);
                         finalizationResults.Add(result);
                         if (result.Status is "ACCEPTED" or "ALREADY_FINALIZED")
                         {
@@ -233,6 +261,20 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
                             pendingSubmission.CandidateId = canonical.CandidateId;
                             pendingSubmission.UpdatedAt = now;
                             _submissions.Update(pendingSubmission);
+                            if (pendingSubmission.SubmittedBy != Guid.Empty &&
+                                string.Equals(pendingSubmission.Source, "AFFILIATE", StringComparison.OrdinalIgnoreCase) &&
+                                notifiedSubmissionIds.Add(pendingSubmission.SubmissionId))
+                            {
+                                var jobTitle = pendingSubmission.Job?.Title ?? "vị trí tuyển dụng";
+                                await NotifyAffiliateSubmissionAsync(
+                                    pendingSubmission.SubmittedBy,
+                                    pendingSubmission.SubmissionId,
+                                    duplicateCase.DuplicateCaseId,
+                                    "Hồ sơ ứng viên đã được hợp nhất",
+                                    $"Hồ sơ giới thiệu cho vị trí {jobTitle} đã được chuyển về hồ sơ ứng viên chính và tiếp tục chờ xác nhận.",
+                                    now,
+                                    cancellationToken);
+                            }
                         }
                         continue;
                     }
@@ -270,6 +312,21 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
                             attribution.ConcurrencyToken = Guid.NewGuid();
                             _attributions.Update(attribution);
                         }
+
+                        if (loser.SubmittedBy != Guid.Empty &&
+                            string.Equals(loser.Source, "AFFILIATE", StringComparison.OrdinalIgnoreCase) &&
+                            notifiedSubmissionIds.Add(loser.SubmissionId))
+                        {
+                            var jobTitle = loser.Job?.Title ?? "vị trí tuyển dụng";
+                            await NotifyAffiliateSubmissionAsync(
+                                loser.SubmittedBy,
+                                loser.SubmissionId,
+                                duplicateCase.DuplicateCaseId,
+                                "Hồ sơ giới thiệu bị chặn trùng",
+                                $"Hồ sơ giới thiệu cho vị trí {jobTitle} đã bị chặn trùng sau khi quản trị viên hợp nhất danh tính ứng viên.",
+                                now,
+                                cancellationToken);
+                        }
                     }
 
                 }
@@ -283,7 +340,10 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
                 duplicateCase.Resolution = "MERGED";
                 duplicateCase.CanonicalCandidateId = canonical.CandidateId;
                 await NotifyCandidateAsync(canonical.UserId, duplicateCase.DuplicateCaseId, now, cancellationToken);
-                await NotifyCandidateAsync(source.UserId, duplicateCase.DuplicateCaseId, now, cancellationToken);
+                if (source.UserId != canonical.UserId)
+                {
+                    await NotifyCandidateAsync(source.UserId, duplicateCase.DuplicateCaseId, now, cancellationToken);
+                }
             }
 
             await AddAuditAsync(
@@ -369,7 +429,42 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandler
             Message = "Hệ thống đã hoàn tất đối chiếu các hồ sơ Candidate của bạn. Lịch sử ứng tuyển vẫn được giữ nguyên.",
             RelatedEntityType = "CANDIDATE_DUPLICATE_CASE",
             RelatedEntityId = duplicateCaseId,
-            Metadata = "{}",
+            Metadata = JsonSerializer.Serialize(new
+            {
+                routeHint = "/candidate/applications",
+                duplicateCaseId
+            }),
+            IsRead = false,
+            CreatedAt = now
+        }, cancellationToken);
+    }
+
+    private async Task NotifyAffiliateSubmissionAsync(
+        Guid affiliateUserId,
+        Guid submissionId,
+        Guid duplicateCaseId,
+        string title,
+        string message,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        await _notifications.AddAsync(new Notification
+        {
+            NotificationId = Guid.NewGuid(),
+            UserId = affiliateUserId,
+            // Candidate identity events are account-level notifications. Keep this
+            // value aligned with ck_notification_type in the production schema.
+            NotificationType = "ACCOUNT",
+            Title = title,
+            Message = message,
+            RelatedEntityType = "SUBMISSION",
+            RelatedEntityId = submissionId,
+            Metadata = JsonSerializer.Serialize(new
+            {
+                routeHint = $"/affiliate/submissions/{submissionId}",
+                submissionId,
+                duplicateCaseId
+            }),
             IsRead = false,
             CreatedAt = now
         }, cancellationToken);

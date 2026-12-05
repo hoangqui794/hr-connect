@@ -57,6 +57,13 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandlerTests
             notification.NotificationType == "ACCOUNT" &&
             notification.RelatedEntityType == "CANDIDATE_DUPLICATE_CASE"),
             It.IsAny<CancellationToken>()), Times.Once);
+        _notifications.Verify(x => x.AddAsync(It.Is<Notification>(notification =>
+            notification.UserId == late.SubmittedBy &&
+            notification.NotificationType == "ACCOUNT" &&
+            notification.RelatedEntityType == "SUBMISSION" &&
+            notification.RelatedEntityId == late.SubmissionId &&
+            notification.Metadata.Contains($"/affiliate/submissions/{late.SubmissionId}")),
+            It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWork.Verify(x => x.CommitTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWork.Verify(x => x.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -344,6 +351,44 @@ public sealed class ResolveCandidateDuplicateCaseCommandHandlerTests
         pendingFromSource.Status.Should().Be("PENDING_CONSENT");
         pendingFromSource.CandidateId.Should().Be(fixture.CandidateA.CandidateId);
         pendingFromSource.Consent!.Status.Should().Be("PENDING");
+        _notifications.Verify(x => x.AddAsync(It.Is<Notification>(notification =>
+            notification.UserId == pendingFromSource.SubmittedBy &&
+            notification.NotificationType == "ACCOUNT" &&
+            notification.RelatedEntityType == "SUBMISSION" &&
+            notification.RelatedEntityId == pendingFromSource.SubmissionId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Dismiss_WhenAffiliateSubmissionIsPendingConsent_NotifiesAffiliateForRealtimeRefresh()
+    {
+        var fixture = CreateFixture();
+        var pending = CreateHeldSubmission(fixture.CandidateB, fixture.Job, DateTime.UtcNow.AddMinutes(-1));
+        pending.Status = "PENDING_CONSENT";
+        pending.Consent!.Status = "PENDING";
+        pending.Consent.RespondedAt = null;
+        fixture.DuplicateCase.SubmissionId = pending.SubmissionId;
+        _duplicates.Setup(x => x.GetByIdForUpdateAsync(
+                fixture.DuplicateCase.DuplicateCaseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(fixture.DuplicateCase);
+        _duplicates.Setup(x => x.GetRelatedSubmissionsForUpdateAsync(
+                fixture.CandidateA.CandidateId,
+                fixture.CandidateB.CandidateId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([pending]);
+
+        var response = await CreateHandler().Handle(
+            CreateCommand(fixture) with { Decision = "DISMISS" }, CancellationToken.None);
+
+        response.Status.Should().Be("DISMISSED");
+        response.Resolution.Should().Be("NOT_DUPLICATE");
+        _notifications.Verify(x => x.AddAsync(It.Is<Notification>(notification =>
+            notification.UserId == pending.SubmittedBy &&
+            notification.NotificationType == "ACCOUNT" &&
+            notification.RelatedEntityType == "SUBMISSION" &&
+            notification.RelatedEntityId == pending.SubmissionId &&
+            notification.Metadata.Contains($"/affiliate/submissions/{pending.SubmissionId}")),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static HRConnect.Domain.Entities.Application CreateApplication(Submission submission) => new()
