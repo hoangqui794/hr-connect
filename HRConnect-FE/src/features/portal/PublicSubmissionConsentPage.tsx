@@ -10,7 +10,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { App as AntApp, Popconfirm, Skeleton } from 'antd';
 import dayjs from 'dayjs';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Navbar } from '@/features/landing/components/Navbar';
+import { BrandMark } from '@/components/common/BrandMark';
 import { CompanyMark } from '@/features/landing/components/SiteParts';
 import { candidateConsentApi } from '@/services/api/mf02Api';
 import { getApiError } from '@/services/apiClient';
@@ -31,7 +31,18 @@ const webLink = (url?: string | null) => (url && /^https?:\/\//i.test(url) ? url
 const Frame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
     <div className={`${FONT} min-h-screen bg-[#F5F7FA] text-[14px] text-slate-900 [line-height:normal]`}>
-      <Navbar />
+      <header className="sticky top-0 z-40 border-b border-white/20 bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#0369A1] text-white shadow-[0_4px_20px_-4px_rgba(2,132,199,0.25)]">
+        <div className="mx-auto flex h-[60px] w-full max-w-[768px] items-center justify-between px-4 sm:px-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap text-[17px] font-extrabold tracking-tight text-white no-underline transition-opacity hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <BrandMark size={30} tone="light" />
+            <span>HR Connect</span>
+          </Link>
+          <span className="text-[13px] font-medium text-white/90">Xác nhận giới thiệu ứng viên</span>
+        </div>
+      </header>
       <main className="mx-auto flex max-w-[768px] flex-col gap-4 px-4 pb-14 pt-8 sm:px-6">{children}</main>
     </div>
   </MotionConfig>

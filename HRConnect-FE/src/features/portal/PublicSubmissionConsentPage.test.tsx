@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicSubmissionConsentPage } from './PublicSubmissionConsentPage';
 import { candidateConsentApi } from '@/services/api/mf02Api';
 import { AxiosError, AxiosHeaders } from 'axios';
+import { useAuthStore, UserRole } from '@/stores/authStore';
 
 vi.mock('@/services/api/mf02Api', () => ({
   candidateConsentApi: {
@@ -245,5 +246,33 @@ describe('PublicSubmissionConsentPage', () => {
       '/candidate/applications'
     );
     expect(screen.queryByRole('link', { name: 'Đăng ký tài khoản' })).not.toBeInTheDocument();
+  });
+
+  it('uses a minimal standalone header and never renders another signed-in account profile', async () => {
+    const previousState = useAuthStore.getState();
+    useAuthStore.setState({
+      isAuthenticated: true,
+      role: UserRole.AFFILIATE,
+      user: {
+        id: 'aff-user-1',
+        name: 'Demo Affiliate 2',
+        email: 'affiliate2@gmail.com',
+        role: UserRole.AFFILIATE,
+      },
+    });
+
+    try {
+      renderPage();
+
+      expect(await screen.findByText('Backend Developer')).toBeInTheDocument();
+      const header = screen.getByRole('banner');
+      expect(within(header).getByText('HR Connect')).toBeInTheDocument();
+      expect(within(header).getByText('Xác nhận giới thiệu ứng viên')).toBeInTheDocument();
+      expect(screen.queryByText('Demo Affiliate 2')).not.toBeInTheDocument();
+      expect(screen.queryByText('affiliate2@gmail.com')).not.toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Điều hướng chính' })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState(previousState);
+    }
   });
 });
