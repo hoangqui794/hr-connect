@@ -23,10 +23,11 @@ public sealed class PlacementReconciliationCommandTests
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<IWarrantyProgressService> _warrantyProgress = new();
     private readonly Mock<IAdminBusinessSettings> _settings = new();
+    private readonly Mock<IAppNotifier> _notifier = new();
 
     private ReconcilePlacementCommandHandler ReconcileHandler() => new(
         _repository.Object, _notifications.Object, _audit.Object, _unitOfWork.Object,
-        _warrantyProgress.Object, _settings.Object);
+        _warrantyProgress.Object, _settings.Object, _notifier.Object);
 
     private ResolveFlaggedReconciliationCommandHandler ResolveHandler() => new(
         _repository.Object, _applications.Object, _audit.Object, _unitOfWork.Object,
@@ -169,6 +170,97 @@ public sealed class PlacementReconciliationCommandTests
             history.OldStatus == ApplicationStates.NotStarted && history.NewStatus == ApplicationStates.OfferAccepted);
         item.ResolutionAction.Should().Be(PlacementReconciliationResolutionActions.ReopenForClientConfirmation);
         _warrantyProgress.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Confirm_pending_record_with_payable_service_fee_notifies_company_before_commit()
+    {
+        var item = Pending();
+        var fee = AttachServiceFee(item, ServiceFeeStates.Pending, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20)));
+        var events = new List<string>();
+        AppNotice? capturedNotice = null;
+
+        _repository.Setup(r => r.GetByApplicationIdAsync(item.ApplicationId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+        _notifier.Setup(n => n.NotifyCompanyAsync(fee.CompanyId, It.IsAny<AppNotice>(), It.IsAny<CancellationToken>()))
+            .Callback<Guid, AppNotice, CancellationToken>((_, notice, _) =>
+            {
+                events.Add("notify");
+                capturedNotice = notice;
+            })
+            .Returns(Task.CompletedTask);
+        _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback<CancellationToken>(_ => events.Add("save"))
+            .ReturnsAsync(1);
+
+        var result = await ReconcileHandler().Handle(new ReconcilePlacementCommand(
+            item.ApplicationId, "CONFIRM", "CANDIDATE", null, item.ConcurrencyToken, Guid.NewGuid()), default);
+
+        result.Status.Should().Be(PlacementReconciliationStates.Confirmed);
+        events.Should().ContainInOrder("notify", "save");
+        _notifier.Verify(n => n.NotifyCompanyAsync(fee.CompanyId, It.IsAny<AppNotice>(), It.IsAny<CancellationToken>()), Times.Once);
+        capturedNotice.Should().NotBeNull();
+        capturedNotice!.NotificationType.Should().Be("SERVICE_FEE");
+        capturedNotice.RelatedEntityType.Should().Be("SERVICE_FEE");
+        capturedNotice.RelatedEntityId.Should().Be(fee.ServiceFeeId);
+        capturedNotice.RouteHint.Should().Be("/client/billing");
+        capturedNotice.Message.Should().Contain(item.Application.Candidate.FullName);
+        capturedNotice.Message.Should().Contain(item.Application.Job.Title);
+    }
+
+    [Fact]
+    public async Task Flag_pending_record_does_not_notify_company_fee_ready()
+    {
+        var item = Pending();
+        AttachServiceFee(item, ServiceFeeStates.Pending, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20)));
+        _repository.Setup(r => r.GetByApplicationIdAsync(item.ApplicationId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+        _repository.Setup(r => r.GetActivePlatformAdminUserIdsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Guid>());
+
+        await ReconcileHandler().Handle(new ReconcilePlacementCommand(
+            item.ApplicationId, "FLAG", "BOTH", "Ứng viên báo chưa nhận việc.", item.ConcurrencyToken, Guid.NewGuid()), default);
+
+        _notifier.Verify(n => n.NotifyCompanyAsync(It.IsAny<Guid>(), It.IsAny<AppNotice>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(ServiceFeeStates.Paid)]
+    [InlineData(ServiceFeeStates.Cancelled)]
+    public async Task Confirm_with_paid_or_cancelled_service_fee_does_not_notify_company(string feeStatus)
+    {
+        var item = Pending();
+        AttachServiceFee(item, feeStatus, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20)));
+        _repository.Setup(r => r.GetByApplicationIdAsync(item.ApplicationId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(item);
+
+        await ReconcileHandler().Handle(new ReconcilePlacementCommand(
+            item.ApplicationId, "CONFIRM", "CANDIDATE", null, item.ConcurrencyToken, Guid.NewGuid()), default);
+
+        _notifier.Verify(n => n.NotifyCompanyAsync(It.IsAny<Guid>(), It.IsAny<AppNotice>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static ServiceFee AttachServiceFee(PlacementReconciliation item, string status, DateOnly dueDate)
+    {
+        var fee = new ServiceFee
+        {
+            ServiceFeeId = Guid.NewGuid(),
+            JobId = item.Application.Job.JobId,
+            CompanyId = item.Application.Job.Company.CompanyId,
+            Kind = ServiceFeeKinds.Placement,
+            Amount = 30_000_000m,
+            CurrencyCode = "VND",
+            Status = status,
+            DueDate = dueDate,
+        };
+        item.Placement = new Placement
+        {
+            PlacementId = Guid.NewGuid(),
+            ApplicationId = item.ApplicationId,
+            Application = item.Application,
+            ServiceFee = fee,
+        };
+        return fee;
     }
 
     private static PlacementReconciliation Pending(string outcome = PlacementReconciliationOutcomes.Started)
