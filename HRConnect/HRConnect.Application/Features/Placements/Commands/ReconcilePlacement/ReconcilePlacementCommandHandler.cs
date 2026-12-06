@@ -21,6 +21,7 @@ public sealed class ReconcilePlacementCommandHandler : IRequestHandler<Reconcile
     private readonly IUnitOfWork _unitOfWork;
     private readonly IWarrantyProgressService _warrantyProgress;
     private readonly IAdminBusinessSettings _settings;
+    private readonly IAppNotifier? _notifier;
 
     public ReconcilePlacementCommandHandler(
         IPlacementReconciliationRepository repository,
@@ -28,7 +29,8 @@ public sealed class ReconcilePlacementCommandHandler : IRequestHandler<Reconcile
         IAuditLogService audit,
         IUnitOfWork unitOfWork,
         IWarrantyProgressService warrantyProgress,
-        IAdminBusinessSettings settings)
+        IAdminBusinessSettings settings,
+        IAppNotifier? notifier = null)
     {
         _repository = repository;
         _notifications = notifications;
@@ -36,6 +38,7 @@ public sealed class ReconcilePlacementCommandHandler : IRequestHandler<Reconcile
         _unitOfWork = unitOfWork;
         _warrantyProgress = warrantyProgress;
         _settings = settings;
+        _notifier = notifier;
     }
 
     public async Task<ReconcilePlacementResponse> Handle(ReconcilePlacementCommand request, CancellationToken cancellationToken)
@@ -99,6 +102,10 @@ public sealed class ReconcilePlacementCommandHandler : IRequestHandler<Reconcile
         {
             await NotifyFlaggedAsync(item, now, cancellationToken);
         }
+        else if (item.Status == PlacementReconciliationStates.Confirmed)
+        {
+            await NotifyConfirmedFeeReadyAsync(item, cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -117,6 +124,32 @@ public sealed class ReconcilePlacementCommandHandler : IRequestHandler<Reconcile
         }
 
         return new ReconcilePlacementResponse(item.ReconciliationId, item.ApplicationId, item.Status, item.ConcurrencyToken, now);
+    }
+
+    private async Task NotifyConfirmedFeeReadyAsync(PlacementReconciliation item, CancellationToken cancellationToken)
+    {
+        if (_notifier == null
+            || item.Placement?.ServiceFee is not { } fee
+            || ServiceFeeKinds.OwedToClient.Contains(fee.Kind)
+            || fee.Status is ServiceFeeStates.Paid or ServiceFeeStates.Cancelled)
+        {
+            return;
+        }
+
+        var candidateName = item.Application?.Candidate?.FullName ?? "ứng viên";
+        var jobTitle = item.Application?.Job?.Title ?? "vị trí tuyển dụng";
+        var formattedAmount = FinanceCurrency.FormatMoney(fee.Amount, fee.CurrencyCode);
+
+        await _notifier.NotifyCompanyAsync(
+            fee.CompanyId,
+            new AppNotice(
+                "SERVICE_FEE",
+                "Phí tuyển dụng đã sẵn sàng thanh toán",
+                $"Kết quả nhận việc của ứng viên {candidateName} tại vị trí \"{jobTitle}\" đã được đối soát khớp. Khoản phí {formattedAmount} đã mở khóa để thanh toán.",
+                "SERVICE_FEE",
+                fee.ServiceFeeId,
+                "/client/billing"),
+            cancellationToken);
     }
 
     private async Task NotifyFlaggedAsync(PlacementReconciliation item, DateTime now, CancellationToken cancellationToken)
