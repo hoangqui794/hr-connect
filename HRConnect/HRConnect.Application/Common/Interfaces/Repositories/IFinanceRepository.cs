@@ -190,4 +190,11 @@ public interface IFinanceRepository
 
     Task<(IReadOnlyList<Payout> Items, int TotalCount)> GetPayoutsAsync(
         Guid? affiliateUserId, int page, int pageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>Jobs and their related service fees, posting fees, commissions and payouts for the per-job cashflow ledger.</summary>
+    Task<HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData> GetJobFinanceLedgerDataAsync(
+        Guid? jobId = null, string? serviceTypeCode = null, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData(
+            Array.Empty<Job>(), Array.Empty<ServiceFee>(), Array.Empty<JobPostingFee>(),
+            Array.Empty<Commission>(), Array.Empty<Payout>()));
 }

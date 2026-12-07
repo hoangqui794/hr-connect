@@ -645,4 +645,94 @@ public class FinanceRepository : IFinanceRepository
             .ToListAsync(cancellationToken);
         return (items, total);
     }
+
+    public async Task<HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData> GetJobFinanceLedgerDataAsync(
+        Guid? jobId = null, string? serviceTypeCode = null, CancellationToken cancellationToken = default)
+    {
+        var jobsQuery = _context.Jobs.AsNoTracking()
+            .Include(j => j.Company)
+            .Include(j => j.ServiceType)
+            .AsQueryable();
+
+        if (jobId.HasValue)
+        {
+            jobsQuery = jobsQuery.Where(j => j.JobId == jobId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(serviceTypeCode))
+        {
+            var code = serviceTypeCode.Trim().ToUpperInvariant();
+            jobsQuery = jobsQuery.Where(j => j.ServiceType.Code == code);
+        }
+
+        var jobs = await jobsQuery.ToListAsync(cancellationToken);
+        if (jobs.Count == 0)
+        {
+            return new HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData(
+                Array.Empty<Job>(), Array.Empty<ServiceFee>(), Array.Empty<JobPostingFee>(),
+                Array.Empty<Commission>(), Array.Empty<Payout>());
+        }
+
+        var allowedJobIds = jobs.Select(j => j.JobId).ToHashSet();
+
+        var serviceFeesQuery = _context.ServiceFees.AsNoTracking()
+            .Include(f => f.Company)
+            .Include(f => f.Placement!).ThenInclude(p => p.Application).ThenInclude(a => a.Candidate)
+            .AsQueryable();
+
+        var postingFeesQuery = _context.JobPostingFees.AsNoTracking()
+            .Include(pf => pf.Company)
+            .Include(pf => pf.Package)
+            .AsQueryable();
+
+        var commissionsQuery = _context.Commissions.AsNoTracking()
+            .Include(c => c.Attribution).ThenInclude(a => a.Affiliate).ThenInclude(a => a.User)
+            .Include(c => c.Placement!).ThenInclude(p => p.Application).ThenInclude(a => a.Candidate)
+            .Include(c => c.Placement!).ThenInclude(p => p.ServiceFee)
+            .Include(c => c.SourcingDelivery!).ThenInclude(d => d.Application).ThenInclude(a => a.Candidate)
+            .AsQueryable();
+
+        var payoutsQuery = _context.Payouts.AsNoTracking()
+            .Include(p => p.Commission).ThenInclude(c => c.Attribution).ThenInclude(a => a.Affiliate).ThenInclude(a => a.User)
+            .Include(p => p.Commission).ThenInclude(c => c.Placement!).ThenInclude(pl => pl.Application).ThenInclude(a => a.Candidate)
+            .Include(p => p.Commission).ThenInclude(c => c.Placement!).ThenInclude(pl => pl.ServiceFee)
+            .Include(p => p.Commission).ThenInclude(c => c.SourcingDelivery!).ThenInclude(d => d.Application).ThenInclude(a => a.Candidate)
+            .AsSplitQuery()
+            .AsQueryable();
+
+        if (jobId.HasValue)
+        {
+            var targetId = jobId.Value;
+            serviceFeesQuery = serviceFeesQuery.Where(f =>
+                f.JobId == targetId || (f.Placement != null && f.Placement.Application.JobId == targetId));
+            postingFeesQuery = postingFeesQuery.Where(pf => pf.JobId == targetId);
+            commissionsQuery = commissionsQuery.Where(c =>
+                (c.Placement != null && c.Placement.Application.JobId == targetId)
+                || (c.SourcingDelivery != null && c.SourcingDelivery.JobId == targetId));
+            payoutsQuery = payoutsQuery.Where(p =>
+                (p.Commission.Placement != null && p.Commission.Placement.Application.JobId == targetId)
+                || (p.Commission.SourcingDelivery != null && p.Commission.SourcingDelivery.JobId == targetId));
+        }
+        else if (!string.IsNullOrWhiteSpace(serviceTypeCode))
+        {
+            serviceFeesQuery = serviceFeesQuery.Where(f =>
+                (f.JobId.HasValue && allowedJobIds.Contains(f.JobId.Value))
+                || (f.Placement != null && allowedJobIds.Contains(f.Placement.Application.JobId)));
+            postingFeesQuery = postingFeesQuery.Where(pf => allowedJobIds.Contains(pf.JobId));
+            commissionsQuery = commissionsQuery.Where(c =>
+                (c.Placement != null && allowedJobIds.Contains(c.Placement.Application.JobId))
+                || (c.SourcingDelivery != null && allowedJobIds.Contains(c.SourcingDelivery.JobId)));
+            payoutsQuery = payoutsQuery.Where(p =>
+                (p.Commission.Placement != null && allowedJobIds.Contains(p.Commission.Placement.Application.JobId))
+                || (p.Commission.SourcingDelivery != null && allowedJobIds.Contains(p.Commission.SourcingDelivery.JobId)));
+        }
+
+        var serviceFees = await serviceFeesQuery.ToListAsync(cancellationToken);
+        var postingFees = await postingFeesQuery.ToListAsync(cancellationToken);
+        var commissions = await commissionsQuery.ToListAsync(cancellationToken);
+        var payouts = await payoutsQuery.ToListAsync(cancellationToken);
+
+        return new HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData(
+            jobs, serviceFees, postingFees, commissions, payouts);
+    }
 }

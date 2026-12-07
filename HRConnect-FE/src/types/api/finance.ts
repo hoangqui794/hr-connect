@@ -301,3 +301,76 @@ export interface ServiceFeeSummary {
   currencyBreakdowns?: ServiceFeeCurrencySummary[] | null;
 }
 
+export interface JobLedgerSummary {
+  currencyCode: string;
+  totalCollected: number;
+  totalAffiliatePaid: number;
+  totalClientRefunded: number;
+  netPlatformBalance: number;
+  pendingCollect: number;
+  pendingAffiliatePayout: number;
+  pendingClientRefund: number;
+  jobCount: number;
+}
+
+export interface JobLedgerItem {
+  jobId: string;
+  jobTitle: string;
+  companyName: string;
+  serviceTypeCode: string;
+  jobStatus: string;
+  currencyCode: string;
+  collectedAmount: number;
+  affiliatePaidAmount: number;
+  clientRefundedAmount: number;
+  netPlatformBalance: number;
+  pendingCollectAmount: number;
+  pendingAffiliatePayoutAmount: number;
+  pendingClientRefundAmount: number;
+  transactionCount: number;
+  lastActivityAt: string | null;
+}
+
+export interface JobLedgerListResponse {
+  items: JobLedgerItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  summaries: JobLedgerSummary[];
+}
+
+export interface JobLedgerTransaction {
+  entryId: string;
+  occurredAt: string;
+  direction: 'IN' | 'OUT_AFFILIATE' | 'OUT_REFUND' | string;
+  category: string;
+  label: string;
+  counterpartyName: string;
+  counterpartyRole: string;
+  channel: string | null;
+  reference: string | null;
+  amount: number;
+  signedAmount: number;
+  currencyCode: string;
+  runningBalance: number;
+  status: string;
+}
+
+export interface JobLedgerPendingItem {
+  entryId: string;
+  direction: 'IN' | 'OUT_AFFILIATE' | 'OUT_REFUND' | string;
+  category: string;
+  label: string;
+  counterpartyName: string;
+  amount: number;
+  currencyCode: string;
+  status: string;
+  dueDate: string | null;
+}
+
+export interface JobLedgerDetail {
+  job: JobLedgerItem;
+  transactions: JobLedgerTransaction[];
+  pendingItems: JobLedgerPendingItem[];
+}
+

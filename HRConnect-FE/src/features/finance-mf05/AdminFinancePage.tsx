@@ -20,6 +20,7 @@ import { PageHero, StatTile, StatusDot } from '@/features/admin-console/ui';
 import { a11yItemRender } from '@/components/common/paginationA11y';
 import { matchesSearch } from '@/utils/searchMatch';
 import { PostingFeePaymentsPanel } from './PostingFeePaymentsPanel';
+import { JobLedgerPanel } from './JobLedgerPanel';
 import { COMMISSION_STATUS, PAYOUT_STATUS, SERVICE_FEE_KIND, SERVICE_FEE_STATUS, date, labelOf, money, OWED_FEE_STATUS, isOwedToClient } from './financeLabels';
 
 const byDateDesc = (a?: string | null, b?: string | null) => (b ? Date.parse(b) : 0) - (a ? Date.parse(a) : 0);
@@ -40,6 +41,7 @@ const SECTIONS: { value: Tab; label: string }[] = [
   { value: 'fees', label: 'Công nợ phí' },
   { value: 'postingFees', label: 'Phí đăng tin' },
   { value: 'payouts', label: 'Lịch sử chi' },
+  { value: 'jobLedgers', label: 'Dòng tiền theo Job' },
 ];
 
 // Ordered by what Admin acts on first.
@@ -64,7 +66,7 @@ const RECONCILIATION_STATUS: Record<string, { label: string; tone: 'warning' | '
 const useCount = (key: string, fetch: () => Promise<{ totalCount: number }>) =>
   useQuery({ queryKey: ['mf05-count', key], queryFn: async () => (await fetch()).totalCount, staleTime: 30_000 });
 
-type Tab = 'commissions' | 'fees' | 'postingFees' | 'payouts';
+type Tab = 'commissions' | 'fees' | 'postingFees' | 'payouts' | 'jobLedgers';
 type Dialog =
   | { kind: 'payout'; commission: Commission }
   | { kind: 'adjust'; commission: Commission }
@@ -150,7 +152,7 @@ export const AdminFinancePage: React.FC = () => {
     if (!tabParam && !statusParam && !highlightParam && !queryParam) return;
 
     const validTab: Tab | null =
-      tabParam === 'commissions' || tabParam === 'fees' || tabParam === 'postingFees' || tabParam === 'payouts'
+      tabParam === 'commissions' || tabParam === 'fees' || tabParam === 'postingFees' || tabParam === 'payouts' || tabParam === 'jobLedgers'
         ? tabParam
         : null;
 
@@ -870,60 +872,70 @@ export const AdminFinancePage: React.FC = () => {
   const active = tab === 'commissions' ? commissions : tab === 'fees' ? fees : tab === 'payouts' ? payouts : null;
 
   return (
-    <div className="admin-stagger space-y-5">
+    <div className="admin-stagger space-y-3">
       <PageHero
         eyebrow="Phí dịch vụ và hoa hồng"
         title="Tài chính"
-        description="Ghi nhận tiền Client đã trả (phí dịch vụ, cọc CV Sourcing, phí đăng tin) và chi hoa hồng cho Affiliate. Hoa hồng chỉ được duyệt chi sau khi Client đã thanh toán phí."
+        description="Quản lý thu phí Client, duyệt & chi hoa hồng Affiliate và đối soát dòng tiền theo từng Job."
         actions={<Button icon={<ReloadOutlined />} onClick={refresh}>Làm mới</Button>}
       />
 
       {/* Shown only when there is something to fix: an always-on "0 hồ sơ" banner is noise. */}
       {(flaggedReconciliations.data?.totalCount ?? 0) > 0 && (
         <Alert
-          className="mb-4"
+          className="!py-2 !px-3.5"
           type="warning"
           showIcon
-          message="Đối soát cần xử lý"
-          description={`${flaggedReconciliations.data!.totalCount} hồ sơ có thông tin nhận việc không khớp; phí của các hồ sơ này chưa thu được.`}
-          action={<Button onClick={() => navigate('/admin/placement-reconciliations')}>Mở danh sách đối soát</Button>}
+          message={
+            <span className="text-[13px]">
+              <strong className="font-semibold">Đối soát cần xử lý</strong>:{' '}
+              {flaggedReconciliations.data!.totalCount} hồ sơ có thông tin nhận việc không khớp; phí của các hồ sơ này chưa thu được.
+            </span>
+          }
+          action={
+            <Button size="small" onClick={() => navigate('/admin/placement-reconciliations')}>
+              Mở danh sách đối soát
+            </Button>
+          }
         />
       )}
 
-      <section aria-label="Việc cần làm" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
-          label="Phí chờ thu"
-          value={feesToCollect.data === undefined ? '—' : Math.max(0, feesToCollect.data - owedPending)}
-          hint={owedPending > 0 ? `Client chưa thanh toán · ${owedPending} khoản cần hoàn cho Client` : 'Client chưa thanh toán'}
-          tone="warning"
-          active={tab === 'fees' && feeStatus === 'PENDING'}
-          onClick={() => openFees('PENDING')}
-        />
-        <StatTile
-          label="Phí quá hạn"
-          value={feesOverdue.data ?? '—'}
-          hint="Cần nhắc Client"
-          tone="danger"
-          active={tab === 'fees' && feeStatus === 'OVERDUE'}
-          onClick={() => openFees('OVERDUE')}
-        />
-        <StatTile
-          label="Hoa hồng chờ duyệt"
-          value={toApprove.data ?? '—'}
-          hint="Đã qua bảo hành"
-          tone="info"
-          active={tab === 'commissions' && commissionStatus === 'EARNED'}
-          onClick={() => openCommissions('EARNED')}
-        />
-        <StatTile
-          label="Hoa hồng chờ chi"
-          value={toPay.data ?? '—'}
-          hint="Đã duyệt, chờ chuyển khoản"
-          tone="success"
-          active={tab === 'commissions' && commissionStatus === 'PAYABLE'}
-          onClick={() => openCommissions('PAYABLE')}
-        />
-      </section>
+      {tab !== 'jobLedgers' && (
+        <section aria-label="Việc cần làm" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <StatTile
+            label="Phí chờ thu"
+            value={feesToCollect.data === undefined ? '—' : Math.max(0, feesToCollect.data - owedPending)}
+            hint={owedPending > 0 ? `Client chưa thanh toán · ${owedPending} khoản cần hoàn cho Client` : 'Client chưa thanh toán'}
+            tone="warning"
+            active={tab === 'fees' && feeStatus === 'PENDING'}
+            onClick={() => openFees('PENDING')}
+          />
+          <StatTile
+            label="Phí quá hạn"
+            value={feesOverdue.data ?? '—'}
+            hint="Cần nhắc Client"
+            tone="danger"
+            active={tab === 'fees' && feeStatus === 'OVERDUE'}
+            onClick={() => openFees('OVERDUE')}
+          />
+          <StatTile
+            label="Hoa hồng chờ duyệt"
+            value={toApprove.data ?? '—'}
+            hint="Đã qua bảo hành"
+            tone="info"
+            active={tab === 'commissions' && commissionStatus === 'EARNED'}
+            onClick={() => openCommissions('EARNED')}
+          />
+          <StatTile
+            label="Hoa hồng chờ chi"
+            value={toPay.data ?? '—'}
+            hint="Đã duyệt, chờ chuyển khoản"
+            tone="success"
+            active={tab === 'commissions' && commissionStatus === 'PAYABLE'}
+            onClick={() => openCommissions('PAYABLE')}
+          />
+        </section>
+      )}
 
       {active?.isError && <Alert className="mb-4" type="error" showIcon message={getApiErrorMessage(active.error)} />}
       <section className="admin-surface overflow-hidden">
@@ -987,7 +999,9 @@ export const AdminFinancePage: React.FC = () => {
                     ? 'Tìm doanh nghiệp, vị trí, ứng viên, mã tham chiếu...'
                     : tab === 'postingFees'
                       ? 'Tìm tin tuyển dụng, doanh nghiệp, gói...'
-                      : 'Tìm Affiliate, ứng viên, vị trí, mã giao dịch...'
+                      : tab === 'jobLedgers'
+                        ? 'Tìm tên tin tuyển dụng, doanh nghiệp...'
+                        : 'Tìm Affiliate, ứng viên, vị trí, mã giao dịch...'
               }
               aria-label="Tìm kiếm tài chính"
               value={searchText}
@@ -1086,6 +1100,7 @@ export const AdminFinancePage: React.FC = () => {
               'Chưa có lần chi nào.',
               (p) => setDetail({ kind: 'payout', item: p })
             )}
+            {tab === 'jobLedgers' && <JobLedgerPanel searchText={searchText} />}
           </motion.div>
         </AnimatePresence>
       </section>

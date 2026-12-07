@@ -213,6 +213,23 @@ public static class FinanceEndpoints
             .WithSummary("Lịch sử payout")
             .WithDescription("Admin/Internal HR xem tất cả; Affiliate (payout.view_own) chỉ xem payout của mình.");
 
+        group.MapGet("/finance/job-ledgers", (
+                ClaimsPrincipal user, [FromServices] ISender sender, CancellationToken ct,
+                [FromQuery] string? serviceTypeCode, [FromQuery] string? search,
+                [FromQuery] int page = 1, [FromQuery] int pageSize = 20) =>
+            Execute(user, [CommissionManage, CommissionView], _ =>
+                sender.Send(new GetJobFinanceLedgersQuery(serviceTypeCode, search, page, pageSize), ct)))
+            .WithName("GetJobFinanceLedgers")
+            .WithSummary("Tổng hợp dòng tiền Thu - Chi và số dư cuối cùng của nền tảng theo từng Job")
+            .WithDescription("Tổng hợp toàn bộ phí đã thu (Headhunt, CV Sourcing, phí đăng tin), hoa hồng đã chi và hoàn tiền cho Client theo từng Job để tính số tiền cuối cùng nền tảng còn lại.");
+
+        group.MapGet("/finance/job-ledgers/{jobId:guid}", (
+                Guid jobId, ClaimsPrincipal user, [FromServices] ISender sender, CancellationToken ct) =>
+            Execute(user, [CommissionManage, CommissionView], _ =>
+                sender.Send(new GetJobFinanceLedgerDetailQuery(jobId), ct)))
+            .WithName("GetJobFinanceLedgerDetail")
+            .WithSummary("Chi tiết chuỗi giao dịch Thu - Chi theo thời gian của một Job");
+
         return app;
     }
 
