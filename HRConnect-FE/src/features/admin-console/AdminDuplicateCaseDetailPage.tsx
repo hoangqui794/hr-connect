@@ -40,7 +40,7 @@ import {
   orderDuplicateParties,
 } from './AdminDuplicateCasesPanel';
 import { formatDateTime, StatusBadge } from './adminTheme';
-import { initialsOf, Surface, type Tone } from './ui';
+import { initialsOf, Surface } from './ui';
 
 const MIN_REASON_LENGTH = 10;
 
@@ -149,14 +149,6 @@ const NAME_DIFF_LABELS: Record<DiffState, string> = {
   match: 'Trùng họ tên',
   diff: 'Khác họ tên',
   missing: 'Thiếu họ tên',
-};
-
-const BANNER_STATUS_TONES: Record<Tone, { pill: string; dot: string }> = {
-  success: { pill: 'border-emerald-400/35 bg-emerald-500/20 text-emerald-200', dot: 'bg-emerald-400' },
-  warning: { pill: 'border-amber-400/35 bg-amber-500/20 text-amber-200', dot: 'bg-amber-400' },
-  danger: { pill: 'border-rose-400/35 bg-rose-500/20 text-rose-200', dot: 'bg-rose-400' },
-  info: { pill: 'border-sky-400/35 bg-sky-500/20 text-sky-200', dot: 'bg-sky-400' },
-  neutral: { pill: 'border-white/20 bg-white/10 text-slate-200', dot: 'bg-slate-300' },
 };
 
 const formatSignalEvidence = (reasonCode: string, rawEvidence: string): string | null => {
@@ -1046,38 +1038,26 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
     </div>
   );
 
-  const statusMeta = DUPLICATE_STATUS_META[currentDetail.status] ?? { label: currentDetail.status, tone: 'neutral' as Tone };
-  const riskMeta = RISK_META[currentDetail.riskLevel] ?? { label: currentDetail.riskLevel, tone: 'neutral' as Tone };
-  const statusBannerStyle = BANNER_STATUS_TONES[statusMeta.tone];
-  const riskBannerStyle = BANNER_STATUS_TONES[riskMeta.tone];
+  const statusMeta = DUPLICATE_STATUS_META[currentDetail.status] ?? { label: currentDetail.status, tone: 'neutral' as const };
+  const riskMeta = RISK_META[currentDetail.riskLevel] ?? { label: currentDetail.riskLevel, tone: 'neutral' as const };
   const topSignalScore = currentDetail.signals.reduce((max, s) => Math.max(max, s.score), 0);
 
   return (
     <div className="space-y-5">
-      {/* ── Deep-Ink Navy + Cobalt Command Banner ─────────────────────────── */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#131E3A] to-[#1E3A8A] px-6 py-5 text-white shadow-sm">
+      {/* ── Bright Crisp Header Banner (xanh sáng chuyển sắc ngọc dịu) ────── */}
+      <header className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-[#EFF6FF] via-[#F5F9FF] to-[#ECFDF5] px-6 py-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={backToList}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50/40 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
             >
               <ArrowLeftOutlined aria-hidden="true" />
               <span>Quay lại danh sách</span>
             </button>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBannerStyle.pill}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${statusBannerStyle.dot}`} aria-hidden="true" />
-              <span>{statusMeta.label}</span>
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${riskBannerStyle.pill}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${riskBannerStyle.dot}`} aria-hidden="true" />
-              <span>{riskMeta.label}</span>
-            </span>
+            <StatusBadge tone={statusMeta.tone}>{statusMeta.label}</StatusBadge>
+            <StatusBadge tone={riskMeta.tone}>{riskMeta.label}</StatusBadge>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1090,7 +1070,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
               type="button"
               disabled={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
               onClick={handleRefreshAll}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50/40 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <ReloadOutlined
                 aria-hidden="true"
@@ -1102,15 +1082,15 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
         </div>
 
         <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-white">
+          <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">
             Đối chiếu hồ sơ nghi trùng
           </h1>
           {currentDetail.job ? (
-            <span className="text-sm text-slate-200">
-              Vị trí: <strong className="font-semibold text-white">{currentDetail.job.title}</strong> · {currentDetail.job.companyName}
+            <span className="text-sm text-slate-600">
+              Vị trí: <strong className="font-semibold text-slate-900">{currentDetail.job.title}</strong> · {currentDetail.job.companyName}
             </span>
           ) : (
-            <span className="text-sm text-slate-300">Đối soát liên hồ sơ</span>
+            <span className="text-sm text-slate-600">Đối soát liên hồ sơ</span>
           )}
         </div>
       </header>
