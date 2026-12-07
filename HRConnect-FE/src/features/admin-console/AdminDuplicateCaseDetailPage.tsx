@@ -7,6 +7,8 @@ import type { TextAreaRef } from 'antd/es/input/TextArea';
 import type { ColumnsType } from 'antd/es/table';
 import {
   ArrowLeftOutlined,
+  CheckCircleFilled,
+  ClockCircleOutlined,
   CompressOutlined,
   ExpandOutlined,
   ExportOutlined,
@@ -14,7 +16,12 @@ import {
   FileTextOutlined,
   FullscreenExitOutlined,
   FullscreenOutlined,
+  MailOutlined,
+  PhoneOutlined,
   ReloadOutlined,
+  SafetyCertificateOutlined,
+  ThunderboltFilled,
+  UserOutlined,
 } from '@ant-design/icons';
 import { adminIdentityClaimApi } from '@/services/api/mf02/adminIdentityClaimApi';
 import { getApiError, getApiErrorMessage } from '@/services/apiClient';
@@ -33,7 +40,7 @@ import {
   orderDuplicateParties,
 } from './AdminDuplicateCasesPanel';
 import { formatDateTime, StatusBadge } from './adminTheme';
-import { Surface } from './ui';
+import { initialsOf, Surface, type Tone } from './ui';
 
 const MIN_REASON_LENGTH = 10;
 
@@ -126,15 +133,15 @@ type DiffState = 'match' | 'diff' | 'missing';
 const LEDGER_DIFF_STYLE: Record<DiffState, { label: string; className: string }> = {
   match: {
     label: 'Khớp',
-    className: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    className: 'border-emerald-200 bg-emerald-100 text-emerald-800',
   },
   diff: {
     label: 'Khác',
-    className: 'border-slate-200 bg-slate-100 text-slate-600',
+    className: 'border-amber-200 bg-amber-100 text-amber-900',
   },
   missing: {
     label: 'Thiếu',
-    className: 'border-slate-200/80 bg-slate-50 text-slate-500',
+    className: 'border-slate-200 bg-slate-100 text-slate-600',
   },
 };
 
@@ -142,6 +149,14 @@ const NAME_DIFF_LABELS: Record<DiffState, string> = {
   match: 'Trùng họ tên',
   diff: 'Khác họ tên',
   missing: 'Thiếu họ tên',
+};
+
+const BANNER_STATUS_TONES: Record<Tone, { pill: string; dot: string }> = {
+  success: { pill: 'border-emerald-400/35 bg-emerald-500/20 text-emerald-200', dot: 'bg-emerald-400' },
+  warning: { pill: 'border-amber-400/35 bg-amber-500/20 text-amber-200', dot: 'bg-amber-400' },
+  danger: { pill: 'border-rose-400/35 bg-rose-500/20 text-rose-200', dot: 'bg-rose-400' },
+  info: { pill: 'border-sky-400/35 bg-sky-500/20 text-sky-200', dot: 'bg-sky-400' },
+  neutral: { pill: 'border-white/20 bg-white/10 text-slate-200', dot: 'bg-slate-300' },
 };
 
 const formatSignalEvidence = (reasonCode: string, rawEvidence: string): string | null => {
@@ -218,17 +233,17 @@ const buildInlinePdfUrl = (url: string): string => {
 
 const LedgerPill: React.FC<{ className: string; children: React.ReactNode }> = ({ className, children }) => (
   <span
-    className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap ${className}`}
+    className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap ${className}`}
   >
     {children}
   </span>
 );
 
-interface ProfileLedgerColumnProps {
+interface ProfileCompareCardProps {
   variant: 'primary' | 'secondary';
   party: AdminCandidateDuplicateParty;
   roleLabel: string;
-  isMutedTone: boolean;
+  isCaseClosed: boolean;
   showDiffIndicators?: boolean;
   nameState: DiffState;
   emailState: DiffState;
@@ -237,11 +252,11 @@ interface ProfileLedgerColumnProps {
   createdAtLabel: 'Tạo sớm hơn' | 'Cùng lúc' | null;
 }
 
-const ProfileLedgerColumn: React.FC<ProfileLedgerColumnProps> = ({
+const ProfileCompareCard: React.FC<ProfileCompareCardProps> = ({
   variant,
   party,
   roleLabel,
-  isMutedTone,
+  isCaseClosed,
   showDiffIndicators = false,
   nameState,
   emailState,
@@ -250,16 +265,41 @@ const ProfileLedgerColumn: React.FC<ProfileLedgerColumnProps> = ({
   createdAtLabel,
 }) => {
   const isPrimary = variant === 'primary';
-  const rolePillClass = isMutedTone
-    ? 'border-slate-200 bg-slate-100 text-slate-700'
-    : isPrimary
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-      : 'border-amber-200 bg-amber-50 text-amber-800';
+  const theme = isPrimary
+    ? {
+        cardBorder: 'border-emerald-200/90',
+        topStripe: 'border-t-[3px] border-t-emerald-500',
+        headerBg: 'bg-gradient-to-r from-emerald-50 via-emerald-50/70 to-teal-50/40 border-b border-emerald-100',
+        avatar: 'bg-emerald-600 text-white',
+        rolePill: 'border-emerald-600 bg-emerald-600 text-white',
+        accountPill: 'border-emerald-200 bg-white/90 text-emerald-900',
+        iconChip: 'bg-emerald-50 text-emerald-700',
+      }
+    : isCaseClosed
+      ? {
+          cardBorder: 'border-blue-200/90',
+          topStripe: 'border-t-[3px] border-t-blue-500',
+          headerBg: 'bg-gradient-to-r from-blue-50 via-blue-50/60 to-indigo-50/40 border-b border-blue-100',
+          avatar: 'bg-blue-600 text-white',
+          rolePill: 'border-blue-600 bg-blue-600 text-white',
+          accountPill: 'border-blue-200 bg-white/90 text-blue-900',
+          iconChip: 'bg-blue-50 text-blue-700',
+        }
+      : {
+          cardBorder: 'border-amber-200/90',
+          topStripe: 'border-t-[3px] border-t-amber-500',
+          headerBg: 'bg-gradient-to-r from-amber-50 via-amber-50/70 to-orange-50/40 border-b border-amber-100',
+          avatar: 'bg-amber-500 text-white',
+          rolePill: 'border-amber-500 bg-amber-500 text-white',
+          accountPill: 'border-amber-200 bg-white/90 text-amber-900',
+          iconChip: 'bg-amber-50 text-amber-700',
+        };
 
   const ledgerRows: Array<{
     key: string;
     label: string;
     value: string;
+    icon: React.ReactNode;
     tabular?: boolean;
     diffState?: DiffState;
     timingLabel?: 'Tạo sớm hơn' | 'Cùng lúc' | null;
@@ -268,12 +308,14 @@ const ProfileLedgerColumn: React.FC<ProfileLedgerColumnProps> = ({
       key: 'email',
       label: 'Email',
       value: party.maskedEmail ?? '—',
+      icon: <MailOutlined aria-hidden="true" />,
       diffState: showDiffIndicators ? emailState : undefined,
     },
     {
       key: 'phone',
       label: 'Số điện thoại',
       value: party.maskedPhone ?? '—',
+      icon: <PhoneOutlined aria-hidden="true" />,
       tabular: true,
       diffState: showDiffIndicators ? phoneState : undefined,
     },
@@ -281,48 +323,67 @@ const ProfileLedgerColumn: React.FC<ProfileLedgerColumnProps> = ({
       key: 'account',
       label: 'Tài khoản',
       value: party.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản',
+      icon: <UserOutlined aria-hidden="true" />,
       diffState: showDiffIndicators ? accountState : undefined,
     },
     {
       key: 'createdAt',
       label: 'Thời điểm tạo',
       value: formatDateTime(party.createdAt),
+      icon: <ClockCircleOutlined aria-hidden="true" />,
       tabular: true,
       timingLabel: createdAtLabel,
     },
   ];
 
   return (
-    <div data-testid={`party-header-${variant}`} className="flex flex-col bg-white">
-      <div className="border-b border-slate-200/80 bg-[#F9FAFC] px-5 py-3.5">
+    <div
+      data-testid={`party-header-${variant}`}
+      className={`overflow-hidden rounded-xl border bg-white shadow-xs ${theme.cardBorder} ${theme.topStripe}`}
+    >
+      <div className={`px-5 py-4 ${theme.headerBg}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <LedgerPill className={rolePillClass}>{roleLabel}</LedgerPill>
+          <LedgerPill className={theme.rolePill}>{roleLabel}</LedgerPill>
           <div className="flex flex-wrap items-center gap-1.5">
             {showDiffIndicators && (
               <LedgerPill className={LEDGER_DIFF_STYLE[nameState].className}>
                 {NAME_DIFF_LABELS[nameState]}
               </LedgerPill>
             )}
-            <LedgerPill className="border-slate-200 bg-white text-slate-700">
+            <LedgerPill className={theme.accountPill}>
               {party.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản'}
             </LedgerPill>
           </div>
         </div>
-        <div
-          className="mt-2 truncate text-[17px] font-semibold tracking-[-0.015em] text-[#111827]"
-          title={party.fullName}
-        >
-          {party.fullName}
+
+        <div className="mt-3 flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold shadow-2xs ${theme.avatar}`}
+          >
+            {initialsOf(party.fullName)}
+          </span>
+          <div
+            className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.015em] text-[#111827]"
+            title={party.fullName}
+          >
+            {party.fullName}
+          </div>
         </div>
       </div>
 
-      <dl className="m-0 divide-y divide-slate-100 px-5">
+      <dl className="m-0 divide-y divide-slate-100 bg-white px-5">
         {ledgerRows.map((row) => (
           <div key={row.key} className="flex items-center justify-between gap-3 py-2.5">
-            <dt className="shrink-0 text-xs font-medium text-[#6B7487]">{row.label}</dt>
+            <dt className="flex shrink-0 items-center gap-2 text-xs font-medium text-[#4B5565]">
+              <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs ${theme.iconChip}`}>
+                {row.icon}
+              </span>
+              <span>{row.label}</span>
+            </dt>
             <dd className="m-0 flex min-w-0 items-center justify-end gap-2">
               <span
-                className={`truncate text-sm font-medium text-[#111827] ${
+                className={`truncate text-sm font-semibold text-[#111827] ${
                   row.tabular ? 'tabular-nums' : ''
                 }`}
                 title={row.value}
@@ -338,7 +399,7 @@ const ProfileLedgerColumn: React.FC<ProfileLedgerColumnProps> = ({
                 <LedgerPill
                   className={
                     row.timingLabel === 'Tạo sớm hơn'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      ? 'border-sky-200 bg-sky-100 text-sky-800'
                       : 'border-slate-200 bg-slate-100 text-slate-600'
                   }
                 >
@@ -363,7 +424,7 @@ interface CvComparisonPaneProps {
   onToggleExpand: () => void;
   viewerClassName: string;
   paneClassName?: string;
-  isMutedTone: boolean;
+  isCaseClosed: boolean;
 }
 
 const PANE_ACTION_BTN_CLASS =
@@ -382,28 +443,33 @@ const CvComparisonPane: React.FC<CvComparisonPaneProps> = ({
   onToggleExpand,
   viewerClassName,
   paneClassName = '',
-  isMutedTone,
+  isCaseClosed,
 }) => {
   const isPrimary = side === 'primary';
-  const topBorderClass = isMutedTone
-    ? 'border-t-2 border-t-slate-400'
-    : isPrimary
-      ? 'border-t-2 border-t-emerald-500'
-      : 'border-t-2 border-t-amber-500';
-  const pillClass = isMutedTone
-    ? 'border-slate-200 bg-slate-100 text-slate-700'
-    : isPrimary
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-      : 'border-amber-200 bg-amber-50 text-amber-800';
+  const topBorderClass = isPrimary
+    ? 'border-t-[3px] border-t-emerald-500'
+    : isCaseClosed
+      ? 'border-t-[3px] border-t-blue-500'
+      : 'border-t-[3px] border-t-amber-500';
+  const headerClass = isPrimary
+    ? 'border-b border-emerald-200/80 bg-emerald-50/75'
+    : isCaseClosed
+      ? 'border-b border-blue-200/80 bg-blue-50/75'
+      : 'border-b border-amber-200/80 bg-amber-50/75';
+  const pillClass = isPrimary
+    ? 'border-emerald-600 bg-emerald-600 text-white'
+    : isCaseClosed
+      ? 'border-blue-600 bg-blue-600 text-white'
+      : 'border-amber-500 bg-amber-500 text-white';
   const cv = cvQuery.data;
   const pdf = cv ? isPdfAttachment(cv) : false;
 
   return (
     <div
       data-testid={`cv-pane-${side}`}
-      className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${topBorderClass} ${paneClassName}`}
+      className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs ${topBorderClass} ${paneClassName}`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5 py-2.5">
+      <div className={`flex items-center justify-between gap-2 px-3.5 py-2.5 ${headerClass}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
             className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${pillClass}`}
@@ -945,7 +1011,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       className={
         fullscreen
           ? `grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 ${expandedSide ? '' : 'lg:grid-cols-2'}`
-          : `grid grid-cols-1 gap-3 ${expandedSide ? '' : 'lg:grid-cols-2'}`
+          : `grid grid-cols-1 gap-3.5 ${expandedSide ? '' : 'lg:grid-cols-2'}`
       }
     >
       {(!expandedSide || expandedSide === 'primary') && (
@@ -959,7 +1025,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
           onToggleExpand={() => setExpandedSide((cur) => (cur === 'primary' ? null : 'primary'))}
           viewerClassName={fullscreen ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
           paneClassName={fullscreen ? 'h-full min-h-0' : ''}
-          isMutedTone={isDismissed}
+          isCaseClosed={isCaseClosed}
         />
       )}
 
@@ -974,169 +1040,228 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
           onToggleExpand={() => setExpandedSide((cur) => (cur === 'secondary' ? null : 'secondary'))}
           viewerClassName={fullscreen ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
           paneClassName={fullscreen ? 'h-full min-h-0' : ''}
-          isMutedTone={isCaseClosed}
+          isCaseClosed={isCaseClosed}
         />
       )}
     </div>
   );
 
+  const statusMeta = DUPLICATE_STATUS_META[currentDetail.status] ?? { label: currentDetail.status, tone: 'neutral' as Tone };
+  const riskMeta = RISK_META[currentDetail.riskLevel] ?? { label: currentDetail.riskLevel, tone: 'neutral' as Tone };
+  const statusBannerStyle = BANNER_STATUS_TONES[statusMeta.tone];
+  const riskBannerStyle = BANNER_STATUS_TONES[riskMeta.tone];
+  const topSignalScore = currentDetail.signals.reduce((max, s) => Math.max(max, s.score), 0);
+
   return (
     <div className="space-y-5">
-      {/* ── Top Page Header (gọn 2 dòng chuẩn Operational Ledger) ──────────── */}
-      <header className="space-y-2.5">
+      {/* ── Deep-Ink Navy + Cobalt Command Banner ─────────────────────────── */}
+      <header className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#131E3A] to-[#1E3A8A] px-6 py-5 text-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button size="small" icon={<ArrowLeftOutlined />} onClick={backToList}>
-            Quay lại danh sách
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={backToList}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <ArrowLeftOutlined aria-hidden="true" />
+              <span>Quay lại danh sách</span>
+            </button>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBannerStyle.pill}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${statusBannerStyle.dot}`} aria-hidden="true" />
+              <span>{statusMeta.label}</span>
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${riskBannerStyle.pill}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${riskBannerStyle.dot}`} aria-hidden="true" />
+              <span>{riskMeta.label}</span>
+            </span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             {!isCaseClosed && canResolve && (
               <Button type="primary" onClick={handleJumpToDecision}>
                 Đi tới quyết định
               </Button>
             )}
-            <Button
-              icon={<ReloadOutlined />}
-              loading={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
+            <button
+              type="button"
+              disabled={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
               onClick={handleRefreshAll}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Tải lại
-            </Button>
+              <ReloadOutlined
+                aria-hidden="true"
+                spin={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
+              />
+              <span>Tải lại</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-[#111827]">
-              Đối chiếu hồ sơ nghi trùng
-            </h1>
-            <StatusBadge tone={DUPLICATE_STATUS_META[currentDetail.status]?.tone ?? 'neutral'}>
-              {DUPLICATE_STATUS_META[currentDetail.status]?.label ?? currentDetail.status}
-            </StatusBadge>
-            <StatusBadge tone={RISK_META[currentDetail.riskLevel]?.tone ?? 'neutral'}>
-              {RISK_META[currentDetail.riskLevel]?.label ?? currentDetail.riskLevel}
-            </StatusBadge>
-          </div>
-
+        <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-white">
+            Đối chiếu hồ sơ nghi trùng
+          </h1>
           {currentDetail.job ? (
-            <span className="text-sm text-[#4B5565]">
-              Vị trí: <strong className="font-semibold text-[#111827]">{currentDetail.job.title}</strong> · {currentDetail.job.companyName}
+            <span className="text-sm text-slate-200">
+              Vị trí: <strong className="font-semibold text-white">{currentDetail.job.title}</strong> · {currentDetail.job.companyName}
             </span>
           ) : (
-            <span className="text-sm text-[#6B7487]">Đối soát liên hồ sơ</span>
+            <span className="text-sm text-slate-300">Đối soát liên hồ sơ</span>
           )}
         </div>
       </header>
 
-      {/* ── Khối Tóm tắt Kết quả & Tín hiệu hợp nhất (cân 100% / 50-50) ─── */}
+      {/* ── Khối Kết quả xử lý & Tín hiệu phát hiện trùng ─────────────────── */}
       {(currentDetail.resolution || currentDetail.signals.length > 0) && (
-        <Surface className="overflow-hidden">
-          <div
-            className={
-              currentDetail.resolution && currentDetail.signals.length > 0
-                ? 'grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-2 lg:divide-x lg:divide-y-0'
-                : 'grid grid-cols-1'
-            }
-          >
-            {currentDetail.resolution && (
-              <div
-                className={`border-l-[3px] bg-white px-5 py-3.5 ${
-                  isMerged ? 'border-l-emerald-600' : 'border-l-slate-400'
+        <div
+          className={
+            currentDetail.resolution && currentDetail.signals.length > 0
+              ? 'grid grid-cols-1 gap-3.5 lg:grid-cols-2'
+              : 'grid grid-cols-1'
+          }
+        >
+          {currentDetail.resolution && (
+            <div
+              className={`flex items-start gap-3.5 rounded-xl border px-5 py-4 shadow-xs ${
+                isMerged
+                  ? 'border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50/60'
+                  : 'border-blue-200 bg-blue-50/60'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base text-white shadow-xs ${
+                  isMerged ? 'bg-emerald-600' : 'bg-blue-600'
                 }`}
               >
+                {isMerged ? <CheckCircleFilled /> : <SafetyCertificateOutlined />}
+              </span>
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-[#111827]">
+                  <span className={`text-sm font-semibold ${isMerged ? 'text-emerald-950' : 'text-slate-900'}`}>
                     {RESOLUTION_LABELS[currentDetail.resolution] ?? `Kết quả xử lý: ${currentDetail.resolution}`}
                   </span>
-                  <StatusBadge tone={isMerged ? 'success' : 'neutral'}>
+                  <StatusBadge tone={isMerged ? 'success' : 'info'}>
                     {isMerged ? 'Hoàn tất' : 'Đã chốt'}
                   </StatusBadge>
                 </div>
                 {currentDetail.resolutionReason && (
-                  <p className="m-0 mt-1 text-xs leading-relaxed text-[#4B5565]">
+                  <p className={`m-0 mt-1 text-xs leading-relaxed ${isMerged ? 'text-emerald-900/80' : 'text-slate-700'}`}>
                     Lý do: {currentDetail.resolutionReason}
                   </p>
                 )}
               </div>
-            )}
+            </div>
+          )}
 
-            {currentDetail.signals.length > 0 && (
-              <div className="bg-white px-5 py-3.5">
-                <div className="text-xs font-medium text-[#6B7487]">
-                  Tín hiệu phát hiện trùng ({currentDetail.signals.length})
-                </div>
-                <div className="mt-2 space-y-2">
-                  {currentDetail.signals.map((signal, index) => {
-                    const readableEvidence = formatSignalEvidence(signal.reasonCode, signal.evidence);
-                    return (
-                      <div key={`${signal.reasonCode}-${index}`} className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-[#111827]">
-                            {SIGNAL_LABELS[signal.reasonCode] ?? signal.reasonCode}
+          {currentDetail.signals.length > 0 && (
+            <div
+              className={`rounded-xl border border-l-4 bg-white px-5 py-4 shadow-xs ${
+                topSignalScore >= 0.9
+                  ? 'border-rose-200/80 border-l-rose-500'
+                  : 'border-amber-200/80 border-l-amber-500'
+              }`}
+            >
+              <div className="text-xs font-semibold text-slate-500">
+                Tín hiệu phát hiện trùng ({currentDetail.signals.length})
+              </div>
+              <div className="mt-2.5 space-y-3">
+                {currentDetail.signals.map((signal, index) => {
+                  const readableEvidence = formatSignalEvidence(signal.reasonCode, signal.evidence);
+                  const pct = Math.min(100, Math.max(0, Math.round(signal.score * 100)));
+                  const isHighConfidence = signal.score >= 0.9;
+                  return (
+                    <div key={`${signal.reasonCode}-${index}`} className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs ${
+                              isHighConfidence ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
+                            }`}
+                          >
+                            {isHighConfidence ? <ThunderboltFilled /> : <SafetyCertificateOutlined />}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-[#111827]">
+                              {SIGNAL_LABELS[signal.reasonCode] ?? signal.reasonCode}
+                            </div>
+                            {readableEvidence && (
+                              <div className="mt-0.5 text-xs text-[#4B5565]">{readableEvidence}</div>
+                            )}
                           </div>
-                          {readableEvidence && (
-                            <div className="mt-0.5 text-xs text-[#4B5565]">{readableEvidence}</div>
-                          )}
                         </div>
-                        <LedgerPill
-                          className={`tabular-nums ${
-                            signal.score >= 0.9
-                              ? 'border-rose-200 bg-rose-50 text-rose-700'
-                              : 'border-amber-200 bg-amber-50 text-amber-800'
+                        <span
+                          className={`inline-flex shrink-0 items-center rounded-md px-2.5 py-0.5 text-xs font-semibold tabular-nums text-white ${
+                            isHighConfidence ? 'bg-rose-600' : 'bg-amber-500'
                           }`}
                         >
-                          Độ tin cậy: {Math.round(signal.score * 100)}%
-                        </LedgerPill>
+                          Độ tin cậy: {pct}%
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
+                      <div
+                        aria-hidden="true"
+                        className={`h-1.5 w-full overflow-hidden rounded-full ${
+                          isHighConfidence ? 'bg-rose-100' : 'bg-amber-100'
+                        }`}
+                      >
+                        <div
+                          className={`h-full rounded-full ${isHighConfidence ? 'bg-rose-600' : 'bg-amber-500'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-          </div>
-        </Surface>
+            </div>
+          )}
+        </div>
       )}
 
-      {/* ── Tầng 1: Khối đối chiếu 2 hồ sơ 50/50 thống nhất (Split Ledger) ─── */}
+      {/* ── Tầng 1: 2 Thẻ hồ sơ đối xứng 50/50 màu sắc rõ nét ─────────────── */}
       <section aria-labelledby="duplicate-profile-compare-heading" className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-[#111827]">
             So sánh thông tin 2 hồ sơ đối xứng
           </h2>
           {!isDismissed && (
-            <span className="text-xs font-medium text-[#6B7487]">
-              Hồ sơ gốc bên trái làm mốc đối chiếu · Hồ sơ bên phải sẽ gộp về gốc
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-xs font-medium text-emerald-800">
+              ← Giữ Hồ sơ gốc bên trái · Gộp hồ sơ bên phải
             </span>
           )}
         </div>
 
-        <Surface className="overflow-hidden">
-          <div className="grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-            <ProfileLedgerColumn
-              variant="primary"
-              party={primary}
-              roleLabel={primaryRoleLabel}
-              isMutedTone={isDismissed}
-              showDiffIndicators={false}
-              nameState={nameState}
-              emailState={emailState}
-              phoneState={phoneState}
-              accountState={accountState}
-              createdAtLabel={primaryCreatedLabel}
-            />
-            <ProfileLedgerColumn
-              variant="secondary"
-              party={secondary}
-              roleLabel={secondaryRoleLabel}
-              isMutedTone={isCaseClosed}
-              showDiffIndicators
-              nameState={nameState}
-              emailState={emailState}
-              phoneState={phoneState}
-              accountState={accountState}
-              createdAtLabel={secondaryCreatedLabel}
-            />
-          </div>
-        </Surface>
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+          <ProfileCompareCard
+            variant="primary"
+            party={primary}
+            roleLabel={primaryRoleLabel}
+            isCaseClosed={isCaseClosed}
+            showDiffIndicators={false}
+            nameState={nameState}
+            emailState={emailState}
+            phoneState={phoneState}
+            accountState={accountState}
+            createdAtLabel={primaryCreatedLabel}
+          />
+          <ProfileCompareCard
+            variant="secondary"
+            party={secondary}
+            roleLabel={secondaryRoleLabel}
+            isCaseClosed={isCaseClosed}
+            showDiffIndicators
+            nameState={nameState}
+            emailState={emailState}
+            phoneState={phoneState}
+            accountState={accountState}
+            createdAtLabel={secondaryCreatedLabel}
+          />
+        </div>
       </section>
 
       {/* ── Tầng 2: Xem 2 CV song song trực tiếp 50/50 ────────────────────── */}
@@ -1151,6 +1276,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
             </span>
             <Button
               size="small"
+              type="primary"
               icon={<FullscreenOutlined aria-hidden="true" />}
               aria-pressed={isFullscreenCv}
               onClick={() => setIsFullscreenCv(true)}
