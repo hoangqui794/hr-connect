@@ -199,9 +199,11 @@ describe('AdminDuplicateCaseDetailPage', () => {
       Boolean(primaryHeader.compareDocumentPosition(secondaryHeader) & Node.DOCUMENT_POSITION_FOLLOWING)
     ).toBe(true);
 
+    expect(screen.getAllByText('Trùng họ tên')).toHaveLength(2);
     expect(screen.getAllByText('Khớp').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('Khác').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('Tạo trước ←')).toBeInTheDocument();
+    expect(within(primaryHeader).getByText('Tạo sớm hơn')).toBeInTheDocument();
+    expect(within(secondaryHeader).queryByText('Tạo sớm hơn')).not.toBeInTheDocument();
     expect(screen.getByText('Trùng khớp 100% file CV và Họ tên')).toBeInTheDocument();
 
     expect(screen.getByText('#1')).toBeInTheDocument();
