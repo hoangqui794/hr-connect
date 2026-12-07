@@ -456,11 +456,18 @@ public class ConfirmStartWorkCommandHandler : IRequestHandler<ConfirmStartWorkCo
 
             if (_performanceCalculationService != null)
             {
-                var affiliateId = application.Attribution?.AffiliateId
-                    ?? (await _financeRepository.GetActiveAttributionAsync(application.ApplicationId, cancellationToken))?.AffiliateId;
-                if (affiliateId.HasValue)
+                try
                 {
-                    await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(affiliateId.Value, cancellationToken);
+                    var affiliateId = application.Attribution?.AffiliateId
+                        ?? (await _financeRepository.GetActiveAttributionAsync(application.ApplicationId, cancellationToken))?.AffiliateId;
+                    if (affiliateId.HasValue)
+                    {
+                        await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(affiliateId.Value, cancellationToken);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Không thể đồng bộ realtime hiệu suất Affiliate sau khi xác nhận đi làm cho hồ sơ {ApplicationId}.", application.ApplicationId);
                 }
             }
 
