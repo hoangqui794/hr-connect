@@ -32,8 +32,8 @@ import {
   formatPartyContact,
   orderDuplicateParties,
 } from './AdminDuplicateCasesPanel';
-import { formatDateTime } from './adminTheme';
-import { Initials, StatusDot, Surface } from './ui';
+import { formatDateTime, StatusBadge } from './adminTheme';
+import { Surface } from './ui';
 
 const MIN_REASON_LENGTH = 10;
 
@@ -123,21 +123,18 @@ const QUICK_REASON_PRESETS = [
 
 type DiffState = 'match' | 'diff' | 'missing';
 
-const FIELD_DIFF_META: Record<DiffState, { label: string; dotClass: string; textClass: string }> = {
+const LEDGER_DIFF_STYLE: Record<DiffState, { label: string; className: string }> = {
   match: {
     label: 'Khớp',
-    dotClass: 'bg-emerald-600',
-    textClass: 'text-emerald-700',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   },
   diff: {
     label: 'Khác',
-    dotClass: 'bg-rose-600',
-    textClass: 'text-rose-600',
+    className: 'border-slate-200 bg-slate-100 text-slate-600',
   },
   missing: {
     label: 'Thiếu',
-    dotClass: 'bg-slate-400',
-    textClass: 'text-slate-500',
+    className: 'border-slate-200/80 bg-slate-50 text-slate-500',
   },
 };
 
@@ -219,21 +216,20 @@ const buildInlinePdfUrl = (url: string): string => {
   return `${baseUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`;
 };
 
-const InlineFieldDot: React.FC<{ state: DiffState; customLabel?: string }> = ({ state, customLabel }) => {
-  const meta = FIELD_DIFF_META[state];
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap ${meta.textClass}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} aria-hidden="true" />
-      <span>{customLabel ?? meta.label}</span>
-    </span>
-  );
-};
+const LedgerPill: React.FC<{ className: string; children: React.ReactNode }> = ({ className, children }) => (
+  <span
+    className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap ${className}`}
+  >
+    {children}
+  </span>
+);
 
-interface ProfileCompareCardProps {
+interface ProfileLedgerColumnProps {
   variant: 'primary' | 'secondary';
   party: AdminCandidateDuplicateParty;
   roleLabel: string;
   isMutedTone: boolean;
+  showDiffIndicators?: boolean;
   nameState: DiffState;
   emailState: DiffState;
   phoneState: DiffState;
@@ -241,11 +237,12 @@ interface ProfileCompareCardProps {
   createdAtLabel: 'Tạo sớm hơn' | 'Cùng lúc' | null;
 }
 
-const ProfileCompareCard: React.FC<ProfileCompareCardProps> = ({
+const ProfileLedgerColumn: React.FC<ProfileLedgerColumnProps> = ({
   variant,
   party,
   roleLabel,
   isMutedTone,
+  showDiffIndicators = false,
   nameState,
   emailState,
   phoneState,
@@ -253,103 +250,104 @@ const ProfileCompareCard: React.FC<ProfileCompareCardProps> = ({
   createdAtLabel,
 }) => {
   const isPrimary = variant === 'primary';
-  const topBorderClass = isMutedTone
-    ? 'border-t-2 border-t-slate-300'
+  const rolePillClass = isMutedTone
+    ? 'border-slate-200 bg-slate-100 text-slate-700'
     : isPrimary
-      ? 'border-t-2 border-t-emerald-500'
-      : 'border-t-2 border-t-amber-500';
-  const roleDotClass = isMutedTone
-    ? 'bg-slate-400'
-    : isPrimary
-      ? 'bg-emerald-600'
-      : 'bg-amber-500';
-  const roleTextClass = isMutedTone
-    ? 'text-slate-600'
-    : isPrimary
-      ? 'text-emerald-700'
-      : 'text-amber-700';
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+      : 'border-amber-200 bg-amber-50 text-amber-800';
+
+  const ledgerRows: Array<{
+    key: string;
+    label: string;
+    value: string;
+    tabular?: boolean;
+    diffState?: DiffState;
+    timingLabel?: 'Tạo sớm hơn' | 'Cùng lúc' | null;
+  }> = [
+    {
+      key: 'email',
+      label: 'Email',
+      value: party.maskedEmail ?? '—',
+      diffState: showDiffIndicators ? emailState : undefined,
+    },
+    {
+      key: 'phone',
+      label: 'Số điện thoại',
+      value: party.maskedPhone ?? '—',
+      tabular: true,
+      diffState: showDiffIndicators ? phoneState : undefined,
+    },
+    {
+      key: 'account',
+      label: 'Tài khoản',
+      value: party.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản',
+      diffState: showDiffIndicators ? accountState : undefined,
+    },
+    {
+      key: 'createdAt',
+      label: 'Thời điểm tạo',
+      value: formatDateTime(party.createdAt),
+      tabular: true,
+      timingLabel: createdAtLabel,
+    },
+  ];
 
   return (
-    <div
-      data-testid={`party-header-${variant}`}
-      className={`rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${topBorderClass}`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <Initials name={party.fullName} size={40} />
-          <div className="min-w-0">
-            <div className="truncate text-base font-semibold tracking-[-0.01em] text-slate-900" title={party.fullName}>
-              {party.fullName}
-            </div>
-            <div className={`mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium ${roleTextClass}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${roleDotClass}`} aria-hidden="true" />
-              <span>{roleLabel}</span>
-            </div>
+    <div data-testid={`party-header-${variant}`} className="flex flex-col bg-white">
+      <div className="border-b border-slate-200/80 bg-[#F9FAFC] px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <LedgerPill className={rolePillClass}>{roleLabel}</LedgerPill>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {showDiffIndicators && (
+              <LedgerPill className={LEDGER_DIFF_STYLE[nameState].className}>
+                {NAME_DIFF_LABELS[nameState]}
+              </LedgerPill>
+            )}
+            <LedgerPill className="border-slate-200 bg-white text-slate-700">
+              {party.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản'}
+            </LedgerPill>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <InlineFieldDot state={nameState} customLabel={NAME_DIFF_LABELS[nameState]} />
-          <Tag color={party.hasAccount ? 'blue' : 'default'} className="m-0">
-            {party.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản'}
-          </Tag>
+        <div
+          className="mt-2 truncate text-[17px] font-semibold tracking-[-0.015em] text-[#111827]"
+          title={party.fullName}
+        >
+          {party.fullName}
         </div>
       </div>
 
-      <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-3.5 px-5 py-4 sm:grid-cols-2">
-        <div>
-          <dt className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
-            <span>Email</span>
-            <InlineFieldDot state={emailState} />
-          </dt>
-          <dd className="m-0 mt-0.5 break-all text-sm font-medium text-slate-900">
-            {party.maskedEmail ?? '—'}
-          </dd>
-        </div>
-
-        <div>
-          <dt className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
-            <span>Số điện thoại</span>
-            <InlineFieldDot state={phoneState} />
-          </dt>
-          <dd className="m-0 mt-0.5 text-sm font-medium text-slate-900 tabular-nums">
-            {party.maskedPhone ?? '—'}
-          </dd>
-        </div>
-
-        <div>
-          <dt className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
-            <span>Tài khoản</span>
-            <InlineFieldDot state={accountState} />
-          </dt>
-          <dd className="m-0 mt-0.5 text-sm font-medium text-slate-900">
-            {party.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản'}
-          </dd>
-        </div>
-
-        <div>
-          <dt className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
-            <span>Thời điểm tạo</span>
-            {createdAtLabel && (
+      <dl className="m-0 divide-y divide-slate-100 px-5">
+        {ledgerRows.map((row) => (
+          <div key={row.key} className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="shrink-0 text-xs font-medium text-[#6B7487]">{row.label}</dt>
+            <dd className="m-0 flex min-w-0 items-center justify-end gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap ${
-                  createdAtLabel === 'Tạo sớm hơn' ? 'text-emerald-700' : 'text-slate-500'
+                className={`truncate text-sm font-medium text-[#111827] ${
+                  row.tabular ? 'tabular-nums' : ''
                 }`}
+                title={row.value}
               >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    createdAtLabel === 'Tạo sớm hơn' ? 'bg-emerald-600' : 'bg-slate-400'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>{createdAtLabel}</span>
+                {row.value}
               </span>
-            )}
-          </dt>
-          <dd className="m-0 mt-0.5 text-sm font-medium text-slate-900 tabular-nums">
-            {formatDateTime(party.createdAt)}
-          </dd>
-        </div>
+              {row.diffState && (
+                <LedgerPill className={LEDGER_DIFF_STYLE[row.diffState].className}>
+                  {LEDGER_DIFF_STYLE[row.diffState].label}
+                </LedgerPill>
+              )}
+              {row.timingLabel && (
+                <LedgerPill
+                  className={
+                    row.timingLabel === 'Tạo sớm hơn'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-slate-200 bg-slate-100 text-slate-600'
+                  }
+                >
+                  {row.timingLabel}
+                </LedgerPill>
+              )}
+            </dd>
+          </div>
+        ))}
       </dl>
     </div>
   );
@@ -984,129 +982,161 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* ── Top Page Header (thoáng trên nền canvas) ───────────────────────── */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button icon={<ArrowLeftOutlined />} onClick={backToList}>
-              Quay lại danh sách
-            </Button>
-            <StatusDot tone={DUPLICATE_STATUS_META[currentDetail.status]?.tone ?? 'neutral'}>
-              {DUPLICATE_STATUS_META[currentDetail.status]?.label ?? currentDetail.status}
-            </StatusDot>
-            <StatusDot tone={RISK_META[currentDetail.riskLevel]?.tone ?? 'neutral'}>
-              {RISK_META[currentDetail.riskLevel]?.label ?? currentDetail.riskLevel}
-            </StatusDot>
-          </div>
-
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="m-0 text-2xl font-semibold tracking-[-0.02em] text-slate-900">
-              Đối chiếu hồ sơ nghi trùng
-            </h1>
-            {currentDetail.job ? (
-              <span className="text-sm text-slate-600">
-                Vị trí: <strong className="font-semibold text-slate-900">{currentDetail.job.title}</strong> · {currentDetail.job.companyName}
-              </span>
-            ) : (
-              <span className="text-sm text-slate-500">Đối soát liên hồ sơ</span>
+      {/* ── Top Page Header (gọn 2 dòng chuẩn Operational Ledger) ──────────── */}
+      <header className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button size="small" icon={<ArrowLeftOutlined />} onClick={backToList}>
+            Quay lại danh sách
+          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isCaseClosed && canResolve && (
+              <Button type="primary" onClick={handleJumpToDecision}>
+                Đi tới quyết định
+              </Button>
             )}
+            <Button
+              icon={<ReloadOutlined />}
+              loading={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
+              onClick={handleRefreshAll}
+            >
+              Tải lại
+            </Button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          {!isCaseClosed && canResolve && (
-            <Button type="primary" onClick={handleJumpToDecision}>
-              Đi tới quyết định
-            </Button>
-          )}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em] text-[#111827]">
+              Đối chiếu hồ sơ nghi trùng
+            </h1>
+            <StatusBadge tone={DUPLICATE_STATUS_META[currentDetail.status]?.tone ?? 'neutral'}>
+              {DUPLICATE_STATUS_META[currentDetail.status]?.label ?? currentDetail.status}
+            </StatusBadge>
+            <StatusBadge tone={RISK_META[currentDetail.riskLevel]?.tone ?? 'neutral'}>
+              {RISK_META[currentDetail.riskLevel]?.label ?? currentDetail.riskLevel}
+            </StatusBadge>
+          </div>
 
-          <Button
-            icon={<ReloadOutlined />}
-            loading={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
-            onClick={handleRefreshAll}
-          >
-            Tải lại
-          </Button>
+          {currentDetail.job ? (
+            <span className="text-sm text-[#4B5565]">
+              Vị trí: <strong className="font-semibold text-[#111827]">{currentDetail.job.title}</strong> · {currentDetail.job.companyName}
+            </span>
+          ) : (
+            <span className="text-sm text-[#6B7487]">Đối soát liên hồ sơ</span>
+          )}
         </div>
       </header>
 
-      {/* ── Banner kết quả xử lý (nếu đã chốt) ───────────────────────────── */}
-      {currentDetail.resolution && (
-        <Alert
-          type={isMerged ? 'success' : 'info'}
-          showIcon
-          message={RESOLUTION_LABELS[currentDetail.resolution] ?? `Kết quả xử lý: ${currentDetail.resolution}`}
-          description={currentDetail.resolutionReason ? `Lý do: ${currentDetail.resolutionReason}` : undefined}
-        />
-      )}
-
-      {/* ── Tín hiệu phát hiện trùng ──────────────────────────────────────── */}
-      {currentDetail.signals.length > 0 && (
-        <section aria-labelledby="duplicate-signals-heading" className="space-y-2">
-          <h2 id="duplicate-signals-heading" className="m-0 text-sm font-semibold text-slate-900">
-            Tín hiệu phát hiện trùng ({currentDetail.signals.length})
-          </h2>
-          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-            {currentDetail.signals.map((signal, index) => {
-              const readableEvidence = formatSignalEvidence(signal.reasonCode, signal.evidence);
-              return (
-                <div
-                  key={`${signal.reasonCode}-${index}`}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-slate-900">
-                      {SIGNAL_LABELS[signal.reasonCode] ?? signal.reasonCode}
-                    </div>
-                    {readableEvidence && <div className="mt-0.5 text-xs text-slate-600">{readableEvidence}</div>}
-                  </div>
-                  <Tag color={signal.score >= 0.9 ? 'red' : 'orange'} className="m-0 shrink-0 tabular-nums">
-                    Độ tin cậy: {Math.round(signal.score * 100)}%
-                  </Tag>
+      {/* ── Khối Tóm tắt Kết quả & Tín hiệu hợp nhất (cân 100% / 50-50) ─── */}
+      {(currentDetail.resolution || currentDetail.signals.length > 0) && (
+        <Surface className="overflow-hidden">
+          <div
+            className={
+              currentDetail.resolution && currentDetail.signals.length > 0
+                ? 'grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-2 lg:divide-x lg:divide-y-0'
+                : 'grid grid-cols-1'
+            }
+          >
+            {currentDetail.resolution && (
+              <div
+                className={`border-l-[3px] bg-white px-5 py-3.5 ${
+                  isMerged ? 'border-l-emerald-600' : 'border-l-slate-400'
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-[#111827]">
+                    {RESOLUTION_LABELS[currentDetail.resolution] ?? `Kết quả xử lý: ${currentDetail.resolution}`}
+                  </span>
+                  <StatusBadge tone={isMerged ? 'success' : 'neutral'}>
+                    {isMerged ? 'Hoàn tất' : 'Đã chốt'}
+                  </StatusBadge>
                 </div>
-              );
-            })}
+                {currentDetail.resolutionReason && (
+                  <p className="m-0 mt-1 text-xs leading-relaxed text-[#4B5565]">
+                    Lý do: {currentDetail.resolutionReason}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {currentDetail.signals.length > 0 && (
+              <div className="bg-white px-5 py-3.5">
+                <div className="text-xs font-medium text-[#6B7487]">
+                  Tín hiệu phát hiện trùng ({currentDetail.signals.length})
+                </div>
+                <div className="mt-2 space-y-2">
+                  {currentDetail.signals.map((signal, index) => {
+                    const readableEvidence = formatSignalEvidence(signal.reasonCode, signal.evidence);
+                    return (
+                      <div key={`${signal.reasonCode}-${index}`} className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-[#111827]">
+                            {SIGNAL_LABELS[signal.reasonCode] ?? signal.reasonCode}
+                          </div>
+                          {readableEvidence && (
+                            <div className="mt-0.5 text-xs text-[#4B5565]">{readableEvidence}</div>
+                          )}
+                        </div>
+                        <LedgerPill
+                          className={`tabular-nums ${
+                            signal.score >= 0.9
+                              ? 'border-rose-200 bg-rose-50 text-rose-700'
+                              : 'border-amber-200 bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          Độ tin cậy: {Math.round(signal.score * 100)}%
+                        </LedgerPill>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-        </section>
+        </Surface>
       )}
 
-      {/* ── Tầng 1: 2 Thẻ hồ sơ đối xứng 50/50 thẳng trục với khung CV ────── */}
+      {/* ── Tầng 1: Khối đối chiếu 2 hồ sơ 50/50 thống nhất (Split Ledger) ─── */}
       <section aria-labelledby="duplicate-profile-compare-heading" className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
+          <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-[#111827]">
             So sánh thông tin 2 hồ sơ đối xứng
           </h2>
           {!isDismissed && (
-            <span className="text-xs font-medium text-emerald-700">
-              ← Hợp nhất giữ hồ sơ bên trái, gộp hồ sơ bên phải
+            <span className="text-xs font-medium text-[#6B7487]">
+              Hồ sơ gốc bên trái làm mốc đối chiếu · Hồ sơ bên phải sẽ gộp về gốc
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <ProfileCompareCard
-            variant="primary"
-            party={primary}
-            roleLabel={primaryRoleLabel}
-            isMutedTone={isDismissed}
-            nameState={nameState}
-            emailState={emailState}
-            phoneState={phoneState}
-            accountState={accountState}
-            createdAtLabel={primaryCreatedLabel}
-          />
-          <ProfileCompareCard
-            variant="secondary"
-            party={secondary}
-            roleLabel={secondaryRoleLabel}
-            isMutedTone={isCaseClosed}
-            nameState={nameState}
-            emailState={emailState}
-            phoneState={phoneState}
-            accountState={accountState}
-            createdAtLabel={secondaryCreatedLabel}
-          />
-        </div>
+        <Surface className="overflow-hidden">
+          <div className="grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <ProfileLedgerColumn
+              variant="primary"
+              party={primary}
+              roleLabel={primaryRoleLabel}
+              isMutedTone={isDismissed}
+              showDiffIndicators={false}
+              nameState={nameState}
+              emailState={emailState}
+              phoneState={phoneState}
+              accountState={accountState}
+              createdAtLabel={primaryCreatedLabel}
+            />
+            <ProfileLedgerColumn
+              variant="secondary"
+              party={secondary}
+              roleLabel={secondaryRoleLabel}
+              isMutedTone={isCaseClosed}
+              showDiffIndicators
+              nameState={nameState}
+              emailState={emailState}
+              phoneState={phoneState}
+              accountState={accountState}
+              createdAtLabel={secondaryCreatedLabel}
+            />
+          </div>
+        </Surface>
       </section>
 
       {/* ── Tầng 2: Xem 2 CV song song trực tiếp 50/50 ────────────────────── */}
