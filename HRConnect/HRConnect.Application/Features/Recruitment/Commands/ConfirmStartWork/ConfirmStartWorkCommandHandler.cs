@@ -11,6 +11,7 @@ using HRConnect.Application.Features.Finance.Common;
 using HRConnect.Application.Features.Jobs.Common;
 using HRConnect.Application.Features.Offers.Common;
 using HRConnect.Application.Features.Recruitment.Common;
+using HRConnect.Application.Features.Reports.Common;
 using HRConnect.Domain.Entities;
 using HRConnect.Domain.Constants;
 using MediatR;
@@ -34,6 +35,7 @@ public class ConfirmStartWorkCommandHandler : IRequestHandler<ConfirmStartWorkCo
     private readonly ICandidateRecruitmentDeliveryService? _candidateDeliveryService;
     private readonly ICandidateTransactionLock? _candidateLock;
     private readonly TimeProvider _timeProvider;
+    private readonly IAffiliatePerformanceCalculationService? _performanceCalculationService;
 
     public ConfirmStartWorkCommandHandler(
         IApplicationRepository applicationRepository,
@@ -49,7 +51,8 @@ public class ConfirmStartWorkCommandHandler : IRequestHandler<ConfirmStartWorkCo
         IAppNotifier? notifier = null,
         ICandidateRecruitmentDeliveryService? candidateDeliveryService = null,
         ICandidateTransactionLock? candidateLock = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IAffiliatePerformanceCalculationService? performanceCalculationService = null)
     {
         _applicationRepository = applicationRepository;
         _offerRepository = offerRepository;
@@ -65,6 +68,7 @@ public class ConfirmStartWorkCommandHandler : IRequestHandler<ConfirmStartWorkCo
         _candidateDeliveryService = candidateDeliveryService;
         _candidateLock = candidateLock;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _performanceCalculationService = performanceCalculationService;
     }
 
     public async Task<ConfirmStartWorkResponse> Handle(ConfirmStartWorkCommand request, CancellationToken cancellationToken)
@@ -449,6 +453,16 @@ public class ConfirmStartWorkCommandHandler : IRequestHandler<ConfirmStartWorkCo
 
             _logger.LogInformation("Đã xác nhận ứng viên bắt đầu làm việc cho hồ sơ {ApplicationId}, Placement {PlacementId}, IsReplacement {IsReplacement}.",
                 application.ApplicationId, placement.PlacementId, replacementSlot != null);
+
+            if (_performanceCalculationService != null)
+            {
+                var affiliateId = application.Attribution?.AffiliateId
+                    ?? (await _financeRepository.GetActiveAttributionAsync(application.ApplicationId, cancellationToken))?.AffiliateId;
+                if (affiliateId.HasValue)
+                {
+                    await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(affiliateId.Value, cancellationToken);
+                }
+            }
 
             return new ConfirmStartWorkResponse(
                 application.ApplicationId,

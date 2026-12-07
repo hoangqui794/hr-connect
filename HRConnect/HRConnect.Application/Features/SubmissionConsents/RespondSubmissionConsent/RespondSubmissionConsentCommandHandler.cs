@@ -4,6 +4,7 @@ using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
 using HRConnect.Application.Common.Settings;
 using HRConnect.Application.Features.Jobs.Common;
+using HRConnect.Application.Features.Reports.Common;
 using HRConnect.Application.Features.SubmissionConsents.Common;
 using HRConnect.Domain.Constants;
 using MediatR;
@@ -31,6 +32,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
     private readonly ICandidateDuplicateRepository _candidateDuplicateRepository;
     private readonly IAppNotifier? _notifier;
     private readonly IJobRepository? _jobRepository;
+    private readonly IAffiliatePerformanceCalculationService? _performanceCalculationService;
 
     public RespondSubmissionConsentCommandHandler(
         ISubmissionConsentRepository consentRepository,
@@ -49,7 +51,8 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         IAdminBusinessSettings businessSettings,
         ICandidateDuplicateRepository candidateDuplicateRepository,
         IAppNotifier? notifier = null,
-        IJobRepository? jobRepository = null)
+        IJobRepository? jobRepository = null,
+        IAffiliatePerformanceCalculationService? performanceCalculationService = null)
     {
         _consentRepository = consentRepository;
         _submissionRepository = submissionRepository;
@@ -68,6 +71,7 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
         _candidateDuplicateRepository = candidateDuplicateRepository;
         _notifier = notifier;
         _jobRepository = jobRepository;
+        _performanceCalculationService = performanceCalculationService;
     }
 
     public async Task<RespondSubmissionConsentResponse> Handle(RespondSubmissionConsentCommand request, CancellationToken cancellationToken)
@@ -386,6 +390,11 @@ public sealed class RespondSubmissionConsentCommandHandler : IRequestHandler<Res
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             }
             throw;
+        }
+
+        if (_performanceCalculationService != null && affiliate != null)
+        {
+            await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(affiliate.AffiliateId, cancellationToken);
         }
 
         return new RespondSubmissionConsentResponse

@@ -4,6 +4,7 @@ using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
 using HRConnect.Application.Features.Jobs.Common;
 using HRConnect.Application.Features.Recruitment.Common;
+using HRConnect.Application.Features.Reports.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
 using MediatR;
@@ -49,6 +50,7 @@ public sealed class UpdateApplicationScreeningStatusCommandHandler
     private readonly IAuditLogService _auditLogService;
     private readonly ILogger<UpdateApplicationScreeningStatusCommandHandler> _logger;
     private readonly IAppNotifier? _notifier;
+    private readonly IAffiliatePerformanceCalculationService? _performanceCalculationService;
 
     public UpdateApplicationScreeningStatusCommandHandler(
         IApplicationRepository applicationRepository,
@@ -58,7 +60,8 @@ public sealed class UpdateApplicationScreeningStatusCommandHandler
         IUnitOfWork unitOfWork,
         IAuditLogService auditLogService,
         ILogger<UpdateApplicationScreeningStatusCommandHandler> logger,
-        IAppNotifier? notifier = null)
+        IAppNotifier? notifier = null,
+        IAffiliatePerformanceCalculationService? performanceCalculationService = null)
     {
         _applicationRepository = applicationRepository;
         _companyUserRepository = companyUserRepository;
@@ -68,6 +71,7 @@ public sealed class UpdateApplicationScreeningStatusCommandHandler
         _auditLogService = auditLogService;
         _logger = logger;
         _notifier = notifier;
+        _performanceCalculationService = performanceCalculationService;
     }
 
     public async Task<UpdateApplicationScreeningStatusResponse> Handle(
@@ -253,6 +257,15 @@ public sealed class UpdateApplicationScreeningStatusCommandHandler
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (targetStatus == ApplicationStates.Shortlisted
+            && _performanceCalculationService != null
+            && application.Attribution != null)
+        {
+            await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(
+                application.Attribution.AffiliateId,
+                cancellationToken);
+        }
 
         return new UpdateApplicationScreeningStatusResponse
         {

@@ -86,4 +86,37 @@ public class AffiliatePerformanceCalculationService : IAffiliatePerformanceCalcu
 
         return successCount;
     }
+
+    public async Task RecalculateCurrentPeriodsSafeAsync(
+        Guid affiliateId,
+        CancellationToken cancellationToken = default)
+    {
+        if (affiliateId == Guid.Empty)
+        {
+            return;
+        }
+
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+            var monthEnd = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+
+            int quarterStartMonth = ((today.Month - 1) / 3) * 3 + 1;
+            var quarterStart = new DateOnly(today.Year, quarterStartMonth, 1);
+            int quarterEndMonth = quarterStartMonth + 2;
+            var quarterEnd = new DateOnly(today.Year, quarterEndMonth, DateTime.DaysInMonth(today.Year, quarterEndMonth));
+
+            var yearStart = new DateOnly(today.Year, 1, 1);
+            var yearEnd = new DateOnly(today.Year, 12, 31);
+
+            await CalculateAndUpsertAsync(affiliateId, monthStart, monthEnd, cancellationToken);
+            await CalculateAndUpsertAsync(affiliateId, quarterStart, quarterEnd, cancellationToken);
+            await CalculateAndUpsertAsync(affiliateId, yearStart, yearEnd, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không thể cập nhật realtime hiệu suất/hạng cho Affiliate {AffiliateId}. Worker định kỳ sẽ đồng bộ lại.", affiliateId);
+        }
+    }
 }

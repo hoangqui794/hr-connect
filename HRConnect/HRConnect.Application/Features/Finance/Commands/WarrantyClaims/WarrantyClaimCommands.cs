@@ -6,6 +6,7 @@ using HRConnect.Application.Common.Settings;
 using HRConnect.Application.Features.Finance.Common;
 using HRConnect.Application.Features.Finance.ReplacementSlots;
 using HRConnect.Application.Features.Recruitment.Common;
+using HRConnect.Application.Features.Reports.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
 using MediatR;
@@ -133,10 +134,12 @@ public sealed class ResolveResignationCommandHandler : IRequestHandler<ResolveRe
     private readonly IAdminBusinessSettings _settings;
     private readonly INotificationRepository? _notificationRepository;
     private readonly IAppNotifier? _notifier;
+    private readonly IAffiliatePerformanceCalculationService? _performanceCalculationService;
 
     public ResolveResignationCommandHandler(
         IFinanceRepository financeRepository, IUnitOfWork unitOfWork, IAuditLogService auditLogService,
-        IAdminBusinessSettings settings, INotificationRepository? notificationRepository = null, IAppNotifier? notifier = null)
+        IAdminBusinessSettings settings, INotificationRepository? notificationRepository = null, IAppNotifier? notifier = null,
+        IAffiliatePerformanceCalculationService? performanceCalculationService = null)
     {
         _financeRepository = financeRepository;
         _unitOfWork = unitOfWork;
@@ -144,6 +147,7 @@ public sealed class ResolveResignationCommandHandler : IRequestHandler<ResolveRe
         _settings = settings;
         _notificationRepository = notificationRepository;
         _notifier = notifier;
+        _performanceCalculationService = performanceCalculationService;
     }
 
     public async Task<WarrantyClaimResponse> Handle(ResolveResignationCommand request, CancellationToken cancellationToken)
@@ -155,20 +159,28 @@ public sealed class ResolveResignationCommandHandler : IRequestHandler<ResolveRe
 
         // One transaction, so the service-fee row lock below is held until the replacement slot is saved.
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        WarrantyClaimResponse response;
+        Guid? voidedAffiliateId = null;
         try
         {
-            var response = await ResolveAsync(request, cancellationToken);
+            (response, voidedAffiliateId) = await ResolveAsync(request, cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
-            return response;
         }
         catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
         }
+
+        if (request.Confirmed && voidedAffiliateId.HasValue && _performanceCalculationService != null)
+        {
+            await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(voidedAffiliateId.Value, cancellationToken);
+        }
+
+        return response;
     }
 
-    private async Task<WarrantyClaimResponse> ResolveAsync(ResolveResignationCommand request, CancellationToken cancellationToken)
+    private async Task<(WarrantyClaimResponse Response, Guid? AffiliateId)> ResolveAsync(ResolveResignationCommand request, CancellationToken cancellationToken)
     {
         var placement = await _financeRepository.GetPlacementForFinanceAsync(request.PlacementId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy thông tin nhận việc (Placement).");
@@ -318,10 +330,17 @@ public sealed class ResolveResignationCommandHandler : IRequestHandler<ResolveRe
         }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return WarrantyClaimMapping.ToResponse(placement) with
+        var affiliateId = held.FirstOrDefault()?.Attribution?.AffiliateId
+            ?? placement.Application?.Attribution?.AffiliateId
+            ?? (request.Confirmed && placement.ApplicationId != Guid.Empty
+                ? (await _financeRepository.GetActiveAttributionAsync(placement.ApplicationId, cancellationToken))?.AffiliateId
+                : null);
+
+        var claimResponse = WarrantyClaimMapping.ToResponse(placement) with
         {
             Replacement = replacement == null ? null : ReplacementSlotMapping.ToSummary(replacement),
         };
+        return (claimResponse, affiliateId);
     }
 
     /// <summary>
