@@ -8,6 +8,8 @@ import type {
   Commission,
   CommissionStatus,
   FinancePage,
+  JobLedgerDetail,
+  JobLedgerListResponse,
   OnlinePaymentResult,
   OnlinePaymentTargetType,
   Payout,
@@ -194,6 +196,17 @@ export const financeApi = {
   async getPlacementDetail(placementId: string) {
     const { placementApi } = await import('./placementApi');
     return placementApi.getPlacementDetail(placementId);
+  },
+  async jobLedgers(params: {
+    serviceTypeCode?: string;
+    search?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<JobLedgerListResponse> {
+    return (await apiClient.get<ApiEnvelope<JobLedgerListResponse>>('/finance/job-ledgers', { params: clean(params) })).data.data;
+  },
+  async jobLedgerDetail(jobId: string): Promise<JobLedgerDetail> {
+    return (await apiClient.get<ApiEnvelope<JobLedgerDetail>>(`/finance/job-ledgers/${jobId}`)).data.data;
   },
 };
 
