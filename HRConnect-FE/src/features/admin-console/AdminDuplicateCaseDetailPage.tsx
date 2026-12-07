@@ -13,6 +13,8 @@ import {
   ExportOutlined,
   FilePdfOutlined,
   FileTextOutlined,
+  FullscreenExitOutlined,
+  FullscreenOutlined,
   MinusCircleOutlined,
   ReloadOutlined,
 } from '@ant-design/icons';
@@ -214,6 +216,12 @@ const isPdfAttachment = (cv: AdminIdentityClaimCvDownloadUrl): boolean => {
   return mime === 'application/pdf' || mime.includes('pdf') || name.endsWith('.pdf');
 };
 
+/** Hides browser PDF sidebar thumbnails & top toolbar and fits page width cleanly without altering presigned signature. */
+const buildInlinePdfUrl = (url: string): string => {
+  const baseUrl = url.split('#')[0];
+  return `${baseUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`;
+};
+
 const DiffBadge: React.FC<{ state: DiffState }> = ({ state }) => {
   const meta = DIFF_META[state];
   return (
@@ -233,9 +241,13 @@ interface CvComparisonPaneProps {
   cvQuery: UseQueryResult<AdminIdentityClaimCvDownloadUrl, unknown>;
   isExpanded: boolean;
   onToggleExpand: () => void;
-  heightClass: string;
+  viewerClassName: string;
+  paneClassName?: string;
   isMutedTone: boolean;
 }
+
+const PANE_ACTION_BTN_CLASS =
+  'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 no-underline transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:cursor-not-allowed disabled:opacity-60';
 
 const CvComparisonPane: React.FC<CvComparisonPaneProps> = ({
   side,
@@ -244,83 +256,82 @@ const CvComparisonPane: React.FC<CvComparisonPaneProps> = ({
   cvQuery,
   isExpanded,
   onToggleExpand,
-  heightClass,
+  viewerClassName,
+  paneClassName = '',
   isMutedTone,
 }) => {
   const isPrimary = side === 'primary';
   const topBorderClass = isMutedTone
-    ? 'border-t-[3px] border-t-slate-400'
+    ? 'border-t-2 border-t-slate-400'
     : isPrimary
-      ? 'border-t-[3px] border-t-emerald-600'
-      : 'border-t-[3px] border-t-amber-500';
-  const headerBgClass = isMutedTone
-    ? 'bg-slate-50/80'
+      ? 'border-t-2 border-t-emerald-500'
+      : 'border-t-2 border-t-amber-500';
+  const pillClass = isMutedTone
+    ? 'border-slate-200 bg-slate-100 text-slate-700'
     : isPrimary
-      ? 'bg-emerald-50/60'
-      : 'bg-amber-50/60';
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+      : 'border-amber-200 bg-amber-50 text-amber-800';
   const cv = cvQuery.data;
   const pdf = cv ? isPdfAttachment(cv) : false;
 
   return (
     <div
       data-testid={`cv-pane-${side}`}
-      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs ${topBorderClass}`}
+      className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs ${topBorderClass} ${paneClassName}`}
     >
-      <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 ${headerBgClass}`}>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Tag color={isMutedTone ? 'default' : isPrimary ? 'green' : 'gold'} className="m-0 font-medium">
-              {badgeLabel}
-            </Tag>
-            <span className="truncate text-sm font-semibold text-slate-900">{party.fullName}</span>
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
-            <span>{formatPartyContact(party)}</span>
-            {cv?.fileName && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="max-w-[240px] truncate font-medium text-slate-700" title={cv.fileName}>
-                  {cv.fileName}
-                </span>
-              </>
-            )}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5 py-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${pillClass}`}
+          >
+            {badgeLabel}
+          </span>
+          <span className="truncate text-sm font-semibold text-slate-900" title={party.fullName}>
+            {party.fullName}
+          </span>
+          {cv?.fileName && (
+            <span className="hidden truncate text-xs text-slate-500 sm:inline" title={cv.fileName}>
+              · {cv.fileName}
+            </span>
+          )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          <Button
-            size="small"
-            icon={isExpanded ? <CompressOutlined /> : <ExpandOutlined />}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
             aria-pressed={isExpanded}
             onClick={onToggleExpand}
+            className={PANE_ACTION_BTN_CLASS}
           >
-            {isExpanded ? 'Về 2 cột' : 'Phóng rộng'}
-          </Button>
-          <Button
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={cvQuery.isFetching}
+            {isExpanded ? <CompressOutlined aria-hidden="true" /> : <ExpandOutlined aria-hidden="true" />}
+            <span>{isExpanded ? 'Về 2 cột' : 'Phóng rộng'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={cvQuery.isFetching}
             onClick={() => cvQuery.refetch()}
             aria-label={`Tải lại CV ${badgeLabel}`}
+            className={PANE_ACTION_BTN_CLASS}
           >
-            Tải lại
-          </Button>
+            <ReloadOutlined aria-hidden="true" spin={cvQuery.isFetching} />
+            <span>Tải lại</span>
+          </button>
           {cv?.downloadUrl && (
             <a
               href={cv.downloadUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Mở tab mới CV của ${party.fullName} (${badgeLabel})`}
-              className="inline-flex h-6 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 no-underline transition-colors hover:border-sky-600 hover:text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+              className={PANE_ACTION_BTN_CLASS}
             >
               <ExportOutlined aria-hidden="true" />
-              Mở tab mới
+              <span>Mở tab mới</span>
             </a>
           )}
         </div>
       </div>
 
-      <div className={`relative w-full overscroll-contain bg-slate-100 ${heightClass}`}>
+      <div className={`relative w-full overscroll-contain bg-slate-100 ${viewerClassName}`}>
         {cvQuery.isLoading ? (
           <div className="flex h-full flex-col justify-center bg-white p-6">
             <Skeleton active paragraph={{ rows: 10 }} />
@@ -342,7 +353,7 @@ const CvComparisonPane: React.FC<CvComparisonPaneProps> = ({
           pdf ? (
             <iframe
               title={`CV của ${party.fullName} (${badgeLabel})`}
-              src={cv.downloadUrl}
+              src={buildInlinePdfUrl(cv.downloadUrl)}
               className="h-full w-full border-0 bg-slate-100"
             />
           ) : (
@@ -506,12 +517,21 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
   const canView = useAuthStore((state) => state.hasPermission('candidate_duplicate.view'));
   const canResolve = useAuthStore((state) => state.hasPermission('candidate_duplicate.resolve'));
 
-  const [viewMode, setViewMode] = useState<'all' | 'cv-only'>('all');
+  const [isFullscreenCv, setIsFullscreenCv] = useState(false);
   const [expandedSide, setExpandedSide] = useState<'primary' | 'secondary' | null>(null);
   const [showAutoBlocked, setShowAutoBlocked] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
   const reasonInputRef = useRef<TextAreaRef>(null);
+
+  React.useEffect(() => {
+    if (!isFullscreenCv) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsFullscreenCv(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreenCv]);
 
   const backToList = () => navigate('/admin/candidate-identity-claims?tab=duplicates');
 
@@ -704,8 +724,8 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       reasonInputRef.current?.focus();
     };
 
-    if (viewMode !== 'all') {
-      setViewMode('all');
+    if (isFullscreenCv) {
+      setIsFullscreenCv(false);
       requestAnimationFrame(() => requestAnimationFrame(scrollAndFocus));
     } else {
       scrollAndFocus();
@@ -825,8 +845,6 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
   ];
 
   const totalPrimarySubmissions = primaryLeftSubmissions.length + primaryRightSubmissions.length;
-  const cvPaneHeightClass =
-    viewMode === 'cv-only' ? 'h-[calc(100vh-230px)] min-h-[640px]' : 'h-[68vh] min-h-[540px]';
 
   return (
     <div className="space-y-5">
@@ -861,36 +879,13 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="Chế độ hiển thị"
-              className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1"
+            <Button
+              icon={<FullscreenOutlined aria-hidden="true" />}
+              aria-pressed={isFullscreenCv}
+              onClick={() => setIsFullscreenCv(true)}
             >
-              <button
-                type="button"
-                aria-pressed={viewMode === 'all'}
-                onClick={() => setViewMode('all')}
-                className={`min-h-[32px] cursor-pointer rounded-lg border-0 px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${
-                  viewMode === 'all'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'bg-transparent text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Tất cả
-              </button>
-              <button
-                type="button"
-                aria-pressed={viewMode === 'cv-only'}
-                onClick={() => setViewMode('cv-only')}
-                className={`min-h-[32px] cursor-pointer rounded-lg border-0 px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${
-                  viewMode === 'cv-only'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'bg-transparent text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Chỉ so sánh 2 CV
-              </button>
-            </div>
+              Toàn màn hình 2 CV
+            </Button>
 
             {!isCaseClosed && canResolve && (
               <Button type="primary" onClick={handleJumpToDecision}>
@@ -920,7 +915,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       )}
 
       {/* ── Tín hiệu phát hiện trùng ──────────────────────────────────────── */}
-      {viewMode === 'all' && currentDetail.signals.length > 0 && (
+      {!isFullscreenCv && currentDetail.signals.length > 0 && (
         <section aria-labelledby="duplicate-signals-heading" className="space-y-2.5">
           <h2 id="duplicate-signals-heading" className="m-0 text-sm font-semibold text-slate-900">
             Tín hiệu phát hiện trùng ({currentDetail.signals.length})
@@ -950,7 +945,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       )}
 
       {/* ── Tầng 1: Đối chiếu thông tin 2 hồ sơ đối xứng 50/50 ───────────── */}
-      {viewMode === 'all' && (
+      {!isFullscreenCv && (
         <section aria-labelledby="duplicate-profile-compare-heading" className="space-y-2.5">
           <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
             So sánh thông tin 2 hồ sơ đối xứng
@@ -961,10 +956,10 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
             <div className="grid grid-cols-1 border-b border-slate-200 md:grid-cols-[minmax(0,1fr)_136px_minmax(0,1fr)]">
               <div
                 data-testid="party-header-primary"
-                className={`p-4 ${
+                className={`bg-white p-4 ${
                   isDismissed
-                    ? 'border-t-[3px] border-t-slate-400 bg-slate-50/70'
-                    : 'border-t-[3px] border-t-emerald-600 bg-emerald-50/70'
+                    ? 'border-t-2 border-t-slate-400'
+                    : 'border-t-2 border-t-emerald-500'
                 }`}
               >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -978,7 +973,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
 
               <div
                 aria-hidden="true"
-                className="hidden flex-col items-center justify-center border-x border-slate-200 bg-slate-50/80 px-2 py-3 text-center text-xs font-medium text-slate-600 md:flex"
+                className="hidden flex-col items-center justify-center border-x border-slate-200 bg-slate-50/70 px-2 py-3 text-center text-xs font-medium text-slate-600 md:flex"
               >
                 <span className="text-[11px] font-semibold text-slate-500">Đối chiếu</span>
                 {!isDismissed && <span className="mt-1 text-emerald-700">← Gộp về gốc</span>}
@@ -986,10 +981,10 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
 
               <div
                 data-testid="party-header-secondary"
-                className={`border-t border-slate-200 p-4 md:border-t-[3px] ${
+                className={`border-t border-slate-200 bg-white p-4 md:border-t-2 ${
                   isCaseClosed
-                    ? 'border-t-slate-400 bg-slate-50/70'
-                    : 'border-t-amber-500 bg-amber-50/70'
+                    ? 'border-t-slate-400'
+                    : 'border-t-amber-500'
                 }`}
               >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -1046,17 +1041,73 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       )}
 
       {/* ── Tầng 2: Xem 2 CV song song trực tiếp 50/50 ────────────────────── */}
-      <section aria-labelledby="duplicate-cv-compare-heading" className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="duplicate-cv-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
-            So sánh CV song song trực tiếp
-          </h2>
-          <span className="text-xs text-slate-500">
-            Liên kết xem CV có hiệu lực 5 phút; dùng nút Tải lại trên từng khung nếu hết hạn.
-          </span>
-        </div>
+      <section
+        aria-labelledby="duplicate-cv-compare-heading"
+        className={
+          isFullscreenCv
+            ? 'fixed inset-0 z-50 flex flex-col bg-slate-100'
+            : 'space-y-2.5'
+        }
+      >
+        {isFullscreenCv ? (
+          <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsFullscreenCv(false)}
+                className={PANE_ACTION_BTN_CLASS}
+              >
+                <FullscreenExitOutlined aria-hidden="true" />
+                <span>Thoát toàn màn hình</span>
+              </button>
+              <h2 id="duplicate-cv-compare-heading" className="m-0 truncate text-sm font-semibold text-slate-900">
+                So sánh 2 CV song song · {primary.fullName} vs {secondary.fullName}
+              </h2>
+              {currentDetail.job && (
+                <span className="hidden truncate text-xs text-slate-500 lg:inline">
+                  ({currentDetail.job.title})
+                </span>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {!isCaseClosed && canResolve && (
+                <Button size="small" type="primary" onClick={handleJumpToDecision}>
+                  Đi tới quyết định
+                </Button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  primaryCv.refetch();
+                  secondaryCv.refetch();
+                }}
+                className={PANE_ACTION_BTN_CLASS}
+              >
+                <ReloadOutlined aria-hidden="true" spin={primaryCv.isFetching || secondaryCv.isFetching} />
+                <span>Tải lại 2 CV</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="duplicate-cv-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
+              So sánh CV song song trực tiếp
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-slate-500">
+                Liên kết xem CV có hiệu lực 5 phút; dùng nút Tải lại trên từng khung nếu hết hạn.
+              </span>
+            </div>
+          </div>
+        )}
 
-        <div className={`grid grid-cols-1 gap-4 ${expandedSide ? '' : 'lg:grid-cols-2'}`}>
+        <div
+          className={
+            isFullscreenCv
+              ? `grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 ${expandedSide ? '' : 'lg:grid-cols-2'}`
+              : `grid grid-cols-1 gap-3 ${expandedSide ? '' : 'lg:grid-cols-2'}`
+          }
+        >
           {(!expandedSide || expandedSide === 'primary') && (
             <CvComparisonPane
               side="primary"
@@ -1065,7 +1116,8 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
               cvQuery={primaryCv}
               isExpanded={expandedSide === 'primary'}
               onToggleExpand={() => setExpandedSide((cur) => (cur === 'primary' ? null : 'primary'))}
-              heightClass={cvPaneHeightClass}
+              viewerClassName={isFullscreenCv ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
+              paneClassName={isFullscreenCv ? 'h-full min-h-0' : ''}
               isMutedTone={isDismissed}
             />
           )}
@@ -1078,7 +1130,8 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
               cvQuery={secondaryCv}
               isExpanded={expandedSide === 'secondary'}
               onToggleExpand={() => setExpandedSide((cur) => (cur === 'secondary' ? null : 'secondary'))}
-              heightClass={cvPaneHeightClass}
+              viewerClassName={isFullscreenCv ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
+              paneClassName={isFullscreenCv ? 'h-full min-h-0' : ''}
               isMutedTone={isCaseClosed}
             />
           )}
@@ -1086,7 +1139,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       </section>
 
       {/* ── Tầng 3: Lịch sử lượt nộp đặt song song theo 2 hồ sơ ─────────── */}
-      {viewMode === 'all' && (
+      {!isFullscreenCv && (
         <section aria-labelledby="duplicate-submissions-heading" className="space-y-2.5">
           <div>
             <h2 id="duplicate-submissions-heading" className="m-0 text-sm font-semibold text-slate-900">
@@ -1159,7 +1212,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       )}
 
       {/* ── Tầng 4: Xem trước hợp nhất & Quyết định ──────────────────────── */}
-      {viewMode === 'all' && !isCaseClosed && canResolve && (
+      {!isFullscreenCv && !isCaseClosed && canResolve && (
         <section id="duplicate-decision-panel" aria-labelledby="duplicate-decision-heading">
           <Surface padded className="border border-slate-200">
             <h2 id="duplicate-decision-heading" className="mb-4 mt-0 text-base font-semibold text-slate-900">
