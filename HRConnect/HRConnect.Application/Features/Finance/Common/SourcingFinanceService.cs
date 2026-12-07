@@ -80,6 +80,7 @@ public sealed class SourcingFinanceService : ISourcingFinanceService
     private readonly IAdminBusinessSettings _settings;
     private readonly ILogger<SourcingFinanceService> _logger;
     private readonly IAppNotifier? _notifier;
+    private readonly IAffiliateCommissionBonusService? _bonusService;
 
     public SourcingFinanceService(
         IFinanceRepository financeRepository,
@@ -87,7 +88,8 @@ public sealed class SourcingFinanceService : ISourcingFinanceService
         IAuditLogService auditLogService,
         IAdminBusinessSettings settings,
         ILogger<SourcingFinanceService> logger,
-        IAppNotifier? notifier = null)
+        IAppNotifier? notifier = null,
+        IAffiliateCommissionBonusService? bonusService = null)
     {
         _financeRepository = financeRepository;
         _deliveries = deliveries;
@@ -95,6 +97,7 @@ public sealed class SourcingFinanceService : ISourcingFinanceService
         _settings = settings;
         _logger = logger;
         _notifier = notifier;
+        _bonusService = bonusService;
     }
 
     public async Task<ServiceFee?> EnsureDepositAsync(
@@ -352,7 +355,16 @@ public sealed class SourcingFinanceService : ISourcingFinanceService
         // Fund = fee × share; per CV = fund ÷ sourcing target = price per CV × share.
         var sharePercent = await _settings.GetDecimalAsync(BusinessSettingKeys.CvSourcingAffiliateSharePercent, cancellationToken);
         var pricePerCv = job.SourcingPricePerCv!.Value;
-        var amount = Round(pricePerCv * sharePercent / 100m);
+        var baseAmount = Round(pricePerCv * sharePercent / 100m);
+        var bonus = _bonusService == null
+            ? null
+            : await _bonusService.CalculateAsync(
+                attribution.AffiliateId,
+                delivery.ApplicationId,
+                baseAmount,
+                pricePerCv,
+                cancellationToken);
+        var amount = bonus?.FinalCommissionAmount ?? baseAmount;
         var now = DateTime.UtcNow;
         var commission = new Commission
         {
@@ -377,6 +389,17 @@ public sealed class SourcingFinanceService : ISourcingFinanceService
                 pricePerCv,
                 sharePercent,
                 sourcingTarget = job.SourcingTarget,
+                baseCommissionAmount = baseAmount,
+                affiliateTierCode = bonus?.AffiliateTierCode,
+                affiliateTierLabel = bonus?.AffiliateTierLabel,
+                tierBonusPercent = bonus?.TierBonusPercent ?? 0m,
+                tierBonusAmount = bonus?.TierBonusAmount ?? 0m,
+                cvMatchScore = bonus?.CvMatchScore,
+                cvMatchTier = bonus?.CvMatchTier,
+                cvQualityBonusPercent = bonus?.CvQualityBonusPercent ?? 0m,
+                cvQualityBonusAmount = bonus?.CvQualityBonusAmount ?? 0m,
+                totalBonusPercent = bonus?.TotalBonusPercent ?? 0m,
+                finalCommissionAmount = amount,
                 amount
             }, SnapshotJson),
             CalculatedAt = now,

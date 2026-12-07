@@ -57,17 +57,20 @@ public sealed class PlacementFinanceService : IPlacementFinanceService
     private readonly IAuditLogService _auditLogService;
     private readonly IAdminBusinessSettings _settings;
     private readonly ILogger<PlacementFinanceService> _logger;
+    private readonly IAffiliateCommissionBonusService? _bonusService;
 
     public PlacementFinanceService(
         IFinanceRepository financeRepository,
         IAuditLogService auditLogService,
         IAdminBusinessSettings settings,
-        ILogger<PlacementFinanceService> logger)
+        ILogger<PlacementFinanceService> logger,
+        IAffiliateCommissionBonusService? bonusService = null)
     {
         _financeRepository = financeRepository;
         _auditLogService = auditLogService;
         _settings = settings;
         _logger = logger;
+        _bonusService = bonusService;
     }
 
     public async Task<PlacementFinanceResult> InitializeAsync(
@@ -154,17 +157,27 @@ public sealed class PlacementFinanceService : IPlacementFinanceService
         else
         {
             var rule = await _financeRepository.GetActiveCommissionRuleAsync(context.ServiceTypeId, now, cancellationToken);
-            var amount = rule == null ? null : CalculateCommission(rule, commissionBaseFee);
+            var baseAmount = rule == null ? null : CalculateCommission(rule, commissionBaseFee);
             if (rule == null)
             {
                 warnings.Add("NO_ACTIVE_COMMISSION_RULE");
             }
-            else if (amount == null)
+            else if (baseAmount == null)
             {
                 warnings.Add("COMMISSION_BASE_MISSING");
             }
             else
             {
+                var bonus = _bonusService == null
+                    ? null
+                    : await _bonusService.CalculateAsync(
+                        attribution.AffiliateId,
+                        context.ApplicationId,
+                        baseAmount.Value,
+                        commissionBaseFee.Amount,
+                        cancellationToken);
+                var finalAmount = bonus?.FinalCommissionAmount ?? baseAmount.Value;
+
                 commission = new Commission
                 {
                     CommissionId = Guid.NewGuid(),
@@ -173,7 +186,7 @@ public sealed class PlacementFinanceService : IPlacementFinanceService
                     CommissionRuleId = rule.CommissionRuleId,
                     MilestoneType = CommissionMilestoneCodes.WarrantyPassed,
                     BaseAmount = IsPercent(rule) ? commissionBaseFee.Amount : null,
-                    Amount = amount.Value,
+                    Amount = finalAmount,
                     Status = CommissionStates.InWarranty,
                     RuleSnapshot = JsonSerializer.Serialize(new
                     {
@@ -190,7 +203,18 @@ public sealed class PlacementFinanceService : IPlacementFinanceService
                         currencyCode = commissionBaseFee.CurrencyCode,
                         rateType = rule.RateType,
                         rateValue = rule.RateValue,
-                        commissionAmount = amount.Value,
+                        baseCommissionAmount = baseAmount.Value,
+                        affiliateTierCode = bonus?.AffiliateTierCode,
+                        affiliateTierLabel = bonus?.AffiliateTierLabel,
+                        tierBonusPercent = bonus?.TierBonusPercent ?? 0m,
+                        tierBonusAmount = bonus?.TierBonusAmount ?? 0m,
+                        cvMatchScore = bonus?.CvMatchScore,
+                        cvMatchTier = bonus?.CvMatchTier,
+                        cvQualityBonusPercent = bonus?.CvQualityBonusPercent ?? 0m,
+                        cvQualityBonusAmount = bonus?.CvQualityBonusAmount ?? 0m,
+                        totalBonusPercent = bonus?.TotalBonusPercent ?? 0m,
+                        finalCommissionAmount = finalAmount,
+                        commissionAmount = finalAmount,
                         isReplacement,
                         replacementSourceServiceFeeId = isReplacement ? (Guid?)commissionBaseFee.ServiceFeeId : null,
                         stage = "candidate_started_work_on_hold_during_warranty",

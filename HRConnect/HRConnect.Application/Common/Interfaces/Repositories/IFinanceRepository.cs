@@ -197,4 +197,12 @@ public interface IFinanceRepository
         Task.FromResult(new HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData(
             Array.Empty<Job>(), Array.Empty<ServiceFee>(), Array.Empty<JobPostingFee>(),
             Array.Empty<Commission>(), Array.Empty<Payout>()));
+
+    /// <summary>Latest performance rating label (EXCELLENT / GOOD / AVERAGE / LOW / NEW) of an affiliate.</summary>
+    Task<string?> GetLatestAffiliateRatingLabelAsync(Guid affiliateId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <summary>Latest COMPLETED AI match score and tier for an application.</summary>
+    Task<(decimal? MatchScore, string? MatchTier)?> GetLatestCompletedAiMatchAsync(Guid applicationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<(decimal? MatchScore, string? MatchTier)?>(null);
 }

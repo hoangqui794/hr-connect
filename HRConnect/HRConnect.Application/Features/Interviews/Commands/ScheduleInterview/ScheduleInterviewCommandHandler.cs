@@ -9,6 +9,7 @@ using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
 using HRConnect.Application.Features.Interviews.Common;
 using HRConnect.Application.Features.Recruitment.Common;
+using HRConnect.Application.Features.Reports.Common;
 using HRConnect.Domain.Entities;
 using HRConnect.Domain.Constants;
 using MediatR;
@@ -26,6 +27,7 @@ public class ScheduleInterviewCommandHandler : IRequestHandler<ScheduleInterview
     private readonly IAuditLogService _auditLogService;
     private readonly INotificationRepository? _notificationRepository;
     private readonly ICandidateRecruitmentDeliveryService? _candidateDeliveryService;
+    private readonly IAffiliatePerformanceCalculationService? _performanceCalculationService;
 
     public ScheduleInterviewCommandHandler(
         IInterviewRepository interviewRepository,
@@ -35,7 +37,8 @@ public class ScheduleInterviewCommandHandler : IRequestHandler<ScheduleInterview
         ILogger<ScheduleInterviewCommandHandler> logger,
         IAuditLogService auditLogService,
         INotificationRepository? notificationRepository = null,
-        ICandidateRecruitmentDeliveryService? candidateDeliveryService = null)
+        ICandidateRecruitmentDeliveryService? candidateDeliveryService = null,
+        IAffiliatePerformanceCalculationService? performanceCalculationService = null)
     {
         _interviewRepository = interviewRepository;
         _applicationRepository = applicationRepository;
@@ -45,6 +48,7 @@ public class ScheduleInterviewCommandHandler : IRequestHandler<ScheduleInterview
         _auditLogService = auditLogService;
         _notificationRepository = notificationRepository;
         _candidateDeliveryService = candidateDeliveryService;
+        _performanceCalculationService = performanceCalculationService;
     }
 
     public async Task<ScheduleInterviewResponse> Handle(ScheduleInterviewCommand request, CancellationToken cancellationToken)
@@ -277,6 +281,13 @@ public class ScheduleInterviewCommandHandler : IRequestHandler<ScheduleInterview
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (_performanceCalculationService != null && application.Attribution != null)
+        {
+            await _performanceCalculationService.RecalculateCurrentPeriodsSafeAsync(
+                application.Attribution.AffiliateId,
+                cancellationToken);
+        }
 
         return new ScheduleInterviewResponse
         {

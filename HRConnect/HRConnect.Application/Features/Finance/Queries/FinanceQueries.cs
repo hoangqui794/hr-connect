@@ -3,6 +3,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Finance.Common;
 using HRConnect.Application.Features.Placements.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Domain.Constants;
@@ -56,13 +57,26 @@ public sealed record ServiceFeeSummaryDto(
     string CurrencyCode,
     IReadOnlyList<ServiceFeeCurrencySummaryDto>? CurrencyBreakdowns = null);
 
+public sealed record CommissionBonusBreakdownDto(
+    decimal BaseCommissionAmount,
+    string AffiliateTierCode,
+    string AffiliateTierLabel,
+    decimal TierBonusPercent,
+    decimal TierBonusAmount,
+    decimal? CvMatchScore,
+    string? CvMatchTier,
+    decimal CvQualityBonusPercent,
+    decimal CvQualityBonusAmount,
+    decimal TotalBonusPercent);
+
 /// <summary>PlacementId is set for HEADHUNT_COD; SourcingDeliveryId for CV_SOURCING (one per accepted CV).</summary>
 public sealed record CommissionDto(
     Guid CommissionId, Guid? PlacementId, Guid AttributionId, Guid AffiliateId, string? AffiliateName, string? JobTitle,
     string? CandidateName, decimal Amount, decimal? BaseAmount, string Status, string? MilestoneType,
     DateOnly? WarrantyEndDate, string? WarrantyStatus, string? ServiceFeeStatus, DateTime? ApprovedAt, DateTime CreatedAt,
     AffiliateBankDto? AffiliateBank = null, Guid? SourcingDeliveryId = null, Guid? JobId = null,
-    Guid? ReplacementSlotId = null, string? ReplacementSlotStatus = null, DateTime? ReplacementExpiresAt = null);
+    Guid? ReplacementSlotId = null, string? ReplacementSlotStatus = null, DateTime? ReplacementExpiresAt = null,
+    CommissionBonusBreakdownDto? BonusBreakdown = null);
 
 /// <summary>Where to transfer the commission. Only returned to users who record payouts.</summary>
 public sealed record AffiliateBankDto(string? BankName, string? BankAccountNumber, string? BankAccountHolder, string? BankBranch);
@@ -323,8 +337,27 @@ public sealed class FinanceQueryHandlers :
                 c.Placement?.Application?.JobId ?? c.SourcingDelivery?.JobId,
                 slot?.ReplacementSlotId,
                 slot?.Status,
-                slot?.ExpiresAt);
+                slot?.ExpiresAt,
+                MapBonusBreakdown(c.CalculationSnapshot));
         }).ToList(), total, page, pageSize);
+    }
+
+    private static CommissionBonusBreakdownDto? MapBonusBreakdown(string? calculationSnapshot)
+    {
+        var parsed = AffiliateCommissionBonusService.TryParseSnapshot(calculationSnapshot);
+        return parsed == null
+            ? null
+            : new CommissionBonusBreakdownDto(
+                parsed.BaseCommissionAmount,
+                parsed.AffiliateTierCode,
+                parsed.AffiliateTierLabel,
+                parsed.TierBonusPercent,
+                parsed.TierBonusAmount,
+                parsed.CvMatchScore,
+                parsed.CvMatchTier,
+                parsed.CvQualityBonusPercent,
+                parsed.CvQualityBonusAmount,
+                parsed.TotalBonusPercent);
     }
 
     private static string ResolveSourcingFeeStatus(IEnumerable<ServiceFee> fees)

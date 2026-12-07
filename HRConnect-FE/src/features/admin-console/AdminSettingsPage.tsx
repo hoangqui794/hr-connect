@@ -125,9 +125,9 @@ const GROUPS: GroupMeta[] = [
 
 const POSTING_PACKAGES_ID = 'settings-posting-packages';
 const anchorId = (code: string) => `settings-${code.toLowerCase()}`;
-const LONG_DESCRIPTION = 110;
+const LONG_DESCRIPTION = 95;
 
-/** Individual Setting Card with clear boundary and separated value block */
+/** Individual Setting Tile — compact square-ish card for multi-column Bento grid */
 const SettingRow: React.FC<{
   setting: BusinessSetting;
   onEdit: () => void;
@@ -137,100 +137,111 @@ const SettingRow: React.FC<{
   const long = s.description.length > LONG_DESCRIPTION;
 
   return (
-    <li className="rounded-xl border border-solid border-black/[0.08] bg-white p-4 sm:p-5 hover:border-black/[0.16] transition-[border-color] duration-150">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
-        {/* Left: Thông tin & Quy định chi tiết */}
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-[16px] font-semibold text-[#111827] tracking-tight">{s.label}</span>
-            {s.isOverridden ? (
-              <span className="inline-flex items-center rounded-full border border-solid border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                Đã đổi · mặc định {formatNumber(s.defaultValue)} {s.unit}
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded-full border border-solid border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                Mặc định
-              </span>
-            )}
-          </div>
-
-          <p
-            className={`m-0 text-[13.5px] leading-relaxed text-slate-600 ${
-              long && !expanded ? 'line-clamp-2' : ''
-            }`}
-          >
-            {s.description}
-          </p>
-
-          {long && (
-            <button
-              type="button"
-              className="cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-semibold text-sky-600 hover:text-sky-800 hover:underline"
-              onClick={() => setExpanded((v) => !v)}
-              aria-expanded={expanded}
-            >
-              {expanded ? 'Thu gọn' : 'Xem thêm'}
-            </button>
-          )}
-
-          {/* Quy định kỹ thuật & căn cứ */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500 pt-1">
-            <span className="inline-flex items-center rounded-md bg-slate-100/80 px-2.5 py-1 text-slate-700 font-medium">
-              Giới hạn:&nbsp;<strong className="text-[#111827] font-semibold">{formatNumber(s.min)} – {formatNumber(s.max)} {s.unit}</strong>
+    <li
+      className={`group flex h-full flex-col rounded-xl border border-solid bg-white p-4 transition-all duration-150 hover:shadow-sm ${
+        s.isOverridden
+          ? 'border-amber-200/90 hover:border-amber-300'
+          : 'border-black/[0.08] hover:border-slate-300'
+      }`}
+    >
+      {/* Top Row: Status badge + quick action buttons */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          {s.isOverridden ? (
+            <span className="inline-flex items-center rounded-full border border-solid border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+              Đã đổi · mặc định {formatNumber(s.defaultValue)} {s.unit}
             </span>
-            {s.source && (
-              <span className="inline-flex items-center rounded-md bg-slate-50 px-2.5 py-1 text-slate-500 border border-solid border-slate-200/70">
-                Căn cứ:&nbsp;<span className="italic text-slate-600">{s.source}</span>
-              </span>
-            )}
-          </div>
-
-          {s.isOverridden && s.updatedAt && (
-            <div className="text-xs text-slate-500 pt-1 border-0 border-t border-solid border-slate-100">
-              Sửa {s.updatedByName ? `bởi ${s.updatedByName} ` : ''}lúc{' '}
-              <strong className="text-slate-700 font-medium">
-                {dayjs(s.updatedAt).format('HH:mm DD/MM/YYYY')}
-              </strong>
-            </div>
+          ) : (
+            <span className="inline-flex items-center rounded-full border border-solid border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+              Mặc định
+            </span>
           )}
         </div>
 
-        {/* Right: Hộp Giá trị áp dụng & Nút hành động riêng biệt */}
-        <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-3 shrink-0 rounded-xl border border-solid border-black/[0.08] bg-[#F9FAFC] px-5 py-3.5 min-w-[180px] text-center">
-          <div>
-            <div className="text-[11.5px] font-medium text-[#6B7487]">
-              Giá trị hiện tại
-            </div>
-            <div className="mt-0.5 text-2xl font-semibold text-[#111827] tabular-nums tracking-[-0.02em]">
-              {formatNumber(s.value)}{' '}
-              <span className="text-sm font-medium text-[#6B7487]">{s.unit}</span>
-            </div>
-          </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {s.isOverridden && (
+            <Tooltip title="Khôi phục về giá trị mặc định ban đầu">
+              <button
+                type="button"
+                onClick={onRestore}
+                aria-label={`Khôi phục mặc định ${s.label}`}
+                className="inline-flex h-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-amber-200 bg-amber-50 px-2 text-[11.5px] font-medium text-amber-800 transition-colors hover:bg-amber-100"
+              >
+                Khôi phục
+              </button>
+            </Tooltip>
+          )}
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Sửa ${s.label}`}
+            className="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-lg border border-solid border-black/[0.1] bg-white px-2.5 text-[11.5px] font-medium text-[#111827] transition-[background-color,border-color,color] duration-150 hover:border-[color:var(--console-accent)]/40 hover:bg-[color:var(--console-accent-soft)] hover:text-[color:var(--console-accent-strong)]"
+          >
+            <EditOutlined className="text-[11px] text-slate-400" />
+            <span>Sửa</span>
+          </button>
+        </div>
+      </div>
 
-          <div className="flex items-center gap-2 w-full justify-center pt-1 border-0 lg:border-t border-solid border-black/[0.08]">
-            {s.isOverridden && (
-              <Tooltip title="Khôi phục về giá trị mặc định ban đầu theo tài liệu mô hình kinh doanh">
-                <button
-                  type="button"
-                  onClick={onRestore}
-                  aria-label={`Khôi phục mặc định ${s.label}`}
-                  className="inline-flex items-center justify-center h-8 px-2.5 rounded-lg border border-solid border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium cursor-pointer transition-colors"
-                >
-                  Khôi phục
-                </button>
-              </Tooltip>
-            )}
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label={`Sửa ${s.label}`}
-              className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-lg border border-solid border-black/[0.1] bg-white hover:bg-[color:var(--console-accent-soft)] hover:border-[color:var(--console-accent)]/40 text-[#111827] hover:text-[color:var(--console-accent-strong)] text-xs font-medium cursor-pointer transition-[background-color,border-color,color] duration-150"
-            >
-              <EditOutlined className="text-xs text-slate-400" />
-              <span>Sửa</span>
-            </button>
+      {/* Title */}
+      <h3 className="m-0 mt-3 text-[14.5px] font-semibold leading-snug tracking-tight text-[#111827]">
+        {s.label}
+      </h3>
+
+      {/* Highlighted Value Box */}
+      <div className="mt-2.5 flex items-baseline justify-between gap-2 rounded-xl border border-solid border-slate-200/75 bg-[#F8FAFC] px-3.5 py-2.5">
+        <div className="min-w-0">
+          <div className="text-[10.5px] font-medium uppercase tracking-wide text-[#6B7487]">
+            Giá trị hiện tại
+          </div>
+          <div className="mt-0.5 text-2xl font-bold tabular-nums tracking-[-0.02em] text-[#111827]">
+            {formatNumber(s.value)}{' '}
+            <span className="text-xs font-medium text-[#6B7487]">{s.unit}</span>
           </div>
         </div>
+        <span className="shrink-0 rounded-md bg-white px-2 py-1 text-[11px] font-medium text-slate-600 border border-solid border-slate-200/70">
+          {formatNumber(s.min)} – {formatNumber(s.max)} {s.unit}
+        </span>
+      </div>
+
+      {/* Description */}
+      <p
+        className={`m-0 mt-2.5 text-[12.5px] leading-relaxed text-slate-600 ${
+          long && !expanded ? 'line-clamp-2' : ''
+        }`}
+      >
+        {s.description}
+      </p>
+
+      {long && (
+        <button
+          type="button"
+          className="mt-1 self-start cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-sky-600 hover:text-sky-800 hover:underline"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+        >
+          {expanded ? 'Thu gọn' : 'Xem thêm'}
+        </button>
+      )}
+
+      {/* Footer Meta (aligned at bottom of every tile) */}
+      <div className="mt-auto pt-3 space-y-1.5">
+        {s.source && (
+          <div
+            className="truncate border-0 border-t border-solid border-slate-100 pt-2 text-[11px] italic text-slate-500"
+            title={`Căn cứ: ${s.source}`}
+          >
+            Căn cứ: {s.source}
+          </div>
+        )}
+        {s.isOverridden && s.updatedAt && (
+          <div className="text-[11px] text-slate-500">
+            Sửa {s.updatedByName ? `bởi ${s.updatedByName} ` : ''}lúc{' '}
+            <strong className="font-medium text-slate-700">
+              {dayjs(s.updatedAt).format('HH:mm DD/MM/YYYY')}
+            </strong>
+          </div>
+        )}
       </div>
     </li>
   );
@@ -350,7 +361,7 @@ export const AdminSettingsPage: React.FC = () => {
           <div className="mt-2 text-2xl font-semibold text-[#111827] tabular-nums tracking-[-0.02em]">
             {totalCount}
           </div>
-          <div className="mt-1 text-[11.5px] text-[#6B7487]">10 phân hệ cấu hình</div>
+          <div className="mt-1 text-[11.5px] text-[#6B7487]">{groups.length} phân hệ cấu hình</div>
         </div>
 
         <div className="rounded-xl border border-solid border-emerald-200/90 bg-emerald-50/40 p-4">
@@ -583,7 +594,7 @@ export const AdminSettingsPage: React.FC = () => {
                             {g.code === 'AI_SCORING' ? (
                               <AiScoringSettingsCard items={g.items} />
                             ) : (
-                              <ul className="m-0 list-none space-y-3 p-0">
+                              <ul className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-2 xl:grid-cols-3">
                                 {g.items.map((s) => (
                                   <SettingRow
                                     key={s.key}
