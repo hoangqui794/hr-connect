@@ -20,7 +20,10 @@ import {
   PhoneOutlined,
   ReloadOutlined,
   SafetyCertificateOutlined,
+  StopOutlined,
+  TeamOutlined,
   ThunderboltFilled,
+  TrophyOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { adminIdentityClaimApi } from '@/services/api/mf02/adminIdentityClaimApi';
@@ -573,8 +576,16 @@ interface SubmissionColumnProps {
   submissions: Array<AdminCandidateDuplicateSubmission & { orderIndex: number }>;
   variant: 'primary' | 'secondary';
   isMerged: boolean;
-  isMutedTone: boolean;
+  isCaseClosed: boolean;
 }
+
+const CONSENT_DOT_CLASS: Record<string, string> = {
+  CONFIRMED: 'bg-emerald-600',
+  PENDING: 'bg-amber-500',
+  REJECTED: 'bg-rose-500',
+  REPORTED_UNAUTHORIZED: 'bg-rose-600',
+  EXPIRED: 'bg-slate-400',
+};
 
 const SubmissionColumn: React.FC<SubmissionColumnProps> = ({
   title,
@@ -582,113 +593,167 @@ const SubmissionColumn: React.FC<SubmissionColumnProps> = ({
   submissions,
   variant,
   isMerged,
-  isMutedTone,
+  isCaseClosed,
 }) => {
   const isPrimary = variant === 'primary';
+  const theme = isPrimary
+    ? {
+        cardBorder: 'border-emerald-200/90 border-t-[3px] border-t-emerald-500',
+        headerBg: 'bg-gradient-to-r from-emerald-50 via-emerald-50/70 to-teal-50/40 border-b border-emerald-100',
+        countPill: 'bg-emerald-600 text-white',
+      }
+    : isCaseClosed
+      ? {
+          cardBorder: 'border-blue-200/90 border-t-[3px] border-t-blue-500',
+          headerBg: 'bg-gradient-to-r from-blue-50 via-blue-50/60 to-indigo-50/40 border-b border-blue-100',
+          countPill: 'bg-blue-600 text-white',
+        }
+      : {
+          cardBorder: 'border-amber-200/90 border-t-[3px] border-t-amber-500',
+          headerBg: 'bg-gradient-to-r from-amber-50 via-amber-50/70 to-orange-50/40 border-b border-amber-100',
+          countPill: 'bg-amber-500 text-white',
+        };
+
   return (
-    <div
-      className={`rounded-2xl border border-slate-200 bg-white p-4 ${
-        isMutedTone
-          ? 'border-t-[3px] border-t-slate-400'
-          : isPrimary
-            ? 'border-t-[3px] border-t-emerald-600'
-            : 'border-t-[3px] border-t-amber-500'
-      }`}
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-        <div>
-          <div className="text-sm font-semibold text-slate-900">
+    <div className={`overflow-hidden rounded-xl border border-solid bg-white shadow-xs ${theme.cardBorder}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 ${theme.headerBg}`}>
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-[#111827]">
             {title} ({submissions.length})
           </div>
-          <div className="text-xs text-slate-500 tabular-nums">
+          <div className="mt-0.5 truncate text-xs text-[#4B5565] tabular-nums">
             {party.fullName} · {formatPartyContact(party)}
           </div>
         </div>
-        <Tag color={isMutedTone ? 'default' : isPrimary ? 'green' : 'gold'} className="m-0">
-          {isPrimary ? 'Bên trái' : 'Bên phải'}
-        </Tag>
+        <span
+          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${theme.countPill}`}
+        >
+          {submissions.length} lượt nộp
+        </span>
       </div>
 
-      {submissions.length === 0 ? (
-        <div className="rounded-xl bg-slate-50 px-3 py-5 text-center text-xs text-slate-500">
-          Không có lượt nộp chính nào gắn với hồ sơ này.
-        </div>
-      ) : (
-        <ul className="m-0 list-none space-y-2.5 p-0">
-          {submissions.map((sub) => {
-            const statusMeta = SUBMISSION_STATUS_LABELS[sub.status];
-            const isDimmed =
-              sub.status === 'BLOCKED_DUPLICATE' || sub.status === 'CANCELLED' || sub.status === 'EXPIRED';
-            const attrLabel = sub.attributionStatus
-              ? ATTRIBUTION_LABELS[sub.attributionStatus] ?? sub.attributionStatus
-              : 'Chưa ghi nhận';
-            const commLabels = sub.commissionStatuses.map((s) => COMMISSION_LABELS[s] ?? s);
-            const isActiveAttribution = sub.attributionStatus === 'ACTIVE';
+      <div className="p-4">
+        {submissions.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">
+            Không có lượt nộp chính nào gắn với hồ sơ này.
+          </div>
+        ) : (
+          <ul className="m-0 list-none space-y-3 p-0">
+            {submissions.map((sub) => {
+              const statusMeta = SUBMISSION_STATUS_LABELS[sub.status];
+              const isDimmed =
+                sub.status === 'BLOCKED_DUPLICATE' || sub.status === 'CANCELLED' || sub.status === 'EXPIRED';
+              const attrLabel = sub.attributionStatus
+                ? ATTRIBUTION_LABELS[sub.attributionStatus] ?? sub.attributionStatus
+                : 'Chưa ghi nhận';
+              const commLabels = sub.commissionStatuses.map((s) => COMMISSION_LABELS[s] ?? s);
+              const isActiveAttribution = sub.attributionStatus === 'ACTIVE';
+              const isAffiliateSource = sub.source === 'AFFILIATE';
 
-            return (
-              <li
-                key={sub.submissionId}
-                className={`rounded-xl border border-slate-200 p-3 text-xs ${
-                  isDimmed ? 'bg-slate-50/80 opacity-75' : 'bg-white'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-5 min-w-[28px] items-center justify-center rounded-md bg-slate-100 px-1.5 font-semibold text-slate-700 tabular-nums">
-                      #{sub.orderIndex}
-                    </span>
-                    <span className="font-semibold text-slate-900">
-                      {SOURCE_LABELS[sub.source] ?? sub.source}
-                    </span>
-                  </div>
-                  <Tag color={statusMeta?.color ?? 'default'} className="m-0">
-                    {statusMeta?.label ?? sub.status}
-                  </Tag>
-                </div>
+              const cardTone = isActiveAttribution
+                ? 'border-emerald-200/90 border-l-emerald-500 bg-emerald-50/20'
+                : isDimmed
+                  ? 'border-rose-200/70 border-l-rose-400 bg-slate-50/90'
+                  : 'border-slate-200 border-l-blue-400 bg-white';
 
-                {sub.status === 'BLOCKED_DUPLICATE' && isMerged && !isPrimary && (
-                  <div className="mt-1 text-[11px] font-medium text-slate-500">Đóng trùng sau hợp nhất</div>
-                )}
+              const rankTone = isActiveAttribution
+                ? 'bg-emerald-600 text-white'
+                : isDimmed
+                  ? 'bg-slate-200 text-slate-700'
+                  : 'bg-slate-800 text-white';
 
-                <dl className="mt-2.5 mb-0 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-                  <div>
-                    <dt className="text-[11px] text-slate-500">Thời gian nộp</dt>
-                    <dd className="m-0 font-medium text-slate-800 tabular-nums">{formatDateTime(sub.submittedAt)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] text-slate-500">Xác nhận ứng viên</dt>
-                    <dd className="m-0 font-medium text-slate-800">
-                      {sub.consentStatus ? (
-                        <>
-                          <span>{CONSENT_STATUS_LABELS[sub.consentStatus] ?? sub.consentStatus}</span>
-                          {sub.consentRespondedAt && (
-                            <span className="block text-[11px] font-normal text-slate-500 tabular-nums">
-                              {formatDateTime(sub.consentRespondedAt)}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="font-normal text-slate-500">Không yêu cầu</span>
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] text-slate-500">Quyền hoa hồng</dt>
-                    <dd className={`m-0 font-semibold ${isActiveAttribution ? 'text-emerald-700' : 'text-slate-700'}`}>
-                      {attrLabel}
-                      {commLabels.length > 0 && (
-                        <span className="block text-[11px] font-normal text-slate-500">
-                          {commLabels.join(' · ')}
+              const consentDot = sub.consentStatus ? CONSENT_DOT_CLASS[sub.consentStatus] ?? 'bg-slate-400' : '';
+
+              return (
+                <li
+                  key={sub.submissionId}
+                  className={`rounded-xl border border-solid border-l-[3px] p-3.5 text-xs transition-colors ${cardTone}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex h-5 min-w-[28px] items-center justify-center rounded-md px-1.5 font-semibold tabular-nums ${rankTone}`}
+                      >
+                        #{sub.orderIndex}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#111827]">
+                        {isAffiliateSource ? (
+                          <TeamOutlined className="text-blue-600" aria-hidden="true" />
+                        ) : (
+                          <UserOutlined className="text-slate-600" aria-hidden="true" />
+                        )}
+                        <span>{SOURCE_LABELS[sub.source] ?? sub.source}</span>
+                      </span>
+                      {sub.status === 'BLOCKED_DUPLICATE' && isMerged && !isPrimary && (
+                        <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">
+                          Đóng trùng sau hợp nhất
                         </span>
                       )}
-                    </dd>
+                    </div>
+                    <Tag color={statusMeta?.color ?? 'default'} className="m-0">
+                      {statusMeta?.label ?? sub.status}
+                    </Tag>
                   </div>
-                </dl>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+
+                  <dl className="mt-3 mb-0 grid grid-cols-1 gap-2.5 rounded-lg border border-solid border-slate-100 bg-slate-50/80 px-3.5 py-2.5 sm:grid-cols-3">
+                    <div>
+                      <dt className="text-[11px] font-medium text-[#6B7487]">Thời gian nộp</dt>
+                      <dd className="m-0 mt-0.5 font-semibold text-[#111827] tabular-nums">
+                        {formatDateTime(sub.submittedAt)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-medium text-[#6B7487]">Xác nhận ứng viên</dt>
+                      <dd className="m-0 mt-0.5 font-semibold text-[#111827]">
+                        {sub.consentStatus ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className={`h-1.5 w-1.5 rounded-full ${consentDot}`} aria-hidden="true" />
+                              <span>{CONSENT_STATUS_LABELS[sub.consentStatus] ?? sub.consentStatus}</span>
+                            </span>
+                            {sub.consentRespondedAt && (
+                              <span className="block text-[11px] font-normal text-[#6B7487] tabular-nums">
+                                {formatDateTime(sub.consentRespondedAt)}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="font-normal text-[#6B7487]">Không yêu cầu</span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-medium text-[#6B7487]">Quyền hoa hồng</dt>
+                      <dd
+                        className={`m-0 mt-0.5 font-semibold ${
+                          isActiveAttribution ? 'text-emerald-700' : 'text-[#4B5565]'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          {isActiveAttribution && <TrophyOutlined aria-hidden="true" />}
+                          <span>{attrLabel}</span>
+                        </span>
+                        {commLabels.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {commLabels.map((label, idx) => (
+                              <span
+                                key={`${label}-${idx}`}
+                                className="inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600"
+                              >
+                                {label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 };
@@ -1287,14 +1352,14 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
           ) : (
             <div className="space-y-3">
               {totalPrimarySubmissions > 0 && (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
                   <SubmissionColumn
                     title={isDismissed ? 'Hồ sơ tạo trước' : 'Hồ sơ gốc'}
                     party={primary}
                     submissions={primaryLeftSubmissions}
                     variant="primary"
                     isMerged={isMerged}
-                    isMutedTone={isDismissed}
+                    isCaseClosed={isCaseClosed}
                   />
                   <SubmissionColumn
                     title={isMerged ? 'Hồ sơ đã gộp' : isDismissed ? 'Hồ sơ đối chiếu' : 'Hồ sơ nghi trùng'}
@@ -1302,28 +1367,36 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
                     submissions={primaryRightSubmissions}
                     variant="secondary"
                     isMerged={isMerged}
-                    isMutedTone={isCaseClosed}
+                    isCaseClosed={isCaseClosed}
                   />
                 </div>
               )}
 
               {autoBlockedSubmissions.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-white">
+                <div className="overflow-hidden rounded-xl border border-solid border-rose-200/80 bg-white shadow-xs">
                   <button
                     type="button"
                     aria-expanded={showAutoBlocked}
                     onClick={() => setShowAutoBlocked((open) => !open)}
-                    className="flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border-0 bg-slate-50/70 px-4 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-700"
+                    className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 border-0 bg-rose-50/45 px-4 py-2.5 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-rose-50/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-700"
                   >
-                    <span>
-                      {showAutoBlocked ? 'Ẩn' : 'Xem'} {autoBlockedSubmissions.length} lượt nộp trùng khác đã bị hệ thống chặn tự động
+                    <span className="inline-flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-rose-100 text-xs text-rose-600"
+                      >
+                        <StopOutlined />
+                      </span>
+                      <span>
+                        {showAutoBlocked ? 'Ẩn' : 'Xem'} {autoBlockedSubmissions.length} lượt nộp trùng khác đã bị hệ thống chặn tự động
+                      </span>
                     </span>
                     <span aria-hidden="true" className="text-slate-500">
                       {showAutoBlocked ? '▾' : '▸'}
                     </span>
                   </button>
                   {showAutoBlocked && (
-                    <div className="border-t border-slate-200 p-3">
+                    <div className="border-t border-rose-100 p-3">
                       <Table<AdminCandidateDuplicateSubmission>
                         size="small"
                         rowKey="submissionId"
