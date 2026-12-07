@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, App as AntApp, Button, Input, Skeleton, Table, Tag, Tooltip } from 'antd';
@@ -654,11 +655,16 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
 
   React.useEffect(() => {
     if (!isFullscreenCv) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsFullscreenCv(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isFullscreenCv]);
 
   const backToList = () => navigate('/admin/candidate-identity-claims?tab=duplicates');
@@ -936,6 +942,46 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
 
   const totalPrimarySubmissions = primaryLeftSubmissions.length + primaryRightSubmissions.length;
 
+  const renderCvGrid = (fullscreen: boolean) => (
+    <div
+      className={
+        fullscreen
+          ? `grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 ${expandedSide ? '' : 'lg:grid-cols-2'}`
+          : `grid grid-cols-1 gap-3 ${expandedSide ? '' : 'lg:grid-cols-2'}`
+      }
+    >
+      {(!expandedSide || expandedSide === 'primary') && (
+        <CvComparisonPane
+          side="primary"
+          badgeLabel="CV Hồ sơ gốc"
+          shortBadgeLabel="Hồ sơ gốc"
+          party={primary}
+          cvQuery={primaryCv}
+          isExpanded={expandedSide === 'primary'}
+          onToggleExpand={() => setExpandedSide((cur) => (cur === 'primary' ? null : 'primary'))}
+          viewerClassName={fullscreen ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
+          paneClassName={fullscreen ? 'h-full min-h-0' : ''}
+          isMutedTone={isDismissed}
+        />
+      )}
+
+      {(!expandedSide || expandedSide === 'secondary') && (
+        <CvComparisonPane
+          side="secondary"
+          badgeLabel="CV Hồ sơ nghi trùng"
+          shortBadgeLabel="Hồ sơ nghi trùng"
+          party={secondary}
+          cvQuery={secondaryCv}
+          isExpanded={expandedSide === 'secondary'}
+          onToggleExpand={() => setExpandedSide((cur) => (cur === 'secondary' ? null : 'secondary'))}
+          viewerClassName={fullscreen ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
+          paneClassName={fullscreen ? 'h-full min-h-0' : ''}
+          isMutedTone={isCaseClosed}
+        />
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-5">
       {/* ── Top Page Header (thoáng trên nền canvas) ───────────────────────── */}
@@ -968,14 +1014,6 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <Button
-            icon={<FullscreenOutlined aria-hidden="true" />}
-            aria-pressed={isFullscreenCv}
-            onClick={() => setIsFullscreenCv(true)}
-          >
-            Toàn màn hình 2 CV
-          </Button>
-
           {!isCaseClosed && canResolve && (
             <Button type="primary" onClick={handleJumpToDecision}>
               Đi tới quyết định
@@ -1003,7 +1041,7 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       )}
 
       {/* ── Tín hiệu phát hiện trùng ──────────────────────────────────────── */}
-      {!isFullscreenCv && currentDetail.signals.length > 0 && (
+      {currentDetail.signals.length > 0 && (
         <section aria-labelledby="duplicate-signals-heading" className="space-y-2">
           <h2 id="duplicate-signals-heading" className="m-0 text-sm font-semibold text-slate-900">
             Tín hiệu phát hiện trùng ({currentDetail.signals.length})
@@ -1033,149 +1071,70 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
       )}
 
       {/* ── Tầng 1: 2 Thẻ hồ sơ đối xứng 50/50 thẳng trục với khung CV ────── */}
-      {!isFullscreenCv && (
-        <section aria-labelledby="duplicate-profile-compare-heading" className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
-              So sánh thông tin 2 hồ sơ đối xứng
-            </h2>
-            {!isDismissed && (
-              <span className="text-xs font-medium text-emerald-700">
-                ← Hợp nhất giữ hồ sơ bên trái, gộp hồ sơ bên phải
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <ProfileCompareCard
-              variant="primary"
-              party={primary}
-              roleLabel={primaryRoleLabel}
-              isMutedTone={isDismissed}
-              nameState={nameState}
-              emailState={emailState}
-              phoneState={phoneState}
-              accountState={accountState}
-              createdAtLabel={primaryCreatedLabel}
-            />
-            <ProfileCompareCard
-              variant="secondary"
-              party={secondary}
-              roleLabel={secondaryRoleLabel}
-              isMutedTone={isCaseClosed}
-              nameState={nameState}
-              emailState={emailState}
-              phoneState={phoneState}
-              accountState={accountState}
-              createdAtLabel={secondaryCreatedLabel}
-            />
-          </div>
-        </section>
-      )}
-
-      {/* ── Tầng 2: Xem 2 CV song song trực tiếp 50/50 ────────────────────── */}
-      <section
-        aria-labelledby="duplicate-cv-compare-heading"
-        className={
-          isFullscreenCv
-            ? 'fixed inset-0 z-50 flex flex-col bg-slate-100'
-            : 'space-y-2.5'
-        }
-      >
-        {isFullscreenCv ? (
-          <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsFullscreenCv(false)}
-                className={PANE_ACTION_BTN_CLASS}
-              >
-                <FullscreenExitOutlined aria-hidden="true" />
-                <span>Thoát toàn màn hình</span>
-              </button>
-              <h2 id="duplicate-cv-compare-heading" className="m-0 truncate text-sm font-semibold text-slate-900">
-                So sánh 2 CV song song · {primary.fullName} vs {secondary.fullName}
-              </h2>
-              {currentDetail.job && (
-                <span className="hidden truncate text-xs text-slate-500 lg:inline">
-                  ({currentDetail.job.title})
-                </span>
-              )}
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {!isCaseClosed && canResolve && (
-                <Button size="small" type="primary" onClick={handleJumpToDecision}>
-                  Đi tới quyết định
-                </Button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  primaryCv.refetch();
-                  secondaryCv.refetch();
-                }}
-                className={PANE_ACTION_BTN_CLASS}
-              >
-                <ReloadOutlined aria-hidden="true" spin={primaryCv.isFetching || secondaryCv.isFetching} />
-                <span>Tải lại 2 CV</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="duplicate-cv-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
-              So sánh CV song song trực tiếp
-            </h2>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-slate-500">
-                Liên kết xem CV có hiệu lực 5 phút; dùng nút Tải lại trên từng khung nếu hết hạn.
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div
-          className={
-            isFullscreenCv
-              ? `grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 ${expandedSide ? '' : 'lg:grid-cols-2'}`
-              : `grid grid-cols-1 gap-3 ${expandedSide ? '' : 'lg:grid-cols-2'}`
-          }
-        >
-          {(!expandedSide || expandedSide === 'primary') && (
-            <CvComparisonPane
-              side="primary"
-              badgeLabel="CV Hồ sơ gốc"
-              shortBadgeLabel="Hồ sơ gốc"
-              party={primary}
-              cvQuery={primaryCv}
-              isExpanded={expandedSide === 'primary'}
-              onToggleExpand={() => setExpandedSide((cur) => (cur === 'primary' ? null : 'primary'))}
-              viewerClassName={isFullscreenCv ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
-              paneClassName={isFullscreenCv ? 'h-full min-h-0' : ''}
-              isMutedTone={isDismissed}
-            />
+      <section aria-labelledby="duplicate-profile-compare-heading" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
+            So sánh thông tin 2 hồ sơ đối xứng
+          </h2>
+          {!isDismissed && (
+            <span className="text-xs font-medium text-emerald-700">
+              ← Hợp nhất giữ hồ sơ bên trái, gộp hồ sơ bên phải
+            </span>
           )}
+        </div>
 
-          {(!expandedSide || expandedSide === 'secondary') && (
-            <CvComparisonPane
-              side="secondary"
-              badgeLabel="CV Hồ sơ nghi trùng"
-              shortBadgeLabel="Hồ sơ nghi trùng"
-              party={secondary}
-              cvQuery={secondaryCv}
-              isExpanded={expandedSide === 'secondary'}
-              onToggleExpand={() => setExpandedSide((cur) => (cur === 'secondary' ? null : 'secondary'))}
-              viewerClassName={isFullscreenCv ? 'min-h-0 flex-1' : 'h-[80vh] min-h-[680px]'}
-              paneClassName={isFullscreenCv ? 'h-full min-h-0' : ''}
-              isMutedTone={isCaseClosed}
-            />
-          )}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <ProfileCompareCard
+            variant="primary"
+            party={primary}
+            roleLabel={primaryRoleLabel}
+            isMutedTone={isDismissed}
+            nameState={nameState}
+            emailState={emailState}
+            phoneState={phoneState}
+            accountState={accountState}
+            createdAtLabel={primaryCreatedLabel}
+          />
+          <ProfileCompareCard
+            variant="secondary"
+            party={secondary}
+            roleLabel={secondaryRoleLabel}
+            isMutedTone={isCaseClosed}
+            nameState={nameState}
+            emailState={emailState}
+            phoneState={phoneState}
+            accountState={accountState}
+            createdAtLabel={secondaryCreatedLabel}
+          />
         </div>
       </section>
 
+      {/* ── Tầng 2: Xem 2 CV song song trực tiếp 50/50 ────────────────────── */}
+      <section aria-labelledby="duplicate-cv-compare-heading" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="duplicate-cv-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
+            So sánh CV song song trực tiếp
+          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-slate-500">
+              Liên kết xem CV có hiệu lực 5 phút; dùng nút Tải lại trên từng khung nếu hết hạn.
+            </span>
+            <Button
+              size="small"
+              icon={<FullscreenOutlined aria-hidden="true" />}
+              aria-pressed={isFullscreenCv}
+              onClick={() => setIsFullscreenCv(true)}
+            >
+              Toàn màn hình 2 CV
+            </Button>
+          </div>
+        </div>
+
+        {!isFullscreenCv && renderCvGrid(false)}
+      </section>
+
       {/* ── Tầng 3: Lịch sử lượt nộp đặt song song theo 2 hồ sơ ─────────── */}
-      {!isFullscreenCv && (
-        <section aria-labelledby="duplicate-submissions-heading" className="space-y-2.5">
+      <section aria-labelledby="duplicate-submissions-heading" className="space-y-2.5">
           <div>
             <h2 id="duplicate-submissions-heading" className="m-0 text-sm font-semibold text-slate-900">
               Lịch sử lượt nộp liên quan ({totalPrimarySubmissions})
@@ -1243,11 +1202,10 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
               )}
             </div>
           )}
-        </section>
-      )}
+      </section>
 
       {/* ── Tầng 4: Xem trước hợp nhất & Quyết định ──────────────────────── */}
-      {!isFullscreenCv && !isCaseClosed && canResolve && (
+      {!isCaseClosed && canResolve && (
         <section id="duplicate-decision-panel" aria-labelledby="duplicate-decision-heading">
           <Surface padded className="border border-slate-200">
             <h2 id="duplicate-decision-heading" className="mb-4 mt-0 text-base font-semibold text-slate-900">
@@ -1382,6 +1340,61 @@ export const AdminDuplicateCaseDetailPage: React.FC = () => {
           </Surface>
         </section>
       )}
+
+      {/* ── Portal Toàn màn hình 2 CV (che kín sidebar & header Admin) ───── */}
+      {isFullscreenCv &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="So sánh 2 CV toàn màn hình"
+            data-testid="cv-fullscreen-overlay"
+            className="fixed inset-0 z-[1000] flex flex-col bg-slate-100"
+          >
+            <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreenCv(false)}
+                  className={PANE_ACTION_BTN_CLASS}
+                >
+                  <FullscreenExitOutlined aria-hidden="true" />
+                  <span>Thoát toàn màn hình</span>
+                </button>
+                <span className="truncate text-sm font-semibold text-slate-900">
+                  So sánh 2 CV song song · {primary.fullName} vs {secondary.fullName}
+                </span>
+                {currentDetail.job && (
+                  <span className="hidden truncate text-xs text-slate-500 lg:inline">
+                    ({currentDetail.job.title})
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {!isCaseClosed && canResolve && (
+                  <Button size="small" type="primary" onClick={handleJumpToDecision}>
+                    Đi tới quyết định
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    primaryCv.refetch();
+                    secondaryCv.refetch();
+                  }}
+                  className={PANE_ACTION_BTN_CLASS}
+                >
+                  <ReloadOutlined aria-hidden="true" spin={primaryCv.isFetching || secondaryCv.isFetching} />
+                  <span>Tải lại 2 CV</span>
+                </button>
+              </div>
+            </div>
+
+            {renderCvGrid(true)}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

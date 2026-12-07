@@ -222,7 +222,7 @@ describe('AdminDuplicateCaseDetailPage', () => {
     expect(screen.getByText('Trùng Email/SĐT lúc nộp')).toBeInTheDocument();
   });
 
-  it('fetches both CVs concurrently, renders two clean FitH PDF iframes side by side, and supports fullscreen CV mode', async () => {
+  it('places fullscreen button above CV panes, mounts portal overlay on document.body, and supports exit via Escape or button', async () => {
     renderPage();
 
     await waitFor(() => {
@@ -230,8 +230,14 @@ describe('AdminDuplicateCaseDetailPage', () => {
       expect(getDuplicateCaseCvDownloadUrlMock).toHaveBeenCalledWith('dup-1', 'cand-later');
     });
 
-    const leftFrame = await screen.findByTitle('CV của Trương Hoàng Quí (CV Hồ sơ gốc)');
-    const rightFrame = screen.getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ nghi trùng)');
+    const pageHeader = screen.getByRole('banner');
+    expect(within(pageHeader).queryByRole('button', { name: 'Toàn màn hình 2 CV' })).not.toBeInTheDocument();
+
+    const cvSection = screen.getByRole('region', { name: 'So sánh CV song song trực tiếp' });
+    const fullscreenButton = within(cvSection).getByRole('button', { name: 'Toàn màn hình 2 CV' });
+
+    const leftFrame = await within(cvSection).findByTitle('CV của Trương Hoàng Quí (CV Hồ sơ gốc)');
+    const rightFrame = within(cvSection).getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ nghi trùng)');
     expect(leftFrame).toHaveAttribute(
       'src',
       'https://storage.example/cand-earlier.pdf#toolbar=0&navpanes=0&scrollbar=1&view=FitH'
@@ -241,34 +247,47 @@ describe('AdminDuplicateCaseDetailPage', () => {
       'https://storage.example/cand-later.pdf#toolbar=0&navpanes=0&scrollbar=1&view=FitH'
     );
 
-    const leftLink = screen.getByRole('link', {
+    const leftLink = within(cvSection).getByRole('link', {
       name: /Mở tab mới CV của Trương Hoàng Quí \(CV Hồ sơ gốc\)/,
     });
-    const rightLink = screen.getByRole('link', {
+    const rightLink = within(cvSection).getByRole('link', {
       name: /Mở tab mới CV của Trương Hoàng Quí \(CV Hồ sơ nghi trùng\)/,
     });
     expect(leftLink).toHaveAttribute('href', 'https://storage.example/cand-earlier.pdf');
     expect(rightLink).toHaveAttribute('href', 'https://storage.example/cand-later.pdf');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toàn màn hình 2 CV' }));
-    expect(screen.queryByText('So sánh thông tin 2 hồ sơ đối xứng')).not.toBeInTheDocument();
-    expect(screen.getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ gốc)')).toBeInTheDocument();
-    expect(screen.getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ nghi trùng)')).toBeInTheDocument();
+    // Open Portal Fullscreen directly on document.body (escapes AdminLayout transform containing block)
+    fireEvent.click(fullscreenButton);
+    const overlay = screen.getByTestId('cv-fullscreen-overlay');
+    expect(overlay).toHaveAttribute('role', 'dialog');
+    expect(overlay).toHaveAttribute('aria-modal', 'true');
+    expect(overlay.parentElement).toBe(document.body);
+    expect(document.body.style.overflow).toBe('hidden');
 
-    const leftPane = screen.getByTestId('cv-pane-primary');
-    fireEvent.click(within(leftPane).getByRole('button', { name: 'Phóng rộng' }));
-    expect(screen.queryByTestId('cv-pane-secondary')).not.toBeInTheDocument();
-    fireEvent.click(within(leftPane).getByRole('button', { name: 'Về 2 cột' }));
-    expect(screen.getByTestId('cv-pane-secondary')).toBeInTheDocument();
+    // No duplicate CV iframes rendered inline while portal is active
+    expect(screen.getAllByTestId('cv-pane-primary')).toHaveLength(1);
+    expect(screen.getAllByTestId('cv-pane-secondary')).toHaveLength(1);
+    expect(within(overlay).getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ gốc)')).toBeInTheDocument();
+    expect(within(overlay).getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ nghi trùng)')).toBeInTheDocument();
 
-    // Exit fullscreen via Escape key and also verify button exit
+    const overlayLeftPane = within(overlay).getByTestId('cv-pane-primary');
+    fireEvent.click(within(overlayLeftPane).getByRole('button', { name: 'Phóng rộng' }));
+    expect(within(overlay).queryByTestId('cv-pane-secondary')).not.toBeInTheDocument();
+    fireEvent.click(within(overlayLeftPane).getByRole('button', { name: 'Về 2 cột' }));
+    expect(within(overlay).getByTestId('cv-pane-secondary')).toBeInTheDocument();
+
+    // Exit fullscreen via Escape key
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByText('So sánh thông tin 2 hồ sơ đối xứng')).toBeInTheDocument();
+    expect(screen.queryByTestId('cv-fullscreen-overlay')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+    expect(within(cvSection).getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ gốc)')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toàn màn hình 2 CV' }));
-    expect(screen.queryByText('So sánh thông tin 2 hồ sơ đối xứng')).not.toBeInTheDocument();
+    // Open again and exit via button
+    fireEvent.click(within(cvSection).getByRole('button', { name: 'Toàn màn hình 2 CV' }));
+    expect(screen.getByTestId('cv-fullscreen-overlay')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Thoát toàn màn hình' }));
-    expect(screen.getByText('So sánh thông tin 2 hồ sơ đối xứng')).toBeInTheDocument();
+    expect(screen.queryByTestId('cv-fullscreen-overlay')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
   });
 
   it('shows non-PDF fallback link without rendering iframe for docx attachments', async () => {
