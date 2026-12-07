@@ -230,6 +230,38 @@ describe('MF-05 admin finance', () => {
     expect(screen.queryByText(/Công thức:/)).toBeNull();
     expect(screen.queryByText(/×\s*1\b/)).toBeNull();
   });
+
+  it('shows bonus breakdown in commission detail drawer when present', async () => {
+    vi.mocked(financeApi.commissions).mockResolvedValue(
+      page([
+        {
+          ...earned('PAID'),
+          amount: 14_445_000,
+          bonusBreakdown: {
+            baseCommissionAmount: 13_500_000,
+            affiliateTierCode: 'GOLD',
+            affiliateTierLabel: 'Vàng',
+            tierBonusPercent: 5,
+            tierBonusAmount: 675_000,
+            cvMatchScore: 90,
+            cvMatchTier: 'HIGH',
+            cvQualityBonusPercent: 2,
+            cvQualityBonusAmount: 270_000,
+            totalBonusPercent: 7,
+          },
+        },
+      ])
+    );
+
+    renderWith(<AdminFinancePage />);
+
+    const row = (await screen.findByText('Nguyễn Văn Nam')).closest('tr')!;
+    fireEvent.click(row);
+
+    expect(await screen.findByText('Chi tiết thưởng hoa hồng')).toBeInTheDocument();
+    expect(screen.getByText('Thưởng hạng Vàng (+5%)')).toBeInTheDocument();
+    expect(screen.getByText(/Thưởng chất lượng CV \(AI 90đ\) \(\+2%\)/)).toBeInTheDocument();
+  });
 });
 
 describe('MF-05 HR warranty verification', () => {

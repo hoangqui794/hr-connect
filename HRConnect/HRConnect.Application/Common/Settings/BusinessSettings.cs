@@ -52,6 +52,11 @@ public static class BusinessSettingKeys
     public const string AffiliateRatingExcellentMin = "affiliate.rating.excellent_min";
     public const string AffiliateRatingGoodMin = "affiliate.rating.good_min";
     public const string AffiliateRatingAverageMin = "affiliate.rating.average_min";
+    public const string AffiliateTierSilverBonusPercent = "affiliate.tier.silver_bonus_percent";
+    public const string AffiliateTierGoldBonusPercent = "affiliate.tier.gold_bonus_percent";
+    public const string CvQualityHighScoreThreshold = "affiliate.cv_quality.high_score_threshold";
+    public const string CvQualityHighBonusPercent = "affiliate.cv_quality.high_bonus_percent";
+    public const string CommissionMaxTotalBonusPercent = "affiliate.commission.max_total_bonus_percent";
     public const string DisputeWindowDays = "dispute.window_days";
     public const string ContactRateLimitPerHour = "contact.rate_limit_per_hour";
     public const string ConsentExpirationHours = "consent.expiration_hours";
@@ -175,6 +180,21 @@ public static class BusinessSettingKeys
         new(AffiliateRatingAverageMin, "AFFILIATE_RATING", "Ngưỡng đánh giá Trung bình (AVERAGE)",
             "Điểm QualityRating tối thiểu để đạt xếp loại AVERAGE (mặc định 2.0). Dưới ngưỡng này là LOW.",
             BusinessSettingType.Decimal, 2.0m, 0m, 5m, "điểm", "main-flows.md, MF-05 đánh giá Affiliate"),
+        new(AffiliateTierSilverBonusPercent, "AFFILIATE_RATING", "Thưởng hoa hồng hạng Bạc (%)",
+            "Phần trăm cộng thêm trên hoa hồng gốc cho Affiliate đạt hạng Bạc (xếp loại Tốt / GOOD).",
+            BusinessSettingType.Decimal, 2m, 0m, 20m, "%", "main-flows.md, MF-05 phân hạng Affiliate"),
+        new(AffiliateTierGoldBonusPercent, "AFFILIATE_RATING", "Thưởng hoa hồng hạng Vàng (%)",
+            "Phần trăm cộng thêm trên hoa hồng gốc cho Affiliate đạt hạng Vàng (xếp loại Xuất sắc / EXCELLENT).",
+            BusinessSettingType.Decimal, 5m, 0m, 30m, "%", "main-flows.md, MF-05 phân hạng Affiliate"),
+        new(CvQualityHighScoreThreshold, "AFFILIATE_RATING", "Ngưỡng điểm AI Match chất lượng CV cao",
+            "Điểm AI Match tối thiểu (hoặc mức HIGH) để hồ sơ được tính thưởng chất lượng CV khi tuyển dụng thành công.",
+            BusinessSettingType.Decimal, 85m, 50m, 100m, "điểm", "main-flows.md, MF-05 thưởng chất lượng CV"),
+        new(CvQualityHighBonusPercent, "AFFILIATE_RATING", "Thưởng chất lượng CV đạt chuẩn cao (%)",
+            "Phần trăm cộng thêm trên hoa hồng gốc khi hồ sơ có độ phù hợp AI cao và đã được con người xác nhận kết quả.",
+            BusinessSettingType.Decimal, 2m, 0m, 15m, "%", "main-flows.md, MF-05 thưởng chất lượng CV"),
+        new(CommissionMaxTotalBonusPercent, "AFFILIATE_RATING", "Trần tổng thưởng hoa hồng tối đa (%)",
+            "Giới hạn tối đa tổng phần trăm cộng thêm (Hạng Affiliate + Chất lượng CV) trên hoa hồng gốc để bảo vệ biên lợi nhuận.",
+            BusinessSettingType.Decimal, 15m, 0m, 50m, "%", "main-flows.md, MF-05 bảo vệ biên lợi nhuận"),
         new(AiScoringMustHaveWeight, "AI_SCORING", "Trọng số tiêu chí bắt buộc MUST_HAVE (%)",
             "Tỷ trọng của mức độ đáp ứng các tiêu chí bắt buộc (MUST_HAVE) trong công thức chấm điểm CV–JD. Tổng 4 trọng số phải bằng 100%.",
             BusinessSettingType.Decimal, 50m, 0m, 100m, "%", "ai-service-v2/app/scoring.py"),

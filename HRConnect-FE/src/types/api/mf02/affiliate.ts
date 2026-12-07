@@ -141,6 +141,17 @@ export interface AffiliatePerformanceHistoryItem {
   calculatedAt: string;
 }
 
+export interface AffiliateTierPolicy {
+  silverBonusPercent: number;
+  goldBonusPercent: number;
+  goodMinScore: number;
+  excellentMinScore: number;
+  cvHighScoreThreshold: number;
+  cvHighBonusPercent: number;
+  maxTotalBonusPercent: number;
+  minSubmissions: number;
+}
+
 export interface AffiliatePerformance {
   affiliateId?: string;
   displayName?: string;
@@ -155,6 +166,36 @@ export interface AffiliatePerformance {
   submissionToHireRate: number;
   qualityRating?: number;
   ratingLabel: string;
+  tierCode?: string | null;
+  tierLabel?: string | null;
+  tierBonusPercent?: number;
+  nextTierLabel?: string | null;
+  nextTierRequirementHint?: string | null;
+  tierPolicy?: AffiliateTierPolicy | null;
   calculatedAt?: string;
   history?: AffiliatePerformanceHistoryItem[];
+}
+
+export interface AffiliateLeaderboardEntry {
+  rank: number;
+  affiliateId: string;
+  displayName: string;
+  tierCode: 'GOLD' | 'SILVER' | 'BRONZE' | string;
+  tierLabel: string;
+  tierBonusPercent: number;
+  qualityRating?: number | null;
+  ratingLabel: string;
+  totalSubmissions: number;
+  totalPlacements: number;
+  submissionToHireRate?: number | null;
+  isCurrentUser: boolean;
+}
+
+export interface AffiliateLeaderboardData {
+  period: 'MONTH' | 'QUARTER' | 'YEAR' | string;
+  periodStart: string;
+  periodEnd: string;
+  totalRankedAffiliates: number;
+  currentUserEntry?: AffiliateLeaderboardEntry | null;
+  items: AffiliateLeaderboardEntry[];
 }

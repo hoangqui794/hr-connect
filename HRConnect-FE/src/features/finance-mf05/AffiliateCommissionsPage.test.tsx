@@ -6,11 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AffiliateCommissionsPage } from './AffiliateCommissionsPage';
 import { affiliateBankApi, financeApi } from '@/services/api/financeApi';
+import { affiliateApi } from '@/services/api/mf02/affiliateApi';
 import type { Commission } from '@/types/api/finance';
 
 vi.mock('@/services/api/financeApi', () => ({
   financeApi: { commissions: vi.fn(), payouts: vi.fn() },
   affiliateBankApi: { get: vi.fn(), update: vi.fn() },
+}));
+
+vi.mock('@/services/api/mf02/affiliateApi', () => ({
+  affiliateApi: { performance: vi.fn() },
 }));
 
 Object.defineProperty(window, 'matchMedia', {
@@ -48,6 +53,20 @@ describe('Affiliate › Hoa hồng và chi trả', () => {
     vi.clearAllMocks();
     vi.mocked(financeApi.payouts).mockResolvedValue(page([]));
     vi.mocked(affiliateBankApi.get).mockResolvedValue({ bankName: 'VCB', bankAccountNumber: '0123456789', bankAccountHolder: 'NGUYEN VAN A' });
+    vi.mocked(affiliateApi.performance).mockResolvedValue({
+      totalSubmissions: 10,
+      totalShortlisted: 6,
+      totalInterviews: 4,
+      totalPlacements: 2,
+      submissionToHireRate: 0.2,
+      qualityRating: 4.3,
+      ratingLabel: 'EXCELLENT',
+      tierCode: 'GOLD',
+      tierLabel: 'Vàng',
+      tierBonusPercent: 5,
+      nextTierLabel: null,
+      nextTierRequirementHint: 'Bạn đang ở hạng cao nhất',
+    });
   });
 
   it('totals each stage and shows every commission with how it was worked out', async () => {
@@ -281,5 +300,43 @@ describe('Affiliate › Hoa hồng và chi trả', () => {
       expect(within(paidCard).getByText(/10\.000\.000/)).toBeInTheDocument();
       expect(within(paidCard).getByText(/5 khoản/)).toBeInTheDocument();
     });
+  });
+
+  it('displays affiliate tier banner and commission bonus breakdown pills', async () => {
+    vi.mocked(financeApi.commissions).mockResolvedValue(
+      page([
+        commission({
+          commissionId: 'bonus-1',
+          candidateName: 'Ứng viên Chất Lượng',
+          amount: 14_445_000,
+          status: 'EARNED',
+          bonusBreakdown: {
+            baseCommissionAmount: 13_500_000,
+            affiliateTierCode: 'GOLD',
+            affiliateTierLabel: 'Vàng',
+            tierBonusPercent: 5,
+            tierBonusAmount: 675_000,
+            cvMatchScore: 91,
+            cvMatchTier: 'HIGH',
+            cvQualityBonusPercent: 2,
+            cvQualityBonusAmount: 270_000,
+            totalBonusPercent: 7,
+          },
+        }),
+      ])
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/Hạng Vàng \(\+5%\)/)).toBeInTheDocument();
+    expect(screen.getByText('Hạng Vàng +5%')).toBeInTheDocument();
+    expect(screen.getByText('CV chuẩn +2%')).toBeInTheDocument();
+    expect(screen.getByText(/Gốc 13\.500\.000 đ \+ Thưởng 945\.000 đ/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Xem quyền lợi & cách lên hạng/i }));
+    expect(await screen.findByText('Quyền lợi phân hạng & Thưởng hồ sơ chất lượng')).toBeInTheDocument();
+    expect(screen.getByText('Hạng Đồng')).toBeInTheDocument();
+    expect(screen.getByText('Hạng Bạc')).toBeInTheDocument();
+    expect(screen.getByText('Cách tính điểm lên hạng')).toBeInTheDocument();
   });
 });

@@ -735,4 +735,33 @@ public class FinanceRepository : IFinanceRepository
         return new HRConnect.Application.Features.Finance.Queries.JobFinanceLedgerRawData(
             jobs, serviceFees, postingFees, commissions, payouts);
     }
+
+    public async Task<string?> GetLatestAffiliateRatingLabelAsync(Guid affiliateId, CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var (currStart, currEnd, prevStart, prevEnd) =
+            HRConnect.Application.Features.Finance.Common.AffiliateCommissionBonusService.GetCurrentAndPreviousMonthBounds(today);
+
+        var recentMonthlySnapshots = await _context.AffiliatePerformances.AsNoTracking()
+            .Where(p => p.AffiliateId == affiliateId
+                        && ((p.PeriodStart == currStart && p.PeriodEnd == currEnd)
+                            || (p.PeriodStart == prevStart && p.PeriodEnd == prevEnd)))
+            .ToListAsync(cancellationToken);
+
+        return HRConnect.Application.Features.Finance.Common.AffiliateCommissionBonusService
+            .SelectEffectiveMonthlyRatingLabel(recentMonthlySnapshots, today);
+    }
+
+    public async Task<(decimal? MatchScore, string? MatchTier)?> GetLatestCompletedAiMatchAsync(
+        Guid applicationId, CancellationToken cancellationToken = default)
+    {
+        var row = await _context.AiMatchResults.AsNoTracking()
+            .Where(m => m.ApplicationId == applicationId && m.Status == "COMPLETED")
+            .OrderByDescending(m => m.CompletedAt ?? m.RequestedAt)
+            .ThenByDescending(m => m.AttemptNo)
+            .Select(m => new { m.MatchScore, m.MatchTier })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row == null ? null : (row.MatchScore, row.MatchTier);
+    }
 }

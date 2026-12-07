@@ -4,6 +4,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Common.Settings;
+using HRConnect.Application.Features.Finance.Common;
 using HRConnect.Application.Features.Reports.Common;
 using HRConnect.Domain.Entities;
 using MediatR;
@@ -17,17 +19,20 @@ public class GetAffiliatePerformanceQueryHandler : IRequestHandler<GetAffiliateP
     private readonly IAffiliatePerformanceRepository _performanceRepository;
     private readonly IAffiliatePerformanceCalculationService _calculationService;
     private readonly ILogger<GetAffiliatePerformanceQueryHandler> _logger;
+    private readonly IAdminBusinessSettings? _settings;
 
     public GetAffiliatePerformanceQueryHandler(
         IAffiliateProfileRepository affiliateProfileRepository,
         IAffiliatePerformanceRepository performanceRepository,
         IAffiliatePerformanceCalculationService calculationService,
-        ILogger<GetAffiliatePerformanceQueryHandler> logger)
+        ILogger<GetAffiliatePerformanceQueryHandler> logger,
+        IAdminBusinessSettings? settings = null)
     {
         _affiliateProfileRepository = affiliateProfileRepository;
         _performanceRepository = performanceRepository;
         _calculationService = calculationService;
         _logger = logger;
+        _settings = settings;
     }
 
     public async Task<AffiliatePerformanceResponse> Handle(
@@ -85,6 +90,57 @@ public class GetAffiliatePerformanceQueryHandler : IRequestHandler<GetAffiliateP
             })
             .ToList();
 
+        var ratingLabel = currentPerformance?.RatingLabel ?? AffiliateRatingCalculator.LabelNew;
+        var isMonthlyPeriod = string.IsNullOrWhiteSpace(request.Period)
+            || string.Equals(request.Period.Trim(), "MONTH", StringComparison.OrdinalIgnoreCase);
+
+        string? effectiveTierRatingLabel = ratingLabel;
+        if (isMonthlyPeriod)
+        {
+            var monthlyCandidates = historyList.ToList();
+            if (currentPerformance != null && !monthlyCandidates.Any(h => h.AffiliatePerformanceId == currentPerformance.AffiliatePerformanceId))
+            {
+                monthlyCandidates.Add(currentPerformance);
+            }
+            effectiveTierRatingLabel = AffiliateCommissionBonusService.SelectEffectiveMonthlyRatingLabel(monthlyCandidates, today)
+                ?? ratingLabel;
+        }
+
+        var tier = AffiliateCommissionBonusService.ResolveTier(effectiveTierRatingLabel);
+        var silverBonus = _settings == null
+            ? 2m
+            : Math.Max(0m, await _settings.GetDecimalAsync(BusinessSettingKeys.AffiliateTierSilverBonusPercent, cancellationToken));
+        var goldBonus = _settings == null
+            ? 5m
+            : Math.Max(0m, await _settings.GetDecimalAsync(BusinessSettingKeys.AffiliateTierGoldBonusPercent, cancellationToken));
+        var goodMin = _settings == null ? 3.0m : await _settings.GetDecimalAsync(BusinessSettingKeys.AffiliateRatingGoodMin, cancellationToken);
+        var excellentMin = _settings == null ? 4.0m : await _settings.GetDecimalAsync(BusinessSettingKeys.AffiliateRatingExcellentMin, cancellationToken);
+        var cvHighScoreThreshold = _settings == null
+            ? 85m
+            : await _settings.GetDecimalAsync(BusinessSettingKeys.CvQualityHighScoreThreshold, cancellationToken);
+        var cvHighBonusPercent = _settings == null
+            ? 2m
+            : Math.Max(0m, await _settings.GetDecimalAsync(BusinessSettingKeys.CvQualityHighBonusPercent, cancellationToken));
+        var maxTotalBonusPercent = _settings == null
+            ? 15m
+            : Math.Max(0m, await _settings.GetDecimalAsync(BusinessSettingKeys.CommissionMaxTotalBonusPercent, cancellationToken));
+        var minSubmissions = _settings == null
+            ? 5
+            : Math.Max(1, await _settings.GetIntAsync(BusinessSettingKeys.AffiliateRatingMinSubmissions, cancellationToken));
+
+        var tierBonusPercent = tier.TierCode switch
+        {
+            AffiliateCommissionBonusService.TierGold => goldBonus,
+            AffiliateCommissionBonusService.TierSilver => silverBonus,
+            _ => 0m,
+        };
+        var (nextTierLabel, nextTierHint) = tier.TierCode switch
+        {
+            AffiliateCommissionBonusService.TierBronze => ("Bạc", $"Đạt đánh giá Tốt (≥ {goodMin:0.0} điểm) để nhận thêm +{silverBonus:0.##}% hoa hồng"),
+            AffiliateCommissionBonusService.TierSilver => ("Vàng", $"Đạt đánh giá Xuất sắc (≥ {excellentMin:0.0} điểm) để nhận thêm +{goldBonus:0.##}% hoa hồng"),
+            _ => ((string?)null, "Bạn đang ở hạng cao nhất"),
+        };
+
         return new AffiliatePerformanceResponse
         {
             Success = true,
@@ -103,7 +159,23 @@ public class GetAffiliatePerformanceQueryHandler : IRequestHandler<GetAffiliateP
                 TotalPlacements = currentPerformance?.TotalPlacements ?? 0,
                 SubmissionToHireRate = currentPerformance?.SubmissionToHireRate,
                 QualityRating = currentPerformance?.QualityRating,
-                RatingLabel = currentPerformance?.RatingLabel ?? AffiliateRatingCalculator.LabelNew,
+                RatingLabel = ratingLabel,
+                TierCode = tier.TierCode,
+                TierLabel = tier.TierLabel,
+                TierBonusPercent = tierBonusPercent,
+                NextTierLabel = nextTierLabel,
+                NextTierRequirementHint = nextTierHint,
+                TierPolicy = new AffiliateTierPolicyDto
+                {
+                    SilverBonusPercent = silverBonus,
+                    GoldBonusPercent = goldBonus,
+                    GoodMinScore = goodMin,
+                    ExcellentMinScore = excellentMin,
+                    CvHighScoreThreshold = cvHighScoreThreshold,
+                    CvHighBonusPercent = cvHighBonusPercent,
+                    MaxTotalBonusPercent = maxTotalBonusPercent,
+                    MinSubmissions = minSubmissions,
+                },
                 CalculationVersion = currentPerformance?.CalculationVersion ?? AffiliatePerformanceCalculationService.CurrentCalculationVersion,
                 CalculatedAt = currentPerformance?.CalculatedAt,
                 History = historyItems

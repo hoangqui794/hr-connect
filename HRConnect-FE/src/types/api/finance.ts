@@ -102,6 +102,19 @@ export interface ServiceFee {
   placementStartDate?: string | null;
 }
 
+export interface CommissionBonusBreakdown {
+  baseCommissionAmount: number;
+  affiliateTierCode: string;
+  affiliateTierLabel: string;
+  tierBonusPercent: number;
+  tierBonusAmount: number;
+  cvMatchScore?: number | null;
+  cvMatchTier?: string | null;
+  cvQualityBonusPercent: number;
+  cvQualityBonusAmount: number;
+  totalBonusPercent: number;
+}
+
 export interface Commission {
   commissionId: string;
   /** HEADHUNT_COD placement; null for a CV_SOURCING commission (see sourcingDeliveryId). */
@@ -128,6 +141,7 @@ export interface Commission {
   createdAt: string;
   /** Only returned to users who record payouts (payout.manage). */
   affiliateBank?: AffiliateBank | null;
+  bonusBreakdown?: CommissionBonusBreakdown | null;
 }
 
 export interface AffiliateBank {

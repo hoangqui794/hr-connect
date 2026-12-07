@@ -4,6 +4,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Features.Affiliates.Commands.UpdateAffiliateBankAccount;
 using HRConnect.Application.Features.Affiliates.Commands.UpdateAffiliateProfile;
 using HRConnect.Application.Features.Affiliates.Queries.GetAffiliateBankAccount;
+using HRConnect.Application.Features.Affiliates.Queries.GetAffiliateLeaderboard;
 using HRConnect.Application.Features.Affiliates.Queries.GetAffiliatePerformance;
 using HRConnect.Application.Features.Affiliates.Queries.GetAffiliateProfile;
 using HRConnect.Application.Features.Affiliates.Queries.GetAffiliateReferralProgress;
@@ -150,6 +151,46 @@ public static class AffiliateEndpoints
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status500InternalServerError);
+
+        // 3b. GET /api/v1/affiliates/profile/leaderboard - Bảng xếp hạng đối tác tuyển dụng
+        group.MapGet("/leaderboard", async (
+            [FromQuery] string? period,
+            [FromQuery] int? limit,
+            ClaimsPrincipal user,
+            [FromServices] ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            if (!PermissionAuthorization.HasPermission(user, "affiliate.performance.view_own")
+                && !PermissionAuthorization.HasPermission(user, "report.view"))
+            {
+                return Results.Forbid();
+            }
+
+            var userId = GetUserIdFromClaims(user);
+            if (userId == null)
+            {
+                return Results.Unauthorized();
+            }
+
+            try
+            {
+                var result = await sender.Send(
+                    new GetAffiliateLeaderboardQuery(userId.Value, period, limit ?? 20),
+                    cancellationToken);
+                return Results.Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return Results.Problem(detail: ex.Message, statusCode: 500);
+            }
+        })
+        .WithName("GetAffiliateLeaderboard")
+        .WithSummary("Xem bảng xếp hạng đối tác tuyển dụng theo hạng và hiệu suất")
+        .WithDescription("Quyền affiliate.performance.view_own hoặc report.view. Trả về bảng xếp hạng đối tác tuyển dụng theo kỳ (MONTH, QUARTER, YEAR) kèm vị trí của người dùng hiện tại.")
+        .Produces<AffiliateLeaderboardResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status500InternalServerError);
 
         // 4. GET /api/v1/affiliates/profile/me/bank-account - Xem thông tin tài khoản ngân hàng nhận hoa hồng

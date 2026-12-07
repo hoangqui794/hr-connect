@@ -1,7 +1,7 @@
 import { apiClient } from '../../apiClient';
 import type { ApiEnvelope } from '@/types/api/admin';
 import type { PagedItems } from '@/types/api/hr';
-import type { AffiliateAttribution, AffiliatePerformance, AffiliateProfile, AffiliateReferralProgress, AffiliateSubmission, AffiliateSubmissionDetail, LibraryCandidate, LibraryCandidateDetail, ResendSubmissionConsentResult, SubmitCandidateResult, TotalCountPage } from '@/types/api/mf02';
+import type { AffiliateAttribution, AffiliateLeaderboardData, AffiliatePerformance, AffiliateProfile, AffiliateReferralProgress, AffiliateSubmission, AffiliateSubmissionDetail, LibraryCandidate, LibraryCandidateDetail, ResendSubmissionConsentResult, SubmitCandidateResult, TotalCountPage } from '@/types/api/mf02';
 import { cleanParams, createMultipartBody } from './shared';
 
 export type SubmitCandidateInput =
@@ -43,6 +43,9 @@ export const affiliateApi = {
   },
   async performance(): Promise<AffiliatePerformance> {
     return (await apiClient.get<ApiEnvelope<AffiliatePerformance>>('/affiliates/profile/me/performance')).data.data;
+  },
+  async leaderboard(params?: { period?: 'MONTH' | 'QUARTER' | 'YEAR'; limit?: number }): Promise<AffiliateLeaderboardData> {
+    return (await apiClient.get<ApiEnvelope<AffiliateLeaderboardData>>('/affiliates/profile/leaderboard', { params: cleanParams(params ?? {}) })).data.data;
   },
   async getBankAccount(): Promise<AffiliateBankAccountData> {
     return (await apiClient.get<{ success: boolean; message: string; data: AffiliateBankAccountData }>('/affiliates/profile/me/bank-account')).data.data;

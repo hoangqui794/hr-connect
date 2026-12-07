@@ -23,4 +23,10 @@ public interface IAffiliatePerformanceRepository
         CancellationToken cancellationToken = default);
 
     Task<AffiliatePerformance> UpsertPerformanceAsync(AffiliatePerformance performance, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<(AffiliateProfile Profile, AffiliatePerformance? Snapshot)>> GetLeaderboardSnapshotsAsync(
+        DateOnly periodStart,
+        DateOnly periodEnd,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<(AffiliateProfile, AffiliatePerformance?)>>(Array.Empty<(AffiliateProfile, AffiliatePerformance?)>());
 }

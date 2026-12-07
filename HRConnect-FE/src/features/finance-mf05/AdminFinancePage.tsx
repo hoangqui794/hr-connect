@@ -1140,6 +1140,36 @@ export const AdminFinancePage: React.FC = () => {
                 </div>
               </div>
 
+              {c.bonusBreakdown && (
+                <div className="rounded-xl border border-slate-200/80 bg-white p-4">
+                  <h4 className="mb-3 text-xs font-semibold text-slate-500">Chi tiết thưởng hoa hồng</h4>
+                  <dl className="grid grid-cols-[1fr_auto] gap-y-2 gap-x-3 text-[13px]">
+                    <dt className="text-slate-600">Hoa hồng cơ bản</dt>
+                    <dd className="m-0 font-mono font-medium text-slate-900 tabular-nums">
+                      {money(c.bonusBreakdown.baseCommissionAmount)}
+                    </dd>
+                    <dt className="text-slate-600">
+                      Thưởng hạng {c.bonusBreakdown.affiliateTierLabel} (+{c.bonusBreakdown.tierBonusPercent}%)
+                    </dt>
+                    <dd className="m-0 font-mono font-medium text-emerald-700 tabular-nums">
+                      +{money(c.bonusBreakdown.tierBonusAmount)}
+                    </dd>
+                    <dt className="text-slate-600">
+                      Thưởng chất lượng CV
+                      {c.bonusBreakdown.cvMatchScore != null ? ` (AI ${c.bonusBreakdown.cvMatchScore}đ)` : ''}
+                      {` (+${c.bonusBreakdown.cvQualityBonusPercent}%)`}
+                    </dt>
+                    <dd className="m-0 font-mono font-medium text-emerald-700 tabular-nums">
+                      +{money(c.bonusBreakdown.cvQualityBonusAmount)}
+                    </dd>
+                    <dt className="border-t border-slate-100 pt-2 font-semibold text-slate-900">Tổng hoa hồng</dt>
+                    <dd className="m-0 border-t border-slate-100 pt-2 font-mono font-bold text-slate-900 tabular-nums">
+                      {money(c.amount)}
+                    </dd>
+                  </dl>
+                </div>
+              )}
+
               <div className="rounded-xl border border-slate-200/80 bg-white p-4">
                 <h4 className="mb-3 text-xs font-semibold text-slate-500">Thông tin hồ sơ</h4>
                 <dl className="grid grid-cols-[120px_1fr] gap-y-2.5 gap-x-3 text-[13px]">

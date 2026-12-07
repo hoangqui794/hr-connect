@@ -177,4 +177,50 @@ public class AffiliatePerformanceRepository : IAffiliatePerformanceRepository
         await _context.SaveChangesAsync(cancellationToken);
         return performance;
     }
+
+    public async Task<IReadOnlyList<(AffiliateProfile Profile, AffiliatePerformance? Snapshot)>> GetLeaderboardSnapshotsAsync(
+        DateOnly periodStart,
+        DateOnly periodEnd,
+        CancellationToken cancellationToken = default)
+    {
+        var activeProfiles = await _context.AffiliateProfiles
+            .AsNoTracking()
+            .Where(p => p.Status == "ACTIVE")
+            .ToListAsync(cancellationToken);
+
+        if (activeProfiles.Count == 0)
+        {
+            return Array.Empty<(AffiliateProfile, AffiliatePerformance?)>();
+        }
+
+        var affiliateIds = activeProfiles.Select(p => p.AffiliateId).ToList();
+        var snapshots = await _context.AffiliatePerformances
+            .AsNoTracking()
+            .Where(p => affiliateIds.Contains(p.AffiliateId)
+                        && p.PeriodStart == periodStart
+                        && p.PeriodEnd == periodEnd)
+            .ToListAsync(cancellationToken);
+
+        if (snapshots.Count == 0)
+        {
+            return Array.Empty<(AffiliateProfile, AffiliatePerformance?)>();
+        }
+
+        var snapshotByAffiliate = snapshots
+            .GroupBy(s => s.AffiliateId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(s => s.CalculatedAt).First());
+
+        var result = new List<(AffiliateProfile Profile, AffiliatePerformance? Snapshot)>(snapshotByAffiliate.Count);
+        foreach (var profile in activeProfiles)
+        {
+            if (snapshotByAffiliate.TryGetValue(profile.AffiliateId, out var chosen))
+            {
+                result.Add((profile, chosen));
+            }
+        }
+
+        return result;
+    }
 }

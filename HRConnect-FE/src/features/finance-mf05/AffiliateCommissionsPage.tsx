@@ -10,6 +10,8 @@ import { Alert, Button, Input, Pagination, Skeleton, Tag } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { a11yItemRender } from '@/components/common/paginationA11y';
 import { affiliateBankApi, financeApi } from '@/services/api/financeApi';
+import { affiliateApi } from '@/services/api/mf02/affiliateApi';
+import { AffiliateTierBanner } from './AffiliateTierInfo';
 import { getApiErrorMessage } from '@/services/apiClient';
 import type { Commission, CommissionStatus } from '@/types/api/finance';
 import { matchesSearch } from '@/utils/searchMatch';
@@ -158,6 +160,17 @@ export const AffiliateCommissionsPage: React.FC = () => {
     placeholderData: (previous) => previous,
   });
   const account = useQuery({ queryKey: ['mf05-my-bank-account'], queryFn: () => affiliateBankApi.get() });
+  const performance = useQuery({
+    queryKey: ['affiliate-performance'],
+    queryFn: async () => {
+      try {
+        return await affiliateApi.performance();
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60_000,
+  });
 
   const pageItems = useMemo(() => commissions.data?.items ?? [], [commissions.data?.items]);
   const summaryItems = useMemo(() => commissionSummary.data?.items ?? [], [commissionSummary.data?.items]);
@@ -386,6 +399,10 @@ export const AffiliateCommissionsPage: React.FC = () => {
         ))}
       </div>
 
+      {performance.data && (
+        <AffiliateTierBanner performance={performance.data} showPerformanceLink />
+      )}
+
       <section aria-labelledby="aff-commission-flow" className="rounded-xl border border-solid border-slate-200/80 bg-white p-4 shadow-sm">
         <h2 id="aff-commission-flow" className="m-0 mb-3 text-[15px] font-bold text-slate-900">Quy trình nhận hoa hồng</h2>
         <ol className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 text-[13px] sm:grid-cols-2 lg:grid-cols-4">
@@ -518,12 +535,28 @@ export const AffiliateCommissionsPage: React.FC = () => {
                           {c.placementId ? 'Tuyển dụng theo kết quả' : 'Tìm hồ sơ phù hợp'}
                         </Tag>
                       </td>
-                      <td className="px-4 py-3.5 text-[13px] text-slate-600 whitespace-nowrap">
-                        {c.baseAmount
-                          ? `Trên phí ${money(c.baseAmount)}`
-                          : c.placementId
-                            ? 'Hoa hồng tuyển dụng'
-                            : 'Theo CV được nhận'}
+                      <td className="px-4 py-3.5 text-[13px] text-slate-600">
+                        <div>
+                          {c.baseAmount
+                            ? `Trên phí ${money(c.baseAmount)}`
+                            : c.placementId
+                              ? 'Hoa hồng tuyển dụng'
+                              : 'Theo CV được nhận'}
+                        </div>
+                        {c.bonusBreakdown && c.bonusBreakdown.totalBonusPercent > 0 && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1">
+                            {c.bonusBreakdown.tierBonusPercent > 0 && (
+                              <Tag color={c.bonusBreakdown.affiliateTierCode === 'GOLD' ? 'gold' : 'blue'} className="m-0 text-[11px]">
+                                Hạng {c.bonusBreakdown.affiliateTierLabel} +{c.bonusBreakdown.tierBonusPercent}%
+                              </Tag>
+                            )}
+                            {c.bonusBreakdown.cvQualityBonusPercent > 0 && (
+                              <Tag color="green" className="m-0 text-[11px]">
+                                CV chuẩn +{c.bonusBreakdown.cvQualityBonusPercent}%
+                              </Tag>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td
                         className={`whitespace-nowrap px-4 py-3.5 text-right text-[14px] font-bold tabular-nums ${
@@ -534,7 +567,13 @@ export const AffiliateCommissionsPage: React.FC = () => {
                               : 'text-[#0284C7]'
                         }`}
                       >
-                        {money(c.amount)}
+                        <div>{money(c.amount)}</div>
+                        {c.bonusBreakdown && c.bonusBreakdown.totalBonusPercent > 0 && (
+                          <div className="mt-0.5 text-[11px] font-normal text-slate-500">
+                            Gốc {money(c.bonusBreakdown.baseCommissionAmount)} + Thưởng{' '}
+                            {money(c.bonusBreakdown.tierBonusAmount + c.bonusBreakdown.cvQualityBonusAmount)}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
