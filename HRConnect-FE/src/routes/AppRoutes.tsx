@@ -77,6 +77,9 @@ const ConsoleIdentityClaimsPage = React.lazy(() =>
 const ConsoleIdentityClaimDetailPage = React.lazy(() =>
   import('@/features/admin-console/AdminIdentityClaimDetailPage').then((m) => ({ default: m.AdminIdentityClaimDetailPage }))
 );
+const ConsoleDuplicateCaseDetailPage = React.lazy(() =>
+  import('@/features/admin-console/AdminDuplicateCaseDetailPage').then((m) => ({ default: m.AdminDuplicateCaseDetailPage }))
+);
 const ConsoleUsersPage = React.lazy(() =>
   import('@/features/admin-console/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
@@ -434,6 +437,7 @@ export const ROUTE_ACCESS: Record<string, UserRole[]> = {
   '/admin/jobs': [UserRole.ADMIN],
   '/admin/job-templates': [UserRole.ADMIN],
   '/admin/candidate-identity-claims': [UserRole.ADMIN],
+  '/admin/candidate-identity-claims/duplicates/:caseId': [UserRole.ADMIN],
   '/admin/candidate-identity-claims/:claimId': [UserRole.ADMIN],
   '/admin/service-types': [UserRole.ADMIN],
   '/admin/commission-rules': [UserRole.ADMIN],
@@ -480,6 +484,7 @@ export const AppRoutes = {
   ConsoleApprovalsPage,
   ConsoleIdentityClaimsPage,
   ConsoleIdentityClaimDetailPage,
+  ConsoleDuplicateCaseDetailPage,
   ConsoleUsersPage,
   ConsoleRolesPermissionsPage,
   ConsoleUserAuthorizationPage,

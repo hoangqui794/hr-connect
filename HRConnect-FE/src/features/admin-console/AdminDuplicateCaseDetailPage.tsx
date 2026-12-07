@@ -1,0 +1,1301 @@
+import React, { useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Alert, App as AntApp, Button, Input, Skeleton, Table, Tag } from 'antd';
+import type { TextAreaRef } from 'antd/es/input/TextArea';
+import type { ColumnsType } from 'antd/es/table';
+import {
+  ArrowLeftOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  CompressOutlined,
+  ExpandOutlined,
+  ExportOutlined,
+  FilePdfOutlined,
+  FileTextOutlined,
+  MinusCircleOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons';
+import { adminIdentityClaimApi } from '@/services/api/mf02/adminIdentityClaimApi';
+import { getApiError, getApiErrorMessage } from '@/services/apiClient';
+import { useAuthStore } from '@/stores/authStore';
+import type {
+  AdminCandidateDuplicateDecision,
+  AdminCandidateDuplicateDetail,
+  AdminCandidateDuplicateParty,
+  AdminCandidateDuplicateSubmission,
+  AdminIdentityClaimCvDownloadUrl,
+} from '@/types/api/mf02';
+import {
+  DUPLICATE_STATUS_META,
+  RISK_META,
+  formatPartyContact,
+  orderDuplicateParties,
+} from './AdminDuplicateCasesPanel';
+import { formatDateTime } from './adminTheme';
+import { StatusDot, Surface } from './ui';
+
+const MIN_REASON_LENGTH = 10;
+
+const RESOLUTION_LABELS: Record<string, string> = {
+  MERGE: 'Đã hợp nhất về hồ sơ gốc',
+  MERGED: 'Đã hợp nhất về hồ sơ gốc',
+  DISMISS: 'Đã xác nhận không phải trùng',
+  DISMISSED: 'Đã xác nhận không phải trùng',
+  NEED_MORE_EVIDENCE: 'Yêu cầu bổ sung bằng chứng',
+};
+
+const SUBMISSION_STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  PENDING_CONSENT: { label: 'Chờ xác nhận', color: 'gold' },
+  PENDING_IDENTITY_REVIEW: { label: 'Tạm giữ đối chiếu', color: 'orange' },
+  SUBMITTED: { label: 'Đã nộp', color: 'blue' },
+  ACCEPTED: { label: 'Đã chấp nhận', color: 'green' },
+  CONSENTED: { label: 'Đã xác nhận', color: 'green' },
+  REJECTED_CONSENT: { label: 'Ứng viên từ chối', color: 'default' },
+  REPORTED_UNAUTHORIZED: { label: 'Báo cáo trái phép', color: 'red' },
+  EXPIRED: { label: 'Hết hạn', color: 'default' },
+  CANCELLED: { label: 'Đã hủy', color: 'default' },
+  BLOCKED_DUPLICATE: { label: 'Đã bị chặn trùng', color: 'red' },
+  BLOCKED_CLIENT_OWNED: { label: 'Thuộc kho DN', color: 'volcano' },
+  CLOSED_DUPLICATE: { label: 'Đóng do trùng', color: 'default' },
+};
+
+const SOURCE_LABELS: Record<string, string> = {
+  AFFILIATE: 'Affiliate giới thiệu',
+  CANDIDATE: 'Ứng viên tự nộp',
+  DIRECT: 'Ứng viên tự nộp',
+};
+
+const CONSENT_STATUS_LABELS: Record<string, string> = {
+  CONFIRMED: 'Đã đồng ý',
+  PENDING: 'Chờ xác nhận',
+  REJECTED: 'Từ chối',
+  REPORTED_UNAUTHORIZED: 'Báo cáo trái phép',
+  EXPIRED: 'Hết hạn',
+};
+
+const ATTRIBUTION_LABELS: Record<string, string> = {
+  ACTIVE: 'Đang giữ quyền',
+  SUPERSEDED: 'Đã thay thế',
+  VOIDED: 'Đã hủy',
+  REVOKED: 'Đã thu hồi',
+};
+
+const COMMISSION_LABELS: Record<string, string> = {
+  PENDING: 'Chờ duyệt HH',
+  EARNED: 'Đã ghi nhận HH',
+  PAID: 'Đã chi trả HH',
+  VOIDED: 'Đã hủy HH',
+  CANCELLED: 'Đã hủy HH',
+};
+
+const SIGNAL_LABELS: Record<string, string> = {
+  VERIFIED_EMAIL_OWNERSHIP: 'Đã xác minh quyền sở hữu email qua OTP',
+  EXACT_CV_AND_NORMALIZED_NAME: 'Trùng khớp 100% file CV và Họ tên',
+  CV_CONTENT_SHA256_AND_NAME_MATCH: 'Trùng nội dung file CV (SHA-256) và Họ tên',
+  CV_CONTENT_SHA256_MATCH: 'Trùng nội dung file CV (SHA-256)',
+  NORMALIZED_PHONE_MATCH: 'Trùng số điện thoại chuẩn hóa',
+  NORMALIZED_EMAIL_MATCH: 'Trùng email chuẩn hóa',
+  CANDIDATE_IDENTITY_CLAIM: 'Yêu cầu gộp hồ sơ từ ứng viên',
+};
+
+const RECOMMENDATION_REASON_LABELS: Record<string, string> = {
+  VERIFIED_ACCOUNT_OWNER: 'Ưu tiên giữ hồ sơ đã có tài khoản đăng nhập xác thực.',
+  MORE_VALID_BUSINESS_HISTORY: 'Ưu tiên giữ hồ sơ đã có đơn ứng tuyển hoặc xác nhận hợp lệ nhiều hơn.',
+  EARLIEST_CANDIDATE_RECORD: 'Ưu tiên giữ hồ sơ được tạo sớm nhất trên hệ thống.',
+  DETERMINISTIC_CANDIDATE_ID_TIE_BREAK: 'Chọn hồ sơ gốc theo thứ tự định danh chuẩn hóa.',
+};
+
+const QUICK_REASON_PRESETS = [
+  {
+    label: 'Trùng CV & họ tên',
+    reason: 'Đã đối chiếu trùng 100% file CV và họ tên, xác nhận cùng ứng viên nên hợp nhất về hồ sơ gốc.',
+  },
+  {
+    label: 'Khác ứng viên',
+    reason: 'Đã đối chiếu thông tin liên hệ và lịch sử nộp, xác nhận hai ứng viên khác nhau.',
+  },
+  {
+    label: 'Cần thêm bằng chứng',
+    reason: 'Chưa đủ cơ sở kết luận trùng hồ sơ, cần bổ sung thêm bằng chứng đối chiếu.',
+  },
+] as const;
+
+type DiffState = 'match' | 'diff' | 'missing' | 'earlier' | 'later' | 'sameTime';
+
+const DIFF_META: Record<DiffState, { label: string; className: string; icon?: React.ReactNode }> = {
+  match: {
+    label: 'Khớp',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    icon: <CheckCircleOutlined />,
+  },
+  diff: {
+    label: 'Khác',
+    className: 'border-rose-200 bg-rose-50 text-rose-700',
+    icon: <CloseCircleOutlined />,
+  },
+  missing: {
+    label: 'Thiếu',
+    className: 'border-slate-200 bg-slate-50 text-slate-600',
+    icon: <MinusCircleOutlined />,
+  },
+  earlier: {
+    label: 'Tạo trước ←',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  later: {
+    label: '→ Tạo sau',
+    className: 'border-amber-200 bg-amber-50 text-amber-800',
+  },
+  sameTime: {
+    label: 'Cùng lúc',
+    className: 'border-slate-200 bg-slate-50 text-slate-600',
+  },
+};
+
+const formatSignalEvidence = (reasonCode: string, rawEvidence: string): string | null => {
+  const trimmed = rawEvidence?.trim();
+  if (!trimmed) return null;
+
+  if (reasonCode === 'VERIFIED_EMAIL_OWNERSHIP') {
+    return 'Ứng viên đã xác thực thành công mã OTP gửi tới email cần khôi phục.';
+  }
+
+  if (
+    trimmed.toLowerCase().includes('exact-binary-sha256') ||
+    trimmed.toLowerCase().includes('normalized-hmac-sha256')
+  ) {
+    return 'Hai file CV giống hệt nhau từng byte (SHA-256) và trùng họ tên đã chuẩn hóa.';
+  }
+
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      if (parsed.proof === 'email-otp' && parsed.ownership === 'verified') {
+        return 'Ứng viên đã xác thực thành công mã OTP qua email.';
+      }
+      const readableEntries = Object.entries(parsed)
+        .filter(([, value]) => value !== null && value !== undefined && value !== '')
+        .map(([key, value]) => `${key}: ${String(value)}`);
+      return readableEntries.length > 0 ? readableEntries.join(' · ') : null;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  if (trimmed.toLowerCase().includes('sha256=')) {
+    return 'Hệ thống đối chiếu trùng khớp dấu vân tay SHA-256 của file CV và Họ tên chuẩn hóa.';
+  }
+
+  return trimmed;
+};
+
+const normalizeComparable = (value: string | null | undefined): string =>
+  (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+const compareStrings = (left: string | null | undefined, right: string | null | undefined): DiffState => {
+  const normLeft = normalizeComparable(left);
+  const normRight = normalizeComparable(right);
+  if (!normLeft || !normRight) return 'missing';
+  return normLeft === normRight ? 'match' : 'diff';
+};
+
+const compareCreatedAt = (leftIso: string, rightIso: string): DiffState => {
+  const leftTime = Date.parse(leftIso);
+  const rightTime = Date.parse(rightIso);
+  if (Number.isNaN(leftTime) || Number.isNaN(rightTime)) return 'missing';
+  if (leftTime === rightTime) return 'sameTime';
+  return leftTime < rightTime ? 'earlier' : 'later';
+};
+
+const isPdfAttachment = (cv: AdminIdentityClaimCvDownloadUrl): boolean => {
+  const mime = (cv.mimeType ?? '').toLowerCase();
+  const name = (cv.fileName ?? '').toLowerCase();
+  return mime === 'application/pdf' || mime.includes('pdf') || name.endsWith('.pdf');
+};
+
+const DiffBadge: React.FC<{ state: DiffState }> = ({ state }) => {
+  const meta = DIFF_META[state];
+  return (
+    <span
+      className={`inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${meta.className}`}
+    >
+      {meta.icon}
+      {meta.label}
+    </span>
+  );
+};
+
+interface CvComparisonPaneProps {
+  side: 'primary' | 'secondary';
+  badgeLabel: string;
+  party: AdminCandidateDuplicateParty;
+  cvQuery: UseQueryResult<AdminIdentityClaimCvDownloadUrl, unknown>;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  heightClass: string;
+  isMutedTone: boolean;
+}
+
+const CvComparisonPane: React.FC<CvComparisonPaneProps> = ({
+  side,
+  badgeLabel,
+  party,
+  cvQuery,
+  isExpanded,
+  onToggleExpand,
+  heightClass,
+  isMutedTone,
+}) => {
+  const isPrimary = side === 'primary';
+  const topBorderClass = isMutedTone
+    ? 'border-t-[3px] border-t-slate-400'
+    : isPrimary
+      ? 'border-t-[3px] border-t-emerald-600'
+      : 'border-t-[3px] border-t-amber-500';
+  const headerBgClass = isMutedTone
+    ? 'bg-slate-50/80'
+    : isPrimary
+      ? 'bg-emerald-50/60'
+      : 'bg-amber-50/60';
+  const cv = cvQuery.data;
+  const pdf = cv ? isPdfAttachment(cv) : false;
+
+  return (
+    <div
+      data-testid={`cv-pane-${side}`}
+      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs ${topBorderClass}`}
+    >
+      <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 ${headerBgClass}`}>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag color={isMutedTone ? 'default' : isPrimary ? 'green' : 'gold'} className="m-0 font-medium">
+              {badgeLabel}
+            </Tag>
+            <span className="truncate text-sm font-semibold text-slate-900">{party.fullName}</span>
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
+            <span>{formatPartyContact(party)}</span>
+            {cv?.fileName && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="max-w-[240px] truncate font-medium text-slate-700" title={cv.fileName}>
+                  {cv.fileName}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <Button
+            size="small"
+            icon={isExpanded ? <CompressOutlined /> : <ExpandOutlined />}
+            aria-pressed={isExpanded}
+            onClick={onToggleExpand}
+          >
+            {isExpanded ? 'Về 2 cột' : 'Phóng rộng'}
+          </Button>
+          <Button
+            size="small"
+            icon={<ReloadOutlined />}
+            loading={cvQuery.isFetching}
+            onClick={() => cvQuery.refetch()}
+            aria-label={`Tải lại CV ${badgeLabel}`}
+          >
+            Tải lại
+          </Button>
+          {cv?.downloadUrl && (
+            <a
+              href={cv.downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Mở tab mới CV của ${party.fullName} (${badgeLabel})`}
+              className="inline-flex h-6 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 no-underline transition-colors hover:border-sky-600 hover:text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+            >
+              <ExportOutlined aria-hidden="true" />
+              Mở tab mới
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className={`relative w-full overscroll-contain bg-slate-100 ${heightClass}`}>
+        {cvQuery.isLoading ? (
+          <div className="flex h-full flex-col justify-center bg-white p-6">
+            <Skeleton active paragraph={{ rows: 10 }} />
+          </div>
+        ) : cvQuery.isError ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 bg-white p-6 text-center">
+            <FilePdfOutlined className="text-3xl text-slate-400" aria-hidden="true" />
+            <div className="max-w-md space-y-1">
+              <div className="text-sm font-semibold text-slate-900">Không thể hiển thị CV của {party.fullName}</div>
+              <p className="m-0 text-xs text-slate-600">
+                {getApiErrorMessage(cvQuery.error, 'Hồ sơ này chưa có tệp CV hoặc liên kết xem tạm thời đã hết hạn.')}
+              </p>
+            </div>
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => cvQuery.refetch()}>
+              Thử tải lại
+            </Button>
+          </div>
+        ) : cv ? (
+          pdf ? (
+            <iframe
+              title={`CV của ${party.fullName} (${badgeLabel})`}
+              src={cv.downloadUrl}
+              className="h-full w-full border-0 bg-slate-100"
+            />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 bg-white p-6 text-center">
+              <FileTextOutlined className="text-3xl text-sky-700" aria-hidden="true" />
+              <div className="max-w-md space-y-1">
+                <div className="text-sm font-semibold text-slate-900">{cv.fileName}</div>
+                <p className="m-0 text-xs leading-relaxed text-slate-600">
+                  Định dạng tệp ({cv.mimeType || 'văn bản'}) không hỗ trợ xem trực tiếp trong khung trình duyệt. Vui lòng mở hoặc tải tệp về để đối chiếu.
+                </p>
+              </div>
+              <a
+                href={cv.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white no-underline transition-colors hover:bg-sky-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+              >
+                <ExportOutlined aria-hidden="true" />
+                Mở / Tải tệp CV
+              </a>
+            </div>
+          )
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+interface SubmissionColumnProps {
+  title: string;
+  party: AdminCandidateDuplicateParty;
+  submissions: Array<AdminCandidateDuplicateSubmission & { orderIndex: number }>;
+  variant: 'primary' | 'secondary';
+  isMerged: boolean;
+  isMutedTone: boolean;
+}
+
+const SubmissionColumn: React.FC<SubmissionColumnProps> = ({
+  title,
+  party,
+  submissions,
+  variant,
+  isMerged,
+  isMutedTone,
+}) => {
+  const isPrimary = variant === 'primary';
+  return (
+    <div
+      className={`rounded-2xl border border-slate-200 bg-white p-4 ${
+        isMutedTone
+          ? 'border-t-[3px] border-t-slate-400'
+          : isPrimary
+            ? 'border-t-[3px] border-t-emerald-600'
+            : 'border-t-[3px] border-t-amber-500'
+      }`}
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <div>
+          <div className="text-sm font-semibold text-slate-900">
+            {title} ({submissions.length})
+          </div>
+          <div className="text-xs text-slate-500 tabular-nums">
+            {party.fullName} · {formatPartyContact(party)}
+          </div>
+        </div>
+        <Tag color={isMutedTone ? 'default' : isPrimary ? 'green' : 'gold'} className="m-0">
+          {isPrimary ? 'Bên trái' : 'Bên phải'}
+        </Tag>
+      </div>
+
+      {submissions.length === 0 ? (
+        <div className="rounded-xl bg-slate-50 px-3 py-5 text-center text-xs text-slate-500">
+          Không có lượt nộp chính nào gắn với hồ sơ này.
+        </div>
+      ) : (
+        <ul className="m-0 list-none space-y-2.5 p-0">
+          {submissions.map((sub) => {
+            const statusMeta = SUBMISSION_STATUS_LABELS[sub.status];
+            const isDimmed =
+              sub.status === 'BLOCKED_DUPLICATE' || sub.status === 'CANCELLED' || sub.status === 'EXPIRED';
+            const attrLabel = sub.attributionStatus
+              ? ATTRIBUTION_LABELS[sub.attributionStatus] ?? sub.attributionStatus
+              : 'Chưa ghi nhận';
+            const commLabels = sub.commissionStatuses.map((s) => COMMISSION_LABELS[s] ?? s);
+            const isActiveAttribution = sub.attributionStatus === 'ACTIVE';
+
+            return (
+              <li
+                key={sub.submissionId}
+                className={`rounded-xl border border-slate-200 p-3 text-xs ${
+                  isDimmed ? 'bg-slate-50/80 opacity-75' : 'bg-white'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-5 min-w-[28px] items-center justify-center rounded-md bg-slate-100 px-1.5 font-semibold text-slate-700 tabular-nums">
+                      #{sub.orderIndex}
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {SOURCE_LABELS[sub.source] ?? sub.source}
+                    </span>
+                  </div>
+                  <Tag color={statusMeta?.color ?? 'default'} className="m-0">
+                    {statusMeta?.label ?? sub.status}
+                  </Tag>
+                </div>
+
+                {sub.status === 'BLOCKED_DUPLICATE' && isMerged && !isPrimary && (
+                  <div className="mt-1 text-[11px] font-medium text-slate-500">Đóng trùng sau hợp nhất</div>
+                )}
+
+                <dl className="mt-2.5 mb-0 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-[11px] text-slate-500">Thời gian nộp</dt>
+                    <dd className="m-0 font-medium text-slate-800 tabular-nums">{formatDateTime(sub.submittedAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">Xác nhận ứng viên</dt>
+                    <dd className="m-0 font-medium text-slate-800">
+                      {sub.consentStatus ? (
+                        <>
+                          <span>{CONSENT_STATUS_LABELS[sub.consentStatus] ?? sub.consentStatus}</span>
+                          {sub.consentRespondedAt && (
+                            <span className="block text-[11px] font-normal text-slate-500 tabular-nums">
+                              {formatDateTime(sub.consentRespondedAt)}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="font-normal text-slate-500">Không yêu cầu</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-slate-500">Quyền hoa hồng</dt>
+                    <dd className={`m-0 font-semibold ${isActiveAttribution ? 'text-emerald-700' : 'text-slate-700'}`}>
+                      {attrLabel}
+                      {commLabels.length > 0 && (
+                        <span className="block text-[11px] font-normal text-slate-500">
+                          {commLabels.join(' · ')}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+export const AdminDuplicateCaseDetailPage: React.FC = () => {
+  const { caseId = '' } = useParams<{ caseId: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { message } = AntApp.useApp();
+
+  const canView = useAuthStore((state) => state.hasPermission('candidate_duplicate.view'));
+  const canResolve = useAuthStore((state) => state.hasPermission('candidate_duplicate.resolve'));
+
+  const [viewMode, setViewMode] = useState<'all' | 'cv-only'>('all');
+  const [expandedSide, setExpandedSide] = useState<'primary' | 'secondary' | null>(null);
+  const [showAutoBlocked, setShowAutoBlocked] = useState(false);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const reasonInputRef = useRef<TextAreaRef>(null);
+
+  const backToList = () => navigate('/admin/candidate-identity-claims?tab=duplicates');
+
+  const detail = useQuery({
+    queryKey: ['admin-candidate-duplicate-case-detail', caseId],
+    queryFn: () => adminIdentityClaimApi.getDuplicateCase(caseId),
+    enabled: canView && Boolean(caseId),
+  });
+
+  const isCaseClosed = detail.data?.status === 'MERGED' || detail.data?.status === 'DISMISSED';
+
+  const preview = useQuery({
+    queryKey: ['admin-candidate-duplicate-case-preview', caseId, detail.data?.concurrencyToken],
+    queryFn: () => adminIdentityClaimApi.previewMerge(caseId),
+    enabled: Boolean(caseId) && Boolean(detail.data) && !isCaseClosed && canResolve,
+    retry: false,
+  });
+
+  const parties = useMemo(() => {
+    if (!detail.data) return null;
+    const canonicalId = detail.data.canonicalCandidateId ?? preview.data?.recommendedCanonicalCandidateId ?? null;
+    return orderDuplicateParties(detail.data.candidateA, detail.data.candidateB, canonicalId);
+  }, [detail.data, preview.data?.recommendedCanonicalCandidateId]);
+
+  const primary = parties?.primary;
+  const secondary = parties?.secondary;
+
+  const primaryCv = useQuery({
+    queryKey: ['admin-candidate-duplicate-case-cv', caseId, primary?.candidateId],
+    queryFn: () => adminIdentityClaimApi.getDuplicateCaseCvDownloadUrl(caseId, primary!.candidateId),
+    enabled: canView && Boolean(caseId) && Boolean(primary?.candidateId),
+    staleTime: 4 * 60 * 1000,
+    retry: false,
+  });
+
+  const secondaryCv = useQuery({
+    queryKey: ['admin-candidate-duplicate-case-cv', caseId, secondary?.candidateId],
+    queryFn: () => adminIdentityClaimApi.getDuplicateCaseCvDownloadUrl(caseId, secondary!.candidateId),
+    enabled: canView && Boolean(caseId) && Boolean(secondary?.candidateId),
+    staleTime: 4 * 60 * 1000,
+    retry: false,
+  });
+
+  React.useEffect(() => {
+    if (detail.isError && getApiError(detail.error).status === 404) {
+      message.warning('Hồ sơ nghi trùng không còn tồn tại.');
+      navigate('/admin/candidate-identity-claims?tab=duplicates', { replace: true });
+    }
+  }, [detail.error, detail.isError, message, navigate]);
+
+  const resolveMutation = useMutation({
+    mutationFn: async (decision: AdminCandidateDuplicateDecision) => {
+      if (!caseId || !detail.data) throw new Error('Thiếu thông tin hồ sơ đối chiếu.');
+      const trimmedReason = reason.trim();
+      const concurrencyToken = preview.data?.concurrencyToken ?? detail.data.concurrencyToken;
+      return adminIdentityClaimApi.resolveDuplicateCase(caseId, {
+        decision,
+        reason: trimmedReason,
+        concurrencyToken,
+        idempotencyKey: `admin-duplicate-${decision.toLowerCase()}:${caseId}:${concurrencyToken}`,
+      });
+    },
+    onSuccess: async (result, decision) => {
+      const finalizedCount = result.finalizationResults?.length ?? 0;
+      const actionLabel =
+        decision === 'MERGE'
+          ? 'Đã hợp nhất hồ sơ ứng viên.'
+          : decision === 'DISMISS'
+            ? 'Đã xác nhận 2 hồ sơ không phải trùng.'
+            : 'Đã chuyển sang trạng thái cần thêm bằng chứng.';
+      message.success(
+        finalizedCount > 0
+          ? `${actionLabel} Đã tự động xử lý ${finalizedCount} lượt nộp đang tạm giữ.`
+          : actionLabel
+      );
+      setReason('');
+      setReasonError(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-candidate-duplicate-cases'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-candidate-duplicate-case-detail', caseId] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-candidate-duplicate-case-preview', caseId] }),
+      ]);
+    },
+    onError: (err) => {
+      message.error(getApiErrorMessage(err));
+    },
+  });
+
+  const sortedSubmissions = useMemo(() => {
+    if (!detail.data) return [];
+    return [...detail.data.submissions].sort((a, b) => {
+      const timeA = Date.parse(a.submittedAt);
+      const timeB = Date.parse(b.submittedAt);
+      if (Number.isNaN(timeA) || Number.isNaN(timeB)) return 0;
+      return timeA - timeB;
+    });
+  }, [detail.data]);
+
+  const { primaryLeftSubmissions, primaryRightSubmissions, autoBlockedSubmissions } = useMemo(() => {
+    const left: Array<AdminCandidateDuplicateSubmission & { orderIndex: number }> = [];
+    const right: Array<AdminCandidateDuplicateSubmission & { orderIndex: number }> = [];
+    const blocked: AdminCandidateDuplicateSubmission[] = [];
+    if (!detail.data || !primary || !secondary) {
+      return { primaryLeftSubmissions: left, primaryRightSubmissions: right, autoBlockedSubmissions: blocked };
+    }
+    const merged = detail.data.status === 'MERGED';
+    let orderCounter = 0;
+
+    for (const sub of sortedSubmissions) {
+      const isPostMergeSecondaryBlock =
+        merged && sub.candidateId === secondary.candidateId && sub.status === 'BLOCKED_DUPLICATE';
+      if (sub.status === 'BLOCKED_DUPLICATE' && !isPostMergeSecondaryBlock) {
+        blocked.push(sub);
+      } else {
+        orderCounter += 1;
+        const indexed = { ...sub, orderIndex: orderCounter };
+        if (sub.candidateId === primary.candidateId) left.push(indexed);
+        else right.push(indexed);
+      }
+    }
+
+    return {
+      primaryLeftSubmissions: left,
+      primaryRightSubmissions: right,
+      autoBlockedSubmissions: blocked,
+    };
+  }, [detail.data, primary, secondary, sortedSubmissions]);
+
+  if (!canView) {
+    return <Alert type="error" showIcon message="Bạn không có quyền xem chi tiết hồ sơ nghi trùng." />;
+  }
+
+  if (detail.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton.Input active size="large" style={{ width: 280 }} />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Surface padded>
+            <Skeleton active paragraph={{ rows: 8 }} />
+          </Surface>
+          <Surface padded>
+            <Skeleton active paragraph={{ rows: 8 }} />
+          </Surface>
+        </div>
+      </div>
+    );
+  }
+
+  if (detail.isError || !detail.data || !primary || !secondary) {
+    return (
+      <div className="space-y-4">
+        <Button icon={<ArrowLeftOutlined />} onClick={backToList}>
+          Quay lại danh sách
+        </Button>
+        <Alert
+          type="error"
+          showIcon
+          message="Không tải được chi tiết hồ sơ nghi trùng"
+          description={getApiErrorMessage(detail.error)}
+        />
+      </div>
+    );
+  }
+
+  const currentDetail: AdminCandidateDuplicateDetail = detail.data;
+  const isMerged = currentDetail.status === 'MERGED';
+  const isDismissed = currentDetail.status === 'DISMISSED';
+
+  const handleReasonChange = (value: string) => {
+    setReason(value);
+    if (reasonError) setReasonError(null);
+  };
+
+  const handleDecisionClick = (decision: AdminCandidateDuplicateDecision) => {
+    if (reason.trim().length < MIN_REASON_LENGTH) {
+      setReasonError(`Vui lòng nhập lý do xử lý tối thiểu ${MIN_REASON_LENGTH} ký tự trước khi xác nhận.`);
+      reasonInputRef.current?.focus();
+      return;
+    }
+    setReasonError(null);
+    resolveMutation.mutate(decision);
+  };
+
+  const handleJumpToDecision = () => {
+    const scrollAndFocus = () => {
+      const panel = document.getElementById('duplicate-decision-panel');
+      if (panel && typeof panel.scrollIntoView === 'function') {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      reasonInputRef.current?.focus();
+    };
+
+    if (viewMode !== 'all') {
+      setViewMode('all');
+      requestAnimationFrame(() => requestAnimationFrame(scrollAndFocus));
+    } else {
+      scrollAndFocus();
+    }
+  };
+
+  const handleRefreshAll = () => {
+    detail.refetch();
+    primaryCv.refetch();
+    secondaryCv.refetch();
+    if (!isCaseClosed && canResolve) preview.refetch();
+  };
+
+  const primaryRoleLabel = isMerged
+    ? 'Hồ sơ gốc (đã giữ lại)'
+    : isDismissed
+      ? 'Hồ sơ tạo trước'
+      : 'Hồ sơ gốc đề xuất (giữ lại)';
+  const secondaryRoleLabel = isMerged
+    ? 'Đã gộp vào hồ sơ gốc'
+    : isDismissed
+      ? 'Hồ sơ đối chiếu'
+      : 'Hồ sơ nghi trùng (sẽ gộp)';
+
+  const comparisonRows: Array<{
+    key: string;
+    label: string;
+    leftValue: string;
+    rightValue: string;
+    state: DiffState;
+    tabular?: boolean;
+  }> = [
+    {
+      key: 'fullName',
+      label: 'Họ tên',
+      leftValue: primary.fullName,
+      rightValue: secondary.fullName,
+      state: compareStrings(primary.fullName, secondary.fullName),
+    },
+    {
+      key: 'email',
+      label: 'Email',
+      leftValue: primary.maskedEmail ?? '—',
+      rightValue: secondary.maskedEmail ?? '—',
+      state: compareStrings(primary.maskedEmail, secondary.maskedEmail),
+    },
+    {
+      key: 'phone',
+      label: 'SĐT',
+      leftValue: primary.maskedPhone ?? '—',
+      rightValue: secondary.maskedPhone ?? '—',
+      state: compareStrings(primary.maskedPhone, secondary.maskedPhone),
+      tabular: true,
+    },
+    {
+      key: 'account',
+      label: 'Tài khoản',
+      leftValue: primary.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản',
+      rightValue: secondary.hasAccount ? 'Đã có tài khoản' : 'Chưa có tài khoản',
+      state: primary.hasAccount === secondary.hasAccount ? 'match' : 'diff',
+    },
+    {
+      key: 'createdAt',
+      label: 'Thời điểm tạo',
+      leftValue: formatDateTime(primary.createdAt),
+      rightValue: formatDateTime(secondary.createdAt),
+      state: compareCreatedAt(primary.createdAt, secondary.createdAt),
+      tabular: true,
+    },
+  ];
+
+  const autoBlockedColumns: ColumnsType<AdminCandidateDuplicateSubmission> = [
+    {
+      title: 'Trùng với hồ sơ',
+      key: 'matchedParty',
+      width: 210,
+      render: (_, sub) => {
+        const isMatchedPrimary = sub.candidateId === primary.candidateId;
+        const matchedParty = isMatchedPrimary ? primary : secondary;
+        return (
+          <div>
+            <Tag className="mr-0">{isMatchedPrimary ? 'Trùng với Hồ sơ gốc' : 'Trùng với Hồ sơ nghi trùng'}</Tag>
+            <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              {matchedParty.maskedEmail ?? matchedParty.maskedPhone ?? matchedParty.fullName}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Nguồn & thời gian',
+      key: 'source',
+      width: 200,
+      render: (_, sub) => (
+        <div>
+          <div className="text-sm text-slate-800">{SOURCE_LABELS[sub.source] ?? sub.source}</div>
+          <div className="text-xs text-slate-500 tabular-nums">{formatDateTime(sub.submittedAt)}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'status',
+      width: 210,
+      render: () => (
+        <div>
+          <Tag color="red">Lượt nộp bị chặn</Tag>
+          <div className="mt-0.5 text-[11px] text-slate-500">Trùng Email/SĐT lúc nộp</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Quyền hoa hồng',
+      key: 'attribution',
+      render: () => <span className="text-xs text-slate-500">Không ghi nhận</span>,
+    },
+  ];
+
+  const totalPrimarySubmissions = primaryLeftSubmissions.length + primaryRightSubmissions.length;
+  const cvPaneHeightClass =
+    viewMode === 'cv-only' ? 'h-[calc(100vh-230px)] min-h-[640px]' : 'h-[68vh] min-h-[540px]';
+
+  return (
+    <div className="space-y-5">
+      {/* ── Top Action Bar ───────────────────────────────────────────────── */}
+      <Surface className="px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button icon={<ArrowLeftOutlined />} onClick={backToList}>
+                Quay lại danh sách
+              </Button>
+              <StatusDot tone={DUPLICATE_STATUS_META[currentDetail.status]?.tone ?? 'neutral'}>
+                {DUPLICATE_STATUS_META[currentDetail.status]?.label ?? currentDetail.status}
+              </StatusDot>
+              <StatusDot tone={RISK_META[currentDetail.riskLevel]?.tone ?? 'neutral'}>
+                {RISK_META[currentDetail.riskLevel]?.label ?? currentDetail.riskLevel}
+              </StatusDot>
+            </div>
+
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="m-0 text-xl font-semibold tracking-[-0.015em] text-slate-900">
+                Đối chiếu hồ sơ nghi trùng
+              </h1>
+              {currentDetail.job ? (
+                <span className="text-sm text-slate-600">
+                  Vị trí: <strong className="text-slate-900">{currentDetail.job.title}</strong> ({currentDetail.job.companyName})
+                </span>
+              ) : (
+                <span className="text-sm text-slate-500">Đối soát liên hồ sơ</span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Chế độ hiển thị"
+              className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === 'all'}
+                onClick={() => setViewMode('all')}
+                className={`min-h-[32px] cursor-pointer rounded-lg border-0 px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${
+                  viewMode === 'all'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'cv-only'}
+                onClick={() => setViewMode('cv-only')}
+                className={`min-h-[32px] cursor-pointer rounded-lg border-0 px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${
+                  viewMode === 'cv-only'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Chỉ so sánh 2 CV
+              </button>
+            </div>
+
+            {!isCaseClosed && canResolve && (
+              <Button type="primary" onClick={handleJumpToDecision}>
+                Đi tới quyết định
+              </Button>
+            )}
+
+            <Button
+              icon={<ReloadOutlined />}
+              loading={detail.isFetching || primaryCv.isFetching || secondaryCv.isFetching}
+              onClick={handleRefreshAll}
+            >
+              Tải lại
+            </Button>
+          </div>
+        </div>
+      </Surface>
+
+      {/* ── Banner kết quả xử lý (nếu đã chốt) ───────────────────────────── */}
+      {currentDetail.resolution && (
+        <Alert
+          type={isMerged ? 'success' : 'info'}
+          showIcon
+          message={RESOLUTION_LABELS[currentDetail.resolution] ?? `Kết quả xử lý: ${currentDetail.resolution}`}
+          description={currentDetail.resolutionReason ? `Lý do: ${currentDetail.resolutionReason}` : undefined}
+        />
+      )}
+
+      {/* ── Tín hiệu phát hiện trùng ──────────────────────────────────────── */}
+      {viewMode === 'all' && currentDetail.signals.length > 0 && (
+        <section aria-labelledby="duplicate-signals-heading" className="space-y-2.5">
+          <h2 id="duplicate-signals-heading" className="m-0 text-sm font-semibold text-slate-900">
+            Tín hiệu phát hiện trùng ({currentDetail.signals.length})
+          </h2>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {currentDetail.signals.map((signal, index) => {
+              const readableEvidence = formatSignalEvidence(signal.reasonCode, signal.evidence);
+              return (
+                <div
+                  key={`${signal.reasonCode}-${index}`}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {SIGNAL_LABELS[signal.reasonCode] ?? signal.reasonCode}
+                    </span>
+                    <Tag color={signal.score >= 0.9 ? 'red' : 'orange'} className="m-0 tabular-nums">
+                      Độ tin cậy: {Math.round(signal.score * 100)}%
+                    </Tag>
+                  </div>
+                  {readableEvidence && <div className="mt-1 text-xs text-slate-600">{readableEvidence}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── Tầng 1: Đối chiếu thông tin 2 hồ sơ đối xứng 50/50 ───────────── */}
+      {viewMode === 'all' && (
+        <section aria-labelledby="duplicate-profile-compare-heading" className="space-y-2.5">
+          <h2 id="duplicate-profile-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
+            So sánh thông tin 2 hồ sơ đối xứng
+          </h2>
+
+          <Surface className="overflow-hidden border border-slate-200">
+            {/* Column Headers 50 / Axis / 50 */}
+            <div className="grid grid-cols-1 border-b border-slate-200 md:grid-cols-[minmax(0,1fr)_136px_minmax(0,1fr)]">
+              <div
+                data-testid="party-header-primary"
+                className={`p-4 ${
+                  isDismissed
+                    ? 'border-t-[3px] border-t-slate-400 bg-slate-50/70'
+                    : 'border-t-[3px] border-t-emerald-600 bg-emerald-50/70'
+                }`}
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <Tag color={isDismissed ? 'default' : 'green'} className="m-0 font-medium">
+                    {primaryRoleLabel}
+                  </Tag>
+                  {primary.hasAccount ? <Tag color="blue" className="m-0">Đã có tài khoản</Tag> : <Tag className="m-0">Chưa có tài khoản</Tag>}
+                </div>
+                <div className="text-base font-semibold text-slate-900">{primary.fullName}</div>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="hidden flex-col items-center justify-center border-x border-slate-200 bg-slate-50/80 px-2 py-3 text-center text-xs font-medium text-slate-600 md:flex"
+              >
+                <span className="text-[11px] font-semibold text-slate-500">Đối chiếu</span>
+                {!isDismissed && <span className="mt-1 text-emerald-700">← Gộp về gốc</span>}
+              </div>
+
+              <div
+                data-testid="party-header-secondary"
+                className={`border-t border-slate-200 p-4 md:border-t-[3px] ${
+                  isCaseClosed
+                    ? 'border-t-slate-400 bg-slate-50/70'
+                    : 'border-t-amber-500 bg-amber-50/70'
+                }`}
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <Tag color={isCaseClosed ? 'default' : 'gold'} className="m-0 font-medium">
+                    {secondaryRoleLabel}
+                  </Tag>
+                  {secondary.hasAccount ? <Tag color="blue" className="m-0">Đã có tài khoản</Tag> : <Tag className="m-0">Chưa có tài khoản</Tag>}
+                </div>
+                <div className="text-base font-semibold text-slate-900">{secondary.fullName}</div>
+              </div>
+            </div>
+
+            {/* Aligned Comparison Rows */}
+            <div className="divide-y divide-slate-200">
+              {comparisonRows.map((row) => (
+                <div
+                  key={row.key}
+                  className={`grid grid-cols-1 items-center md:grid-cols-[minmax(0,1fr)_136px_minmax(0,1fr)] ${
+                    row.state === 'diff' ? 'bg-rose-50/35' : 'bg-white'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-3 px-4 py-3 text-sm">
+                    <span className="shrink-0 text-xs font-medium text-slate-500">{row.label}</span>
+                    <span
+                      className={`min-w-0 break-words text-right font-medium text-slate-900 ${
+                        row.tabular ? 'tabular-nums' : ''
+                      }`}
+                    >
+                      {row.leftValue}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between border-y border-slate-100 bg-slate-50/70 px-3 py-1.5 md:justify-center md:border-x md:border-y-0 md:border-slate-200 md:py-3">
+                    <span className="text-[11px] font-medium text-slate-500 md:hidden">So sánh {row.label.toLowerCase()}</span>
+                    <DiffBadge state={row.state} />
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3 px-4 py-3 text-sm">
+                    <span className="shrink-0 text-xs font-medium text-slate-500 md:hidden">{row.label} (nghi trùng)</span>
+                    <span
+                      className={`min-w-0 break-words font-medium text-slate-900 md:text-left ${
+                        row.tabular ? 'tabular-nums' : ''
+                      }`}
+                    >
+                      {row.rightValue}
+                    </span>
+                    <span className="hidden shrink-0 text-xs font-medium text-slate-500 md:inline">{row.label}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Surface>
+        </section>
+      )}
+
+      {/* ── Tầng 2: Xem 2 CV song song trực tiếp 50/50 ────────────────────── */}
+      <section aria-labelledby="duplicate-cv-compare-heading" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="duplicate-cv-compare-heading" className="m-0 text-sm font-semibold text-slate-900">
+            So sánh CV song song trực tiếp
+          </h2>
+          <span className="text-xs text-slate-500">
+            Liên kết xem CV có hiệu lực 5 phút; dùng nút Tải lại trên từng khung nếu hết hạn.
+          </span>
+        </div>
+
+        <div className={`grid grid-cols-1 gap-4 ${expandedSide ? '' : 'lg:grid-cols-2'}`}>
+          {(!expandedSide || expandedSide === 'primary') && (
+            <CvComparisonPane
+              side="primary"
+              badgeLabel="CV Hồ sơ gốc"
+              party={primary}
+              cvQuery={primaryCv}
+              isExpanded={expandedSide === 'primary'}
+              onToggleExpand={() => setExpandedSide((cur) => (cur === 'primary' ? null : 'primary'))}
+              heightClass={cvPaneHeightClass}
+              isMutedTone={isDismissed}
+            />
+          )}
+
+          {(!expandedSide || expandedSide === 'secondary') && (
+            <CvComparisonPane
+              side="secondary"
+              badgeLabel="CV Hồ sơ nghi trùng"
+              party={secondary}
+              cvQuery={secondaryCv}
+              isExpanded={expandedSide === 'secondary'}
+              onToggleExpand={() => setExpandedSide((cur) => (cur === 'secondary' ? null : 'secondary'))}
+              heightClass={cvPaneHeightClass}
+              isMutedTone={isCaseClosed}
+            />
+          )}
+        </div>
+      </section>
+
+      {/* ── Tầng 3: Lịch sử lượt nộp đặt song song theo 2 hồ sơ ─────────── */}
+      {viewMode === 'all' && (
+        <section aria-labelledby="duplicate-submissions-heading" className="space-y-2.5">
+          <div>
+            <h2 id="duplicate-submissions-heading" className="m-0 text-sm font-semibold text-slate-900">
+              Lịch sử lượt nộp liên quan ({totalPrimarySubmissions})
+            </h2>
+            <p className="mb-0 mt-0.5 text-xs text-slate-600">
+              Đánh số thứ tự (#1, #2...) từ sớm nhất đến mới nhất để xác định lượt được giữ quyền hoa hồng.
+            </p>
+          </div>
+
+          {totalPrimarySubmissions === 0 && autoBlockedSubmissions.length === 0 ? (
+            <Surface padded>
+              <div className="text-sm text-slate-500">Chưa có lượt nộp nào gắn với cặp hồ sơ này.</div>
+            </Surface>
+          ) : (
+            <div className="space-y-3">
+              {totalPrimarySubmissions > 0 && (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <SubmissionColumn
+                    title={isDismissed ? 'Hồ sơ tạo trước' : 'Hồ sơ gốc'}
+                    party={primary}
+                    submissions={primaryLeftSubmissions}
+                    variant="primary"
+                    isMerged={isMerged}
+                    isMutedTone={isDismissed}
+                  />
+                  <SubmissionColumn
+                    title={isMerged ? 'Hồ sơ đã gộp' : isDismissed ? 'Hồ sơ đối chiếu' : 'Hồ sơ nghi trùng'}
+                    party={secondary}
+                    submissions={primaryRightSubmissions}
+                    variant="secondary"
+                    isMerged={isMerged}
+                    isMutedTone={isCaseClosed}
+                  />
+                </div>
+              )}
+
+              {autoBlockedSubmissions.length > 0 && (
+                <div className="rounded-2xl border border-slate-200 bg-white">
+                  <button
+                    type="button"
+                    aria-expanded={showAutoBlocked}
+                    onClick={() => setShowAutoBlocked((open) => !open)}
+                    className="flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border-0 bg-slate-50/70 px-4 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-700"
+                  >
+                    <span>
+                      {showAutoBlocked ? 'Ẩn' : 'Xem'} {autoBlockedSubmissions.length} lượt nộp trùng khác đã bị hệ thống chặn tự động
+                    </span>
+                    <span aria-hidden="true" className="text-slate-500">
+                      {showAutoBlocked ? '▾' : '▸'}
+                    </span>
+                  </button>
+                  {showAutoBlocked && (
+                    <div className="border-t border-slate-200 p-3">
+                      <Table<AdminCandidateDuplicateSubmission>
+                        size="small"
+                        rowKey="submissionId"
+                        columns={autoBlockedColumns}
+                        dataSource={autoBlockedSubmissions}
+                        pagination={false}
+                        scroll={{ x: 640 }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ── Tầng 4: Xem trước hợp nhất & Quyết định ──────────────────────── */}
+      {viewMode === 'all' && !isCaseClosed && canResolve && (
+        <section id="duplicate-decision-panel" aria-labelledby="duplicate-decision-heading">
+          <Surface padded className="border border-slate-200">
+            <h2 id="duplicate-decision-heading" className="mb-4 mt-0 text-base font-semibold text-slate-900">
+              Xem trước hợp nhất &amp; Quyết định
+            </h2>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Cột trái: Bản xem trước tác động */}
+              <div className="space-y-3 lg:col-span-5">
+                {preview.isLoading ? (
+                  <Skeleton active paragraph={{ rows: 4 }} />
+                ) : preview.isError ? (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    message="Chưa tải được bản xem trước hợp nhất"
+                    description={getApiErrorMessage(preview.error)}
+                  />
+                ) : preview.data ? (
+                  <div className="space-y-3 text-sm">
+                    <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-2">
+                      <div>
+                        <span className="text-xs font-semibold text-emerald-700">Giữ lại (Hồ sơ gốc):</span>
+                        <div className="font-semibold text-slate-900">{primary.fullName}</div>
+                        <div className="text-xs text-slate-500 tabular-nums">{formatPartyContact(primary)}</div>
+                      </div>
+                      <div>
+                        <span className="text-xs font-semibold text-amber-700">Gộp &amp; đóng:</span>
+                        <div className="font-semibold text-slate-900">{secondary.fullName}</div>
+                        <div className="text-xs text-slate-500 tabular-nums">{formatPartyContact(secondary)}</div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700">
+                      <strong>Đề xuất:</strong>{' '}
+                      {RECOMMENDATION_REASON_LABELS[preview.data.recommendationReason] ?? preview.data.recommendationReason}
+                    </div>
+
+                    {preview.data.collisions.length > 0 && (
+                      <Alert
+                        type="info"
+                        showIcon
+                        message={`Phát hiện ${preview.data.collisions.length} lượt nộp trùng vào cùng công việc`}
+                        description="Khi hợp nhất, hệ thống giữ lại đơn của Affiliate được ứng viên xác nhận sớm nhất và tự động chặn trùng các đơn nộp sau."
+                      />
+                    )}
+
+                    {preview.data.financeBlockers.length > 0 && (
+                      <Alert
+                        type="error"
+                        showIcon
+                        message="Bị chặn hợp nhất do đã có chi trả hoa hồng hoàn tất"
+                        description={preview.data.financeBlockers
+                          .map((b) => `${b.reasonCode} (${b.payoutStatus})`)
+                          .join(', ')}
+                      />
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Cột phải: Form nhập lý do & 3 nút chốt */}
+              <div className="space-y-3 lg:col-span-7">
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Mẫu ghi chú nhanh">
+                    <span className="mr-1 text-xs text-slate-500">Chọn nhanh:</span>
+                    {QUICK_REASON_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => handleReasonChange(preset.reason)}
+                        className="min-h-[32px] cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label htmlFor="duplicate-resolve-reason" className="mb-1 block text-xs font-semibold text-slate-700">
+                    Lý do xử lý (bắt buộc tối thiểu {MIN_REASON_LENGTH} ký tự)
+                  </label>
+                  <Input.TextArea
+                    ref={reasonInputRef}
+                    id="duplicate-resolve-reason"
+                    rows={3}
+                    maxLength={1000}
+                    showCount
+                    status={reasonError ? 'error' : undefined}
+                    aria-invalid={Boolean(reasonError)}
+                    aria-describedby={reasonError ? 'duplicate-resolve-reason-error' : undefined}
+                    value={reason}
+                    onChange={(event) => handleReasonChange(event.target.value)}
+                    placeholder="Ví dụ: Đã đối chiếu song song 2 CV và thông tin ứng viên, xác nhận cùng một người và hợp nhất về hồ sơ gốc..."
+                  />
+                  {reasonError && (
+                    <div id="duplicate-resolve-reason-error" role="alert" className="mt-1 text-xs font-medium text-red-600">
+                      {reasonError}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    type="primary"
+                    loading={resolveMutation.isPending}
+                    disabled={resolveMutation.isPending || Boolean(preview.data && !preview.data.canMerge)}
+                    onClick={() => handleDecisionClick('MERGE')}
+                  >
+                    Hợp nhất về hồ sơ gốc
+                  </Button>
+                  <Button
+                    loading={resolveMutation.isPending}
+                    disabled={resolveMutation.isPending}
+                    onClick={() => handleDecisionClick('DISMISS')}
+                  >
+                    Không phải trùng
+                  </Button>
+                  <Button
+                    loading={resolveMutation.isPending}
+                    disabled={resolveMutation.isPending}
+                    onClick={() => handleDecisionClick('NEED_MORE_EVIDENCE')}
+                  >
+                    Cần thêm bằng chứng
+                  </Button>
+                </div>
+
+                <p className="mb-0 text-xs leading-relaxed text-slate-500">
+                  Hợp nhất sẽ gộp mềm về Hồ sơ gốc (giữ lại toàn bộ lịch sử đối soát), giữ quyền hoa hồng cho lượt được ứng viên xác nhận sớm nhất và chặn trùng các lượt nộp sau vào cùng công việc.
+                </p>
+              </div>
+            </div>
+          </Surface>
+        </section>
+      )}
+    </div>
+  );
+};
+
+export default AdminDuplicateCaseDetailPage;
