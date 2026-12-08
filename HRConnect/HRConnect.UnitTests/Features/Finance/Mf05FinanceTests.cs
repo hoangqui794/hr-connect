@@ -1,4 +1,5 @@
 using FluentAssertions;
+using HRConnect.Application.Common;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
@@ -878,7 +879,7 @@ public class Mf05FinanceTests
     {
         var (placement, offer) = await SeedPlacementAsync();
         await InitializeAsync(placement, offer);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = VietnamTime.Today();
         var now = DateTime.UtcNow;
 
         var placementFee = await _context.ServiceFees.SingleAsync();
@@ -923,7 +924,7 @@ public class Mf05FinanceTests
     public async Task Client_dashboard_summary_adds_up_its_own_company_only()
     {
         await DashboardDataAsync();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = VietnamTime.Today();
 
         var summary = await new GetClientDashboardSummaryQueryHandler(Repository, ClientOf(_companyId).Object)
             .Handle(new GetClientDashboardSummaryQuery(_actor), default);
@@ -1602,7 +1603,7 @@ public class Mf05FinanceTests
         var (placementActive, offerActive) = await SeedPlacementAsync();
         await InitializeAsync(placementActive, offerActive);
         var activeWarranty = await _context.Warranties.SingleAsync(w => w.PlacementId == placementActive.PlacementId);
-        activeWarranty.EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(12);
+        activeWarranty.EndDate = VietnamTime.Today().AddDays(12);
         await _context.SaveChangesAsync();
 
         var handlers = new FinanceQueryHandlers(Repository, Mock.Of<ICompanyUserRepository>());
@@ -1633,7 +1634,7 @@ public class Mf05FinanceTests
         await InitializeAsync(placement, offer);
         var placementFee = await _context.ServiceFees.SingleAsync(f => f.PlacementId == placement.PlacementId);
         placementFee.Status = ServiceFeeStates.Overdue;
-        placementFee.DueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-5);
+        placementFee.DueDate = VietnamTime.Today().AddDays(-5);
 
         var sourcingJob = new Job
         {
@@ -1661,7 +1662,7 @@ public class Mf05FinanceTests
             FeeMultiplier = 0.2m,
             Amount = 1_000_000m,
             CurrencyCode = "VND",
-            DueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3),
+            DueDate = VietnamTime.Today().AddDays(3),
             Status = ServiceFeeStates.Pending,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
@@ -1727,7 +1728,7 @@ public class Mf05FinanceTests
             FeeMultiplier = 0.4m,
             Amount = decimal.Round(fee.Amount * 0.4m, 0, MidpointRounding.AwayFromZero),
             CurrencyCode = "VND",
-            DueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(14),
+            DueDate = VietnamTime.Today().AddDays(14),
             Status = ServiceFeeStates.Pending,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
