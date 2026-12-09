@@ -255,6 +255,11 @@ export const useJobMutations = () => {
       }) => jobsApi.reject(v.jobId, v.token, v.reasonCode, v.reasonText, v.reason),
       onSuccess: refresh,
     }),
+    internalClose: useMutation({
+      mutationFn: (v: { jobId: string; token: string; reasonCode: JobCloseReasonCode; reasonText: string }) =>
+        jobsApi.internalClose(v.jobId, v.token, v.reasonCode, v.reasonText),
+      onSuccess: refresh,
+    }),
   };
 };
 

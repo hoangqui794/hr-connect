@@ -1142,12 +1142,14 @@ export const ClientJobsListPage: React.FC = () => {
             ? 'Tin chưa thanh toán sẽ được hủy và các khoản phí/cọc chờ thanh toán đi kèm sẽ được hủy tự động.'
             : pending?.job.status === 'PENDING_AGREEMENT'
               ? 'Tin chưa ký thỏa thuận sẽ được đóng, dự thảo thỏa thuận dịch vụ đi kèm sẽ tự động hủy (VOID) và thông báo cho HR Connect ngừng theo dõi.'
-              : 'Đóng tin là thao tác không hoàn tác: tin sẽ không nhận hồ sơ nữa và không mở lại được.'
+              : pending?.job.status === 'DRAFT'
+                ? 'Bản nháp sẽ được đóng và chuyển sang tab Đã đóng.'
+                : 'Đóng tin là thao tác không hoàn tác: tin sẽ không nhận hồ sơ nữa và không mở lại được.'
         }
         confirmText="Đóng tin"
         danger
         reasonOptions={
-          pending?.job.status === 'PENDING_PAYMENT'
+          pending?.job.status === 'PENDING_PAYMENT' || pending?.job.status === 'DRAFT'
             ? CLOSE_REASONS.filter((r) => r.value === 'CLOSED_BY_CLIENT' || r.value === 'CLOSED_OTHER')
             : pending?.job.status === 'PENDING_AGREEMENT'
               ? CLOSE_REASONS.filter(

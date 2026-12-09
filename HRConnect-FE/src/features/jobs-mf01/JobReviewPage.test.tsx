@@ -642,6 +642,7 @@ describe('JobReviewPage tab switching with highlight query param', () => {
     expect(screen.getByText(/Doanh nghiệp đã hoàn tất ký hợp đồng \(v2\)/i)).toBeInTheDocument();
     const publishBtn = screen.getByRole('button', { name: /Công khai tin tuyển dụng/i });
     expect(publishBtn).not.toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Đóng tin/i })).toBeNull();
   });
 
   it('displays CHANGE_REQUESTED jobs and changeRequestReason from API without relying on localStorage', async () => {
@@ -681,17 +682,92 @@ describe('JobReviewPage tab switching with highlight query param', () => {
     } as any);
 
     render(
-      <MemoryRouter initialEntries={['/hr/jobs?status=CHANGE_REQUESTED']}>
-        <QueryClientProvider client={queryClient}>
-          <Routes>
-            <Route path="/hr/jobs" element={<JobReviewPage />} />
-          </Routes>
-        </QueryClientProvider>
-      </MemoryRouter>
+      <AntApp>
+        <MemoryRouter initialEntries={['/hr/jobs?status=CHANGE_REQUESTED']}>
+          <QueryClientProvider client={queryClient}>
+            <Routes>
+              <Route path="/hr/jobs" element={<JobReviewPage />} />
+            </Routes>
+          </QueryClientProvider>
+        </MemoryRouter>
+      </AntApp>
     );
 
     expect(await screen.findByText('Staff Engineer (Change Requested)', {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getAllByText(/Giảm bảo hành từ 60 xuống 45 ngày/).length).toBeGreaterThan(0);
     expect(getItemSpy).not.toHaveBeenCalledWith('hrconnect_change_requested_jobs');
+  });
+
+  it('allows Internal HR to close an unsigned CHANGE_REQUESTED / PENDING_AGREEMENT job via internalClose', async () => {
+    const changeRequestedJob = {
+      ...mockAgreementJobs[0],
+      jobId: 'job-change-req-close',
+      title: 'Frontend ReactJS (Change Requested)',
+      concurrencyToken: 'tok-cr-close',
+      hasSignedAgreement: false,
+      agreementStatus: 'CHANGE_REQUESTED',
+      agreementChangeRequestReason: 'Không phù hợp',
+    };
+
+    vi.spyOn(jobsApi, 'getReviewQueue').mockImplementation(async (status) => {
+      if (status === 'CHANGE_REQUESTED') return [changeRequestedJob] as any;
+      if (status === 'ALL') return [changeRequestedJob] as any;
+      return [];
+    });
+    vi.spyOn(jobsApi, 'getById').mockResolvedValue(changeRequestedJob as any);
+    vi.spyOn(serviceAgreementsApi, 'getCurrent').mockResolvedValue({
+      serviceAgreementId: 'agr-cr-close',
+      jobId: 'job-change-req-close',
+      companyId: 'comp-3',
+      version: 2,
+      serviceTypeCode: 'HEADHUNT_COD',
+      status: 'CHANGE_REQUESTED',
+      changeRequestReason: 'Không phù hợp',
+      concurrencyToken: 'agr-cr-tok',
+      isCurrent: true,
+      hasSignedDocument: false,
+      hasUnsignedDocument: true,
+      companyName: 'Tech Corp',
+      createdByUserId: 'user-1',
+      createdAt: '2026-11-01T10:00:00Z',
+    } as any);
+    const internalCloseSpy = vi.spyOn(jobsApi, 'internalClose').mockResolvedValue({
+      success: true,
+      message: 'Đóng tin tuyển dụng thành công.',
+      data: { ...changeRequestedJob, status: 'CLOSED' },
+    } as any);
+
+    render(
+      <AntApp>
+        <MemoryRouter initialEntries={['/hr/jobs?status=CHANGE_REQUESTED']}>
+          <QueryClientProvider client={queryClient}>
+            <Routes>
+              <Route path="/hr/jobs" element={<JobReviewPage />} />
+            </Routes>
+          </QueryClientProvider>
+        </MemoryRouter>
+      </AntApp>
+    );
+
+    const closeBtn = await screen.findByRole('button', { name: /Đóng tin/i }, { timeout: 8000 });
+    fireEvent.click(closeBtn);
+
+    expect(await screen.findByText('Đóng tin tuyển dụng do không đạt thỏa thuận')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Doanh nghiệp dừng tuyển'));
+    const textboxes = screen.getAllByRole('textbox');
+    const textarea = textboxes[textboxes.length - 1];
+    fireEvent.change(textarea, { target: { value: 'Hai bên không thống nhất được mức phí dịch vụ' } });
+
+    const confirmBtn = screen.getAllByRole('button', { name: 'Đóng tin' }).pop()!;
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(internalCloseSpy).toHaveBeenCalledWith(
+        'job-change-req-close',
+        'tok-cr-close',
+        'CLOSED_BY_CLIENT',
+        'Hai bên không thống nhất được mức phí dịch vụ'
+      );
+    });
   });
 });

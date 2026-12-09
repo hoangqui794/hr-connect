@@ -203,7 +203,8 @@ export const clientActions = (status: JobStatus) => ({
     status === 'ACTIVE' ||
     status === 'PAUSED' ||
     status === 'PENDING_PAYMENT' ||
-    status === 'PENDING_AGREEMENT',
+    status === 'PENDING_AGREEMENT' ||
+    status === 'DRAFT',
   canExtendDeadline: status === 'PENDING_AGREEMENT' || status === 'PENDING_PAYMENT',
   canPay: status === 'PENDING_PAYMENT',
 });
