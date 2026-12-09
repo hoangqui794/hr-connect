@@ -43,7 +43,7 @@ import {
   SendOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { ApproveJobInput, CommercialTermsInput, Job, JobRejectReasonCode, JobStatus } from '@/types/api/jobs';
+import type { ApproveJobInput, CommercialTermsInput, Job, JobCloseReasonCode, JobRejectReasonCode, JobStatus } from '@/types/api/jobs';
 import { jobsApi, serviceAgreementsApi } from '@/services/api/jobsApi';
 import { getApiErrorMessage } from '@/services/apiClient';
 import { formatMoney, jobQueryKeys, useCurrentServiceAgreement, useJobDetail, useJobFeeInfo, useJobMutations, useJobReviewQueue } from './useJobQueries';
@@ -52,6 +52,7 @@ import { ReasonModal } from './ReasonModal';
 import { CommercialTermsApprovalModal } from './CommercialTermsApprovalModal';
 import './job-review.css';
 import {
+  CLOSE_REASONS,
   JOB_STATUS,
   REJECT_REASONS,
   SERVICE_TYPE_LABEL,
@@ -191,6 +192,7 @@ export const JobReviewPage: React.FC = () => {
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [selectedId, setSelectedId] = useState<string>();
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [queueCollapsed, setQueueCollapsed] = useState(false);
 
@@ -203,7 +205,7 @@ export const JobReviewPage: React.FC = () => {
   const pendingAgreementQueue = useJobReviewQueue('PENDING_AGREEMENT');
   const allJobsQueue = useJobReviewQueue('ALL');
   const detail = useJobDetail(selectedId);
-  const { approve, reject } = useJobMutations();
+  const { approve, reject, internalClose } = useJobMutations();
 
   // Sắp xếp bài mới nhất lên trên & lọc theo từ khóa tìm kiếm
   const jobs = useMemo(() => {
@@ -347,7 +349,7 @@ export const JobReviewPage: React.FC = () => {
   }, [jobs, highlightParam, queue.isLoading, allJobsQueue.isLoading, allJobsQueue.data, statusFilter, searchParams, setSearchParams]);
 
   const job = detail.data;
-  const busy = approve.isPending || reject.isPending;
+  const busy = approve.isPending || reject.isPending || Boolean(internalClose?.isPending);
   const hasSearchKeyword = searchKeyword.trim().length > 0;
   const emptyState = hasSearchKeyword
     ? {
@@ -1016,6 +1018,16 @@ export const JobReviewPage: React.FC = () => {
                             ? `Gửi bản mới (v${(currentAgreement?.version ?? 1) + 1})`
                             : 'Chỉnh sửa hợp đồng'}
                         </Button>
+                        {!isSigned && (
+                          <Button
+                            className="bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg font-medium shadow-none hover:!border-rose-300 hover:!text-rose-700 h-9"
+                            icon={<CloseOutlined />}
+                            disabled={busy}
+                            onClick={() => setCloseOpen(true)}
+                          >
+                            Đóng tin
+                          </Button>
+                        )}
                         {!isAgreementChangeRequested && (() => {
                           const isJobDeadlineExpired = isDeadlineExpired(job.applicationDeadline);
                           const canApproveNow = isSigned && !isJobDeadlineExpired;
@@ -1267,6 +1279,35 @@ export const JobReviewPage: React.FC = () => {
             .then((res) => {
               message.success(res.message);
               setRejectOpen(false);
+            })
+            .catch((err) => message.error(getApiErrorMessage(err)))
+        }
+      />
+
+      <ReasonModal
+        open={closeOpen}
+        title="Đóng tin tuyển dụng do không đạt thỏa thuận"
+        description="Tin sẽ được đóng vĩnh viễn (CLOSED), dự thảo thỏa thuận dịch vụ chưa ký sẽ tự động hủy (VOID) và gửi thông báo cho Doanh nghiệp."
+        confirmText="Đóng tin"
+        danger
+        reasonOptions={CLOSE_REASONS.filter(
+          (r) => r.value === 'CLOSED_BY_CLIENT' || r.value === 'CLOSED_OTHER' || r.value === 'CLOSED_EXPIRED'
+        )}
+        textRequired
+        loading={Boolean(internalClose?.isPending)}
+        onCancel={() => setCloseOpen(false)}
+        onConfirm={({ reasonCode, reasonText }) =>
+          job &&
+          internalClose
+            ?.mutateAsync({
+              jobId: job.jobId,
+              token: job.concurrencyToken,
+              reasonCode: reasonCode as JobCloseReasonCode,
+              reasonText,
+            })
+            .then((res) => {
+              message.success(res.message);
+              setCloseOpen(false);
             })
             .catch((err) => message.error(getApiErrorMessage(err)))
         }

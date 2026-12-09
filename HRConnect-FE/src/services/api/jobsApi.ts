@@ -85,7 +85,7 @@ export const jobsApi = {
     return res.data;
   },
 
-  /** POST /jobs/{id}/close — ACTIVE/PAUSED/PENDING_PAYMENT/PENDING_AGREEMENT → CLOSED. */
+  /** POST /jobs/{id}/close — ACTIVE/PAUSED/PENDING_PAYMENT/PENDING_AGREEMENT/DRAFT → CLOSED. */
   async close(
     jobId: string,
     concurrencyToken: string,
@@ -271,6 +271,21 @@ export const jobsApi = {
     const res = await apiClient.post<JobActionResponse>(`/internal/jobs/${jobId}/reject`, {
       concurrencyToken,
       reason: reason || reasonText || reasonCode,
+      reasonCode,
+      reasonText,
+    });
+    return res.data;
+  },
+
+  /** POST /internal/jobs/{id}/close — PENDING_AGREEMENT (unsigned) → CLOSED. */
+  async internalClose(
+    jobId: string,
+    concurrencyToken: string,
+    reasonCode: JobCloseReasonCode,
+    reasonText: string
+  ): Promise<JobActionResponse> {
+    const res = await apiClient.post<JobActionResponse>(`/internal/jobs/${jobId}/close`, {
+      concurrencyToken,
       reasonCode,
       reasonText,
     });
