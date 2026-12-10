@@ -248,6 +248,8 @@ describe('MF-05 admin finance', () => {
             cvQualityBonusPercent: 2,
             cvQualityBonusAmount: 270_000,
             totalBonusPercent: 7,
+            originalCommissionAmount: 14_445_000,
+            isAdjusted: false,
           },
         },
       ])
@@ -261,6 +263,41 @@ describe('MF-05 admin finance', () => {
     expect(await screen.findByText('Chi tiết thưởng hoa hồng')).toBeInTheDocument();
     expect(screen.getByText('Thưởng hạng Vàng (+5%)')).toBeInTheDocument();
     expect(screen.getByText(/Thưởng chất lượng CV \(AI 90đ\) \(\+2%\)/)).toBeInTheDocument();
+    expect(screen.queryByText('Điều chỉnh bởi Admin')).toBeNull();
+  });
+
+  it('shows the original amount and the Admin adjustment when the commission was adjusted', async () => {
+    vi.mocked(financeApi.commissions).mockResolvedValue(
+      page([
+        {
+          ...earned('PAID'),
+          amount: 14_000_000,
+          bonusBreakdown: {
+            baseCommissionAmount: 13_500_000,
+            affiliateTierCode: 'GOLD',
+            affiliateTierLabel: 'Vàng',
+            tierBonusPercent: 5,
+            tierBonusAmount: 675_000,
+            cvMatchScore: 90,
+            cvMatchTier: 'HIGH',
+            cvQualityBonusPercent: 2,
+            cvQualityBonusAmount: 270_000,
+            totalBonusPercent: 7,
+            originalCommissionAmount: 14_445_000,
+            isAdjusted: true,
+          },
+        },
+      ])
+    );
+
+    renderWith(<AdminFinancePage />);
+
+    const row = (await screen.findByText('Nguyễn Văn Nam')).closest('tr')!;
+    fireEvent.click(row);
+
+    expect(await screen.findByText('Theo cách tính ban đầu')).toBeInTheDocument();
+    expect(screen.getByText('Điều chỉnh bởi Admin')).toBeInTheDocument();
+    expect(screen.getByText(/^−\s*445\.000\s*đ$/)).toBeInTheDocument();
   });
 });
 

@@ -1162,6 +1162,23 @@ export const AdminFinancePage: React.FC = () => {
                     <dd className="m-0 font-mono font-medium text-emerald-700 tabular-nums">
                       +{money(c.bonusBreakdown.cvQualityBonusAmount)}
                     </dd>
+                    {c.bonusBreakdown.isAdjusted && (
+                      <>
+                        <dt className="border-t border-slate-100 pt-2 text-slate-600">Theo cách tính ban đầu</dt>
+                        <dd className="m-0 border-t border-slate-100 pt-2 font-mono font-medium text-slate-900 tabular-nums">
+                          {money(c.bonusBreakdown.originalCommissionAmount)}
+                        </dd>
+                        <dt className="text-slate-600">Điều chỉnh bởi Admin</dt>
+                        <dd
+                          className={`m-0 font-mono font-medium tabular-nums ${
+                            c.amount >= c.bonusBreakdown.originalCommissionAmount ? 'text-emerald-700' : 'text-red-700'
+                          }`}
+                        >
+                          {c.amount >= c.bonusBreakdown.originalCommissionAmount ? '+' : '−'}
+                          {money(Math.abs(c.amount - c.bonusBreakdown.originalCommissionAmount))}
+                        </dd>
+                      </>
+                    )}
                     <dt className="border-t border-slate-100 pt-2 font-semibold text-slate-900">Tổng hoa hồng</dt>
                     <dd className="m-0 border-t border-slate-100 pt-2 font-mono font-bold text-slate-900 tabular-nums">
                       {money(c.amount)}

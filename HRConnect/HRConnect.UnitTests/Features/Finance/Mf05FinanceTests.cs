@@ -651,6 +651,45 @@ public class Mf05FinanceTests
     }
 
     [Fact]
+    public async Task Bonus_breakdown_is_flagged_as_adjusted_only_after_the_amount_changes()
+    {
+        var (placement, offer) = await SeedPlacementAsync();
+        var attribution = await _context.Attributions.SingleAsync();
+        var user = new AppUser { UserId = Guid.NewGuid(), Email = "aff@example.com", PasswordHash = "x", Status = "ACTIVE", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        _context.Add(user);
+        _context.Add(new AffiliateProfile
+        {
+            AffiliateId = attribution.AffiliateId, UserId = user.UserId, AffiliateType = "STANDARD", Status = "ACTIVE",
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+        });
+        await _context.SaveChangesAsync();
+        await InitializeAsync(placement, offer);
+        var commission = await CommissionAsync();
+        commission.Amount = 14_445_000m;
+        commission.CalculationSnapshot = """
+            {"baseCommissionAmount":13500000,"affiliateTierCode":"GOLD","affiliateTierLabel":"Vàng",
+             "tierBonusPercent":5,"tierBonusAmount":675000,"cvMatchScore":90,"cvMatchTier":"HIGH",
+             "cvQualityBonusPercent":2,"cvQualityBonusAmount":270000,"totalBonusPercent":7,
+             "finalCommissionAmount":14445000}
+            """;
+        await _context.SaveChangesAsync();
+        var handlers = new FinanceQueryHandlers(Repository, Mock.Of<ICompanyUserRepository>());
+
+        var asCalculated = (await handlers.Handle(new GetCommissionsQuery(null, null, 1, 20), default)).Items.Single().BonusBreakdown!;
+        asCalculated.IsAdjusted.Should().BeFalse();
+        asCalculated.OriginalCommissionAmount.Should().Be(14_445_000m);
+
+        // An Admin adjustment changes only the amount; the snapshot stays as first calculated.
+        commission.Amount = 14_000_000m;
+        await _context.SaveChangesAsync();
+
+        var adjusted = (await handlers.Handle(new GetCommissionsQuery(null, null, 1, 20), default)).Items.Single().BonusBreakdown!;
+        adjusted.IsAdjusted.Should().BeTrue();
+        adjusted.OriginalCommissionAmount.Should().Be(14_445_000m);
+        adjusted.BaseCommissionAmount.Should().Be(13_500_000m);
+    }
+
+    [Fact]
     public async Task Bank_details_are_only_listed_when_requested()
     {
         var (placement, offer) = await SeedPlacementAsync();
