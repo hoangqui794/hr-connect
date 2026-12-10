@@ -486,7 +486,7 @@ public sealed class JobFinanceLedgerQueryHandlers :
     {
         var baseLabel = kind switch
         {
-            ServiceFeeKinds.Placement => "Phí tuyển dụng Headhunt",
+            ServiceFeeKinds.Placement => "Phí tuyển dụng (Tuyển qua Affiliate)",
             ServiceFeeKinds.Deposit => "Cọc CV Sourcing",
             ServiceFeeKinds.Settlement => "Quyết toán CV Sourcing",
             ServiceFeeKinds.Credit => "Hoàn cọc dư CV Sourcing",

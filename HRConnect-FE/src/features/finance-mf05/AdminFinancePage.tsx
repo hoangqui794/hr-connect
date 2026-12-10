@@ -49,11 +49,11 @@ const COMMISSION_FILTERS: CommissionStatus[] = ['EARNED', 'PAYABLE', 'PENDING', 
 const FEE_FILTERS: ServiceFeeStatus[] = ['PENDING', 'DUE', 'OVERDUE', 'PAID'];
 
 const KIND_SERVICE: Record<string, { short: string; label: string; color: string }> = {
-  PLACEMENT: { short: 'HH', label: 'Headhunt — Tuyển dụng theo kết quả', color: 'gold' },
+  PLACEMENT: { short: 'HH', label: 'Tuyển qua Affiliate — Phí tuyển dụng theo kết quả', color: 'gold' },
   DEPOSIT: { short: 'SS', label: 'CV Sourcing — Cung cấp hồ sơ', color: 'purple' },
   SETTLEMENT: { short: 'SS', label: 'CV Sourcing — Cung cấp hồ sơ', color: 'purple' },
   CREDIT: { short: 'SS', label: 'CV Sourcing — Hoàn cọc', color: 'purple' },
-  REPLACEMENT_REFUND: { short: 'HH', label: 'Headhunt — Hoàn phí thay thế', color: 'gold' },
+  REPLACEMENT_REFUND: { short: 'HH', label: 'Tuyển qua Affiliate — Hoàn phí thay thế', color: 'gold' },
 };
 
 const RECONCILIATION_STATUS: Record<string, { label: string; tone: 'warning' | 'success' | 'danger' | 'neutral' }> = {
@@ -488,7 +488,7 @@ export const AdminFinancePage: React.FC = () => {
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="font-semibold text-slate-900">{c.candidateName ?? '—'}</span>
               <Tag color={isSourcing ? 'cyan' : 'blue'} className="m-0 text-[11px] leading-4 px-1.5 py-0">
-                {isSourcing ? 'CV Sourcing' : 'Headhunt'}
+                {isSourcing ? 'CV Sourcing' : 'Tuyển qua Affiliate'}
               </Tag>
             </div>
             <Tooltip title={[c.jobTitle, c.affiliateName].filter(Boolean).join(' · ') || undefined}>
@@ -1133,7 +1133,7 @@ export const AdminFinancePage: React.FC = () => {
                   <StatusDot tone={s.tone}>{s.label}</StatusDot>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Tag color={isSourcing ? 'cyan' : 'blue'} className="m-0">{isSourcing ? 'CV Sourcing' : 'Headhunt'}</Tag>
+                  <Tag color={isSourcing ? 'cyan' : 'blue'} className="m-0">{isSourcing ? 'CV Sourcing' : 'Tuyển qua Affiliate'}</Tag>
                   <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
                     Phí Client: {feeLabel}
                   </span>
@@ -1162,6 +1162,23 @@ export const AdminFinancePage: React.FC = () => {
                     <dd className="m-0 font-mono font-medium text-emerald-700 tabular-nums">
                       +{money(c.bonusBreakdown.cvQualityBonusAmount)}
                     </dd>
+                    {c.bonusBreakdown.isAdjusted && (
+                      <>
+                        <dt className="border-t border-slate-100 pt-2 text-slate-600">Theo cách tính ban đầu</dt>
+                        <dd className="m-0 border-t border-slate-100 pt-2 font-mono font-medium text-slate-900 tabular-nums">
+                          {money(c.bonusBreakdown.originalCommissionAmount)}
+                        </dd>
+                        <dt className="text-slate-600">Điều chỉnh bởi Admin</dt>
+                        <dd
+                          className={`m-0 font-mono font-medium tabular-nums ${
+                            c.amount >= c.bonusBreakdown.originalCommissionAmount ? 'text-emerald-700' : 'text-red-700'
+                          }`}
+                        >
+                          {c.amount >= c.bonusBreakdown.originalCommissionAmount ? '+' : '−'}
+                          {money(Math.abs(c.amount - c.bonusBreakdown.originalCommissionAmount))}
+                        </dd>
+                      </>
+                    )}
                     <dt className="border-t border-slate-100 pt-2 font-semibold text-slate-900">Tổng hoa hồng</dt>
                     <dd className="m-0 border-t border-slate-100 pt-2 font-mono font-bold text-slate-900 tabular-nums">
                       {money(c.amount)}

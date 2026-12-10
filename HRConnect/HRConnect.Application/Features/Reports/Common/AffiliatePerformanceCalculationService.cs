@@ -98,7 +98,7 @@ public class AffiliatePerformanceCalculationService : IAffiliatePerformanceCalcu
 
         try
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = HRConnect.Application.Common.VietnamTime.Today();
             var monthStart = new DateOnly(today.Year, today.Month, 1);
             var monthEnd = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
 

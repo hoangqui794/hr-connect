@@ -29,7 +29,7 @@ public class GetAffiliateLeaderboardQueryHandler
         GetAffiliateLeaderboardQuery request,
         CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = HRConnect.Application.Common.VietnamTime.Today();
         var (normalizedPeriod, periodStart, periodEnd) = ResolvePeriod(request.Period, today);
         var limit = Math.Clamp(request.Limit, 1, 50);
 

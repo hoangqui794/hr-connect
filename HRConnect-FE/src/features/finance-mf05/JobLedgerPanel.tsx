@@ -13,13 +13,13 @@ const PAGE_SIZE = 20;
 
 const SERVICE_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: 'all', label: 'Tất cả dịch vụ' },
-  { value: 'HEADHUNT_COD', label: 'Headhunt COD' },
+  { value: 'HEADHUNT_COD', label: 'Tuyển qua Affiliate' },
   { value: 'CV_SOURCING', label: 'CV Sourcing' },
   { value: 'CV_APPLICATION', label: 'Đăng tin' },
 ];
 
 const SERVICE_TAG: Record<string, { short: string; label: string; color: string }> = {
-  HEADHUNT_COD: { short: 'HH', label: 'Headhunt COD', color: 'gold' },
+  HEADHUNT_COD: { short: 'HH', label: 'Tuyển qua Affiliate', color: 'gold' },
   CV_SOURCING: { short: 'SS', label: 'CV Sourcing', color: 'purple' },
   CV_APPLICATION: { short: 'AP', label: 'Đăng tin', color: 'blue' },
 };

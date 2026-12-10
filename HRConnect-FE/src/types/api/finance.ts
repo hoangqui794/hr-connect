@@ -113,6 +113,10 @@ export interface CommissionBonusBreakdown {
   cvQualityBonusPercent: number;
   cvQualityBonusAmount: number;
   totalBonusPercent: number;
+  /** Amount as first calculated (base + bonus), kept from the calculation snapshot. */
+  originalCommissionAmount: number;
+  /** True when an Admin adjustment changed the amount after the bonus was calculated. */
+  isAdjusted: boolean;
 }
 
 export interface Commission {

@@ -321,6 +321,8 @@ describe('Affiliate › Hoa hồng và chi trả', () => {
             cvQualityBonusPercent: 2,
             cvQualityBonusAmount: 270_000,
             totalBonusPercent: 7,
+            originalCommissionAmount: 14_445_000,
+            isAdjusted: false,
           },
         }),
       ])
@@ -338,5 +340,37 @@ describe('Affiliate › Hoa hồng và chi trả', () => {
     expect(screen.getByText('Hạng Đồng')).toBeInTheDocument();
     expect(screen.getByText('Hạng Bạc')).toBeInTheDocument();
     expect(screen.getByText('Cách tính điểm lên hạng')).toBeInTheDocument();
+  });
+
+  it('replaces the base + bonus line with an adjustment note after an Admin adjustment', async () => {
+    vi.mocked(financeApi.commissions).mockResolvedValue(
+      page([
+        commission({
+          commissionId: 'bonus-adj',
+          candidateName: 'Ứng viên Điều Chỉnh',
+          amount: 14_000_000,
+          status: 'EARNED',
+          bonusBreakdown: {
+            baseCommissionAmount: 13_500_000,
+            affiliateTierCode: 'GOLD',
+            affiliateTierLabel: 'Vàng',
+            tierBonusPercent: 5,
+            tierBonusAmount: 675_000,
+            cvMatchScore: 91,
+            cvMatchTier: 'HIGH',
+            cvQualityBonusPercent: 2,
+            cvQualityBonusAmount: 270_000,
+            totalBonusPercent: 7,
+            originalCommissionAmount: 14_445_000,
+            isAdjusted: true,
+          },
+        }),
+      ])
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Đã điều chỉnh bởi Admin')).toBeInTheDocument();
+    expect(screen.queryByText(/Gốc 13\.500\.000 đ \+ Thưởng/)).toBeNull();
   });
 });

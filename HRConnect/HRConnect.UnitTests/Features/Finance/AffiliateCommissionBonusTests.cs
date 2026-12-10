@@ -289,4 +289,18 @@ public sealed class AffiliateCommissionBonusTests
         AffiliateCommissionBonusService.SelectEffectiveMonthlyRatingLabel(staleOnly, today)
             .Should().BeNull();
     }
+
+    [Fact]
+    public void Tier_month_follows_the_Vietnam_date_at_the_month_boundary()
+    {
+        // 20:00 UTC on 31/12 is already 03:00 on 01/01 in Vietnam (UTC+7).
+        var today = HRConnect.Application.Common.VietnamTime.Today(new DateTime(2026, 12, 31, 20, 0, 0, DateTimeKind.Utc));
+        today.Should().Be(new DateOnly(2027, 1, 1));
+
+        var (currStart, currEnd, prevStart, prevEnd) = AffiliateCommissionBonusService.GetCurrentAndPreviousMonthBounds(today);
+        currStart.Should().Be(new DateOnly(2027, 1, 1));
+        currEnd.Should().Be(new DateOnly(2027, 1, 31));
+        prevStart.Should().Be(new DateOnly(2026, 12, 1));
+        prevEnd.Should().Be(new DateOnly(2026, 12, 31));
+    }
 }

@@ -67,7 +67,9 @@ public sealed record CommissionBonusBreakdownDto(
     string? CvMatchTier,
     decimal CvQualityBonusPercent,
     decimal CvQualityBonusAmount,
-    decimal TotalBonusPercent);
+    decimal TotalBonusPercent,
+    decimal OriginalCommissionAmount,
+    bool IsAdjusted);
 
 /// <summary>PlacementId is set for HEADHUNT_COD; SourcingDeliveryId for CV_SOURCING (one per accepted CV).</summary>
 public sealed record CommissionDto(
@@ -338,11 +340,15 @@ public sealed class FinanceQueryHandlers :
                 slot?.ReplacementSlotId,
                 slot?.Status,
                 slot?.ExpiresAt,
-                MapBonusBreakdown(c.CalculationSnapshot));
+                MapBonusBreakdown(c.CalculationSnapshot, c.Amount));
         }).ToList(), total, page, pageSize);
     }
 
-    private static CommissionBonusBreakdownDto? MapBonusBreakdown(string? calculationSnapshot)
+    /// <summary>
+    /// The snapshot keeps the amount as first calculated. An Admin adjustment changes only commission.Amount,
+    /// so IsAdjusted tells the UI that base + bonus no longer adds up to the current amount.
+    /// </summary>
+    private static CommissionBonusBreakdownDto? MapBonusBreakdown(string? calculationSnapshot, decimal currentAmount)
     {
         var parsed = AffiliateCommissionBonusService.TryParseSnapshot(calculationSnapshot);
         return parsed == null
@@ -357,7 +363,9 @@ public sealed class FinanceQueryHandlers :
                 parsed.CvMatchTier,
                 parsed.CvQualityBonusPercent,
                 parsed.CvQualityBonusAmount,
-                parsed.TotalBonusPercent);
+                parsed.TotalBonusPercent,
+                parsed.FinalCommissionAmount,
+                parsed.FinalCommissionAmount != currentAmount);
     }
 
     private static string ResolveSourcingFeeStatus(IEnumerable<ServiceFee> fees)
