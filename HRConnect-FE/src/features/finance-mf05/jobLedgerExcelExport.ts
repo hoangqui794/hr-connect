@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import type { JobLedgerDetail, JobLedgerItem, JobLedgerSummary } from '@/types/api/finance';
 
 const SERVICE_LABEL: Record<string, string> = {
-  HEADHUNT_COD: 'Headhunt COD',
+  HEADHUNT_COD: 'Tuyển qua Affiliate',
   CV_SOURCING: 'CV Sourcing',
   CV_APPLICATION: 'Đăng tin',
 };

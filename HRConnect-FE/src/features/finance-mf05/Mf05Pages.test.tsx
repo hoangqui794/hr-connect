@@ -158,7 +158,7 @@ describe('MF-05 admin finance', () => {
     renderWith(<AdminFinancePage />);
 
     expect(await screen.findByText('CV Sourcing', {}, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByText('Headhunt')).toBeTruthy();
+    expect(screen.getByText('Tuyển qua Affiliate')).toBeTruthy();
     expect(screen.getByText('Không áp dụng')).toBeTruthy();
     expect(screen.getByText('Chưa phát sinh phí')).toBeTruthy();
 
