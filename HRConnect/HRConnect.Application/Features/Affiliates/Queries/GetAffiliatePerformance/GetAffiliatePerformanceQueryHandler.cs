@@ -46,7 +46,7 @@ public class GetAffiliatePerformanceQueryHandler : IRequestHandler<GetAffiliateP
             throw new NotFoundException("Không tìm thấy thông tin đối tác tuyển dụng tương ứng với tài khoản này.");
         }
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = HRConnect.Application.Common.VietnamTime.Today();
         var (periodStart, periodEnd) = ResolvePeriod(request.Period, today);
 
         // 1. Lấy snapshot cho kỳ được yêu cầu
