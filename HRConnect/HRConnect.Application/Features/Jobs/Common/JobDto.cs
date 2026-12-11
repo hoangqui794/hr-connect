@@ -414,7 +414,8 @@ public static class JobTransitions
         {
             [JobStatuses.Draft] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                JobStatuses.PendingReview
+                JobStatuses.PendingReview,
+                JobStatuses.Closed
             },
             [JobStatuses.PendingReview] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -428,7 +429,8 @@ public static class JobTransitions
                 JobStatuses.PendingAgreement,
                 JobStatuses.Active,
                 JobStatuses.PendingPayment,
-                JobStatuses.Rejected
+                JobStatuses.Rejected,
+                JobStatuses.Closed
             },
             [JobStatuses.PendingPayment] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {

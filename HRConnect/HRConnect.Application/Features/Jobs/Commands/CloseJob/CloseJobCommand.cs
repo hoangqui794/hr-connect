@@ -73,7 +73,7 @@ public sealed class CloseJobCommandHandler : IRequestHandler<CloseJobCommand, Jo
     public async Task<JobActionResponse> Handle(CloseJobCommand request, CancellationToken ct)
     {
         var job = await JobHandlerGuards.GetOwnedJobAsync(_jobs, _members, request.JobId, request.UserId, ct);
-        JobHandlerGuards.RequireStatus(job, JobStatuses.Active, JobStatuses.Paused, JobStatuses.PendingPayment, JobStatuses.PendingAgreement);
+        JobHandlerGuards.RequireStatus(job, JobStatuses.Active, JobStatuses.Paused, JobStatuses.PendingPayment, JobStatuses.PendingAgreement, JobStatuses.Draft);
         JobTransitions.RequireCurrentToken(job, request.ConcurrencyToken);
 
         var wasPendingPayment = string.Equals(job.Status, JobStatuses.PendingPayment, StringComparison.OrdinalIgnoreCase);

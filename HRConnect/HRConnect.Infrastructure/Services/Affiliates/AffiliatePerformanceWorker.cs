@@ -43,7 +43,7 @@ public sealed class AffiliatePerformanceWorker : BackgroundService
         {
             try
             {
-                await RunOnceAsync(DateOnly.FromDateTime(DateTime.UtcNow), stoppingToken);
+                await RunOnceAsync(HRConnect.Application.Common.VietnamTime.Today(), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

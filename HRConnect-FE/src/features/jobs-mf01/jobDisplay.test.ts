@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Job } from '@/types/api/jobs';
-import { formatExperience, formatMultilineText, formatPostingPackage, isAwaitingSourcingDeposit, SERVICE_AGREEMENT_STATUS, sourcingDepositAmount } from './jobDisplay';
+import { clientActions, formatExperience, formatMultilineText, formatPostingPackage, isAwaitingSourcingDeposit, SERVICE_AGREEMENT_STATUS, sourcingDepositAmount } from './jobDisplay';
 import { EXPERIENCE_YEAR_OPTIONS, JOB_EXPERIENCE_SELECT_OPTIONS } from './jobFormOptions';
 
 const terms = (sourcingTarget: number | null, pricePerCv: number | null, depositPercent: number | null) =>
@@ -84,6 +84,17 @@ describe('Nhãn biểu mẫu MF-01', () => {
     expect(awaiting.label).toBe('Chờ ký hợp đồng');
     expect(awaiting.hint).toMatch(/OTP/i);
     expect(awaiting.hint).toMatch(/tải/i);
+  });
+
+  it('cho phép đóng tin ở DRAFT và PENDING_AGREEMENT', () => {
+    expect(clientActions('DRAFT').canClose).toBe(true);
+    expect(clientActions('PENDING_AGREEMENT').canClose).toBe(true);
+    expect(clientActions('PENDING_PAYMENT').canClose).toBe(true);
+    expect(clientActions('ACTIVE').canClose).toBe(true);
+    expect(clientActions('PAUSED').canClose).toBe(true);
+    expect(clientActions('PENDING_REVIEW').canClose).toBe(false);
+    expect(clientActions('REJECTED').canClose).toBe(false);
+    expect(clientActions('CLOSED').canClose).toBe(false);
   });
 });
 

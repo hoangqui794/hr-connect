@@ -242,6 +242,52 @@ it('opens close modal with tailored description and filtered reasons for PENDING
     expect(screen.queryByText('Hết hạn đăng tin')).toBeNull();
   });
 
+  it('shows close action (without delete) for DRAFT job and tailored close modal description', async () => {
+    jobs.data = [
+      job({
+        jobId: 'job-draft-1',
+        title: 'Bản nháp QA Engineer',
+        status: 'DRAFT',
+      }),
+    ];
+
+    renderPage();
+
+    const moreBtn = await screen.findByRole('button', { name: 'Thao tác khác cho Bản nháp QA Engineer' });
+    fireEvent.click(moreBtn);
+
+    expect(screen.queryByText('Xóa bản nháp')).toBeNull();
+    const closeMenuItem = await screen.findByText('Đóng tin');
+    fireEvent.click(closeMenuItem);
+
+    expect(
+      await screen.findByText('Bản nháp sẽ được đóng và chuyển sang tab Đã đóng.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows close action for PENDING_AGREEMENT job with agreement void warning', async () => {
+    jobs.data = [
+      job({
+        jobId: 'job-pending-agree-1',
+        title: 'Headhunt Tech Lead',
+        status: 'PENDING_AGREEMENT',
+        serviceTypeCode: 'HEADHUNT_COD',
+      }),
+    ];
+
+    renderPage();
+
+    const moreBtn = await screen.findByRole('button', { name: 'Thao tác khác cho Headhunt Tech Lead' });
+    fireEvent.click(moreBtn);
+
+    const closeMenuItem = await screen.findByText('Đóng tin');
+    fireEvent.click(closeMenuItem);
+
+    expect(
+      await screen.findByText('Tin chưa ký thỏa thuận sẽ được đóng, dự thảo thỏa thuận dịch vụ đi kèm sẽ tự động hủy (VOID) và thông báo cho HR Connect ngừng theo dõi.')
+    ).toBeInTheDocument();
+  });
+
   it('filters jobs in real-time when searching by title or keyword', async () => {
     jobs.data = [
       job({ jobId: 'j-1', title: 'Lập trình viên React Frontend' }),

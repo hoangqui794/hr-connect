@@ -568,7 +568,9 @@ export const AffiliateCommissionsPage: React.FC = () => {
                         }`}
                       >
                         <div>{money(c.amount)}</div>
-                        {c.bonusBreakdown && c.bonusBreakdown.totalBonusPercent > 0 && (
+                        {c.bonusBreakdown?.isAdjusted ? (
+                          <div className="mt-0.5 text-[11px] font-normal text-slate-500">Đã điều chỉnh bởi Admin</div>
+                        ) : c.bonusBreakdown && c.bonusBreakdown.totalBonusPercent > 0 && (
                           <div className="mt-0.5 text-[11px] font-normal text-slate-500">
                             Gốc {money(c.bonusBreakdown.baseCommissionAmount)} + Thưởng{' '}
                             {money(c.bonusBreakdown.tierBonusAmount + c.bonusBreakdown.cvQualityBonusAmount)}

@@ -1434,4 +1434,170 @@ public class JobManagementCommandHandlerTests
         job.ClosedAt.Should().NotBeNull();
         depositFee.Status.Should().Be(ServiceFeeStates.Cancelled);
     }
+
+    [Fact]
+    public async Task ClientAction_CloseJob_WhenPendingAgreement_ShouldVoidAgreementAndCloseJob()
+    {
+        var job = SetupJob(JobStatuses.PendingAgreement);
+        var agreement = new ServiceAgreement
+        {
+            ServiceAgreementId = Guid.NewGuid(),
+            JobId = job.JobId,
+            CompanyId = job.CompanyId,
+            Version = 1,
+            IsCurrent = true,
+            Status = ServiceAgreementStatuses.SentToClient,
+            ConcurrencyToken = Guid.NewGuid(),
+        };
+        job.CurrentServiceAgreementId = agreement.ServiceAgreementId;
+
+        var user = Guid.NewGuid();
+        _members.Setup(x => x.GetByUserIdAsync(user, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Member(user, job.CompanyId));
+
+        var agreements = new Mock<IServiceAgreementRepository>();
+        agreements.Setup(x => x.GetCurrentByJobIdAsync(job.JobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(agreement);
+
+        var notifier = new Mock<IAppNotifier>();
+        var handler = new CloseJobCommandHandler(
+            _jobs.Object, _members.Object, _uow.Object, _finance.Object, _audit.Object, agreements.Object, notifier.Object);
+
+        var result = await handler.Handle(new CloseJobCommand
+        {
+            JobId = job.JobId,
+            UserId = user,
+            ConcurrencyToken = job.ConcurrencyToken,
+            ReasonCode = JobReasonCodes.ClosedByClient,
+            ReasonText = "Không còn nhu cầu tuyển vị trí này"
+        }, default);
+
+        result.Success.Should().BeTrue();
+        job.Status.Should().Be(JobStatuses.Closed);
+        job.ClosedAt.Should().NotBeNull();
+        job.CurrentServiceAgreementId.Should().BeNull();
+        agreement.Status.Should().Be(ServiceAgreementStatuses.Void);
+        agreement.IsCurrent.Should().BeFalse();
+        agreement.VoidedByUserId.Should().Be(user);
+        notifier.Verify(x => x.NotifyRoleAsync("INTERNAL_HR", It.IsAny<AppNotice>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ClientAction_CloseJob_WhenDraft_ShouldCloseJob()
+    {
+        var job = SetupJob(JobStatuses.Draft);
+        var user = Guid.NewGuid();
+        _members.Setup(x => x.GetByUserIdAsync(user, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Member(user, job.CompanyId));
+
+        var handler = new CloseJobCommandHandler(_jobs.Object, _members.Object, _uow.Object, _finance.Object, _audit.Object);
+        var result = await handler.Handle(new CloseJobCommand
+        {
+            JobId = job.JobId,
+            UserId = user,
+            ConcurrencyToken = job.ConcurrencyToken,
+            ReasonCode = JobReasonCodes.ClosedByClient,
+            ReasonText = "Đóng bản nháp không tuyển nữa"
+        }, default);
+
+        result.Success.Should().BeTrue();
+        job.Status.Should().Be(JobStatuses.Closed);
+        job.ClosedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task InternalCloseJob_WhenPendingAgreementUnsigned_ShouldVoidAgreementCloseJobAndNotifyCompany()
+    {
+        var job = SetupJob(JobStatuses.PendingAgreement);
+        var agreement = new ServiceAgreement
+        {
+            ServiceAgreementId = Guid.NewGuid(),
+            JobId = job.JobId,
+            CompanyId = job.CompanyId,
+            Version = 2,
+            IsCurrent = true,
+            Status = ServiceAgreementStatuses.ChangeRequested,
+            ConcurrencyToken = Guid.NewGuid(),
+        };
+        job.CurrentServiceAgreementId = agreement.ServiceAgreementId;
+        job.CurrentServiceAgreement = agreement;
+
+        var hrUserId = Guid.NewGuid();
+        var agreements = new Mock<IServiceAgreementRepository>();
+        var notifier = new Mock<IAppNotifier>();
+
+        var handler = new InternalCloseJobCommandHandler(
+            _jobs.Object, _uow.Object, agreements.Object, _audit.Object, notifier.Object);
+
+        var result = await handler.Handle(new InternalCloseJobCommand
+        {
+            JobId = job.JobId,
+            UserId = hrUserId,
+            ConcurrencyToken = job.ConcurrencyToken,
+            ReasonCode = JobReasonCodes.ClosedOther,
+            ReasonText = "Hai bên không thống nhất được điều khoản sau nhiều lần đàm phán."
+        }, default);
+
+        result.Success.Should().BeTrue();
+        job.Status.Should().Be(JobStatuses.Closed);
+        job.ClosedAt.Should().NotBeNull();
+        job.CurrentServiceAgreementId.Should().BeNull();
+        agreement.Status.Should().Be(ServiceAgreementStatuses.Void);
+        agreement.IsCurrent.Should().BeFalse();
+        agreement.VoidedByUserId.Should().Be(hrUserId);
+        notifier.Verify(x => x.NotifyCompanyAsync(job.CompanyId, It.IsAny<AppNotice>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task InternalCloseJob_WhenAgreementSigned_ShouldThrowConflict()
+    {
+        var job = SetupJob(JobStatuses.PendingAgreement);
+        var agreement = new ServiceAgreement
+        {
+            ServiceAgreementId = Guid.NewGuid(),
+            JobId = job.JobId,
+            CompanyId = job.CompanyId,
+            Version = 1,
+            IsCurrent = true,
+            Status = ServiceAgreementStatuses.Signed,
+            SignedDocumentStorageKey = "agreements/signed.pdf",
+            ConcurrencyToken = Guid.NewGuid(),
+        };
+        job.CurrentServiceAgreementId = agreement.ServiceAgreementId;
+        job.CurrentServiceAgreement = agreement;
+
+        var handler = new InternalCloseJobCommandHandler(_jobs.Object, _uow.Object);
+        var act = () => handler.Handle(new InternalCloseJobCommand
+        {
+            JobId = job.JobId,
+            UserId = Guid.NewGuid(),
+            ConcurrencyToken = job.ConcurrencyToken,
+            ReasonCode = JobReasonCodes.ClosedOther,
+            ReasonText = "Thử đóng ngang khi đã ký"
+        }, default);
+
+        (await act.Should().ThrowAsync<ConflictException>()).Which.ErrorCode.Should().Be("AGREEMENT_ALREADY_SIGNED");
+        job.Status.Should().Be(JobStatuses.PendingAgreement);
+    }
+
+    [Theory]
+    [InlineData(JobStatuses.Draft)]
+    [InlineData(JobStatuses.PendingReview)]
+    [InlineData(JobStatuses.Active)]
+    public async Task InternalCloseJob_WhenNotPendingAgreement_ShouldThrowConflict(string status)
+    {
+        var job = SetupJob(status);
+        var handler = new InternalCloseJobCommandHandler(_jobs.Object, _uow.Object);
+
+        var act = () => handler.Handle(new InternalCloseJobCommand
+        {
+            JobId = job.JobId,
+            UserId = Guid.NewGuid(),
+            ConcurrencyToken = job.ConcurrencyToken,
+            ReasonCode = JobReasonCodes.ClosedOther,
+            ReasonText = "Không hợp lệ"
+        }, default);
+
+        await act.Should().ThrowAsync<ConflictException>();
+    }
 }

@@ -738,7 +738,7 @@ public class FinanceRepository : IFinanceRepository
 
     public async Task<string?> GetLatestAffiliateRatingLabelAsync(Guid affiliateId, CancellationToken cancellationToken = default)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = HRConnect.Application.Common.VietnamTime.Today();
         var (currStart, currEnd, prevStart, prevEnd) =
             HRConnect.Application.Features.Finance.Common.AffiliateCommissionBonusService.GetCurrentAndPreviousMonthBounds(today);
 

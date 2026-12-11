@@ -95,7 +95,7 @@ public static class JobEndpoints
             var invalid = await Validate(command, validator, ct); return invalid ?? await Run(async () => Results.Ok(await sender.Send(command, ct)));
         }
         ).WithName("CloseJob").WithSummary("Đóng Job")
-        .WithDescription("Chỉ Client sở hữu Job. Chỉ đóng được Job ACTIVE, PAUSED, PENDING_PAYMENT hoặc PENDING_AGREEMENT; gửi ReasonCode (CLOSED_POSITION_FILLED, CLOSED_BY_CLIENT hoặc CLOSED_OTHER) và ReasonText; chuyển sang CLOSED.");
+        .WithDescription("Chỉ Client sở hữu Job. Đóng được Job DRAFT, PENDING_AGREEMENT, PENDING_PAYMENT, ACTIVE hoặc PAUSED; gửi ReasonCode (CLOSED_POSITION_FILLED, CLOSED_BY_CLIENT, CLOSED_EXPIRED hoặc CLOSED_OTHER) và ReasonText; chuyển sang CLOSED.");
 
         jobs.MapPatch("/{jobId:guid}/deadline", async (Guid jobId, ClaimsPrincipal user, [FromBody] ExtendJobDeadlineCommand command, ISender sender, IValidator<ExtendJobDeadlineCommand> validator, CancellationToken ct) =>
         {
@@ -389,6 +389,17 @@ public static class JobEndpoints
         }
         ).WithName("RejectJob").WithSummary("Từ chối Job và trả lý do")
         .WithDescription("Yêu cầu permission job.review. Chỉ từ chối Job PENDING_REVIEW; gửi ReasonCode (REJECTED_INCOMPLETE_DESCRIPTION, REJECTED_INCOMPLETE_REQUIREMENTS hoặc REJECTED_OTHER) và ReasonText. Job chuyển sang REJECTED và Client có thể sửa rồi gửi duyệt lại.");
+        review.MapPost("/{jobId:guid}/close", async (Guid jobId, ClaimsPrincipal user, [FromBody] InternalCloseJobCommand command, ISender sender, IValidator<InternalCloseJobCommand> validator, CancellationToken ct) =>
+        {
+            var id = UserId(user); if (id == null) return Results.Unauthorized();
+            if (!ReviewerCan(user, "job.review") && !ReviewerCan(user, "job.publish")) return Forbidden();
+            command.JobId = jobId; command.UserId = id.Value;
+            var invalid = await Validate(command, validator, ct);
+            return invalid ?? await Run(async Task<IResult> () => Results.Ok(await sender.Send(command, ct)));
+        })
+        .WithName("InternalCloseJob")
+        .WithSummary("Internal HR / Admin đóng Job đang chờ thỏa thuận dịch vụ")
+        .WithDescription("Yêu cầu permission job.review hoặc job.publish. Chỉ đóng được Job PENDING_AGREEMENT khi thỏa thuận chưa được ký chính thức; tự động hủy (VOID) dự thảo thỏa thuận và chuyển Job sang CLOSED.");
         review.MapPost("/{jobId:guid}/deposit/confirm", async (Guid jobId, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
         {
             var id = UserId(user); if (id == null) return Results.Unauthorized();
