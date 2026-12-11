@@ -237,10 +237,11 @@ describe('AdminDuplicateCaseDetailPage', () => {
     expect(within(pageHeader).queryByRole('button', { name: 'Toàn màn hình 2 CV' })).not.toBeInTheDocument();
 
     const cvSection = screen.getByRole('region', { name: 'So sánh CV song song trực tiếp' });
+    const reloadBothCvsButton = within(cvSection).getByRole('button', { name: 'Tải lại 2 CV' });
     const fullscreenButton = within(cvSection).getByRole('button', { name: 'Toàn màn hình 2 CV' });
 
     const leftFrame = await within(cvSection).findByTitle('CV của Trương Hoàng Quí (CV Hồ sơ gốc)');
-    const rightFrame = within(cvSection).getByTitle('CV của Trương Hoàng Quí (CV Hồ sơ nghi trùng)');
+    const rightFrame = await within(cvSection).findByTitle('CV của Trương Hoàng Quí (CV Hồ sơ nghi trùng)');
     expect(leftFrame).toHaveAttribute(
       'src',
       'https://storage.example/cand-earlier.pdf#toolbar=0&navpanes=0&scrollbar=1&view=FitH'
@@ -249,6 +250,14 @@ describe('AdminDuplicateCaseDetailPage', () => {
       'src',
       'https://storage.example/cand-later.pdf#toolbar=0&navpanes=0&scrollbar=1&view=FitH'
     );
+
+    await waitFor(() => expect(reloadBothCvsButton).toBeEnabled());
+    getDuplicateCaseCvDownloadUrlMock.mockClear();
+    fireEvent.click(reloadBothCvsButton);
+    await waitFor(() => {
+      expect(getDuplicateCaseCvDownloadUrlMock).toHaveBeenCalledWith('dup-1', 'cand-earlier');
+      expect(getDuplicateCaseCvDownloadUrlMock).toHaveBeenCalledWith('dup-1', 'cand-later');
+    });
 
     const leftLink = within(cvSection).getByRole('link', {
       name: /Mở tab mới CV của Trương Hoàng Quí \(CV Hồ sơ gốc\)/,
