@@ -11,20 +11,25 @@ flowchart LR
   affiliate_subs["<b>My submissions</b><br/><small>submissions</small>"]
   affiliate_subd["<b>Submission detail (resend consent)</b><br/><small>submissions/:submissionId</small>"]
   affiliate_cands["<b>My candidate pool</b><br/><small>candidates</small>"]
+  affiliate_candd["<b>Candidate detail</b><br/><small>candidates/:candidateId</small>"]
   affiliate_attr["<b>Attributions</b><br/><small>attributions</small>"]
   affiliate_disp["<b>Disputes</b><br/><small>disputes</small>"]
-  affiliate_comm["<b>Commissions & payouts</b><br/><small>commissions</small>"]
-  affiliate_perf["<b>Performance</b><br/><small>performance</small>"]
-  affiliate_prof["<b>Profile & bank account</b><br/><small>profile</small>"]
+  affiliate_comm["<b>Commissions &amp; payouts</b><br/><small>commissions</small>"]
+  affiliate_perf["<b>Performance (monthly tier &amp; leaderboard)</b><br/><small>performance</small>"]
+  affiliate_prof["<b>Profile</b><br/><small>profile</small>"]
+  affiliate_bank["<b>Bank account</b><br/><small>bank-account</small>"]
   affiliate_dash --> affiliate_ajobs
   affiliate_ajobs -->|"open"| affiliate_ajobd
   affiliate_ajobd -->|"refer"| affiliate_submit
+  affiliate_dash --> affiliate_cands
+  affiliate_cands -->|"view"| affiliate_candd
   affiliate_cands -->|"reuse candidate"| affiliate_submit
   affiliate_submit -->|"submitted"| affiliate_subs
   affiliate_subs -->|"open"| affiliate_subd
-  affiliate_subd -->|"blocked duplicate → dispute"| affiliate_disp
+  affiliate_subd -->|"blocked duplicate -> dispute"| affiliate_disp
   affiliate_dash --> affiliate_attr
   affiliate_dash --> affiliate_comm
   affiliate_dash --> affiliate_perf
   affiliate_dash --> affiliate_prof
+  affiliate_prof --> affiliate_bank
   classDef default fill:#F3E8FF,stroke:#1B365D,color:#1F2A3C

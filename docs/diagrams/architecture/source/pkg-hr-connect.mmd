@@ -4,47 +4,48 @@ config:
   layout: elk
 ---
 flowchart LR
-  subgraph FE["HRConnect-FE (React + TypeScript)"]
+  subgraph FE["HRConnect-FE (React 18 + TypeScript SPA)"]
     direction TB
-    FE0["app · routes"]
-    FE1["pages · features"]
-    FE2["components"]
-    FE3["services · stores · hooks"]
+    FE0["app · routes (RBAC Guards)"]
+    FE1["features (Public, Candidate, Affiliate, Client, HR, Admin)"]
+    FE2["components (Role Shells, NotificationBell)"]
+    FE3["services · stores · hooks (Axios, SignalR, TanStack Query)"]
   end
   subgraph PRES["HRConnect.Presentation (.NET 8 Web API)"]
     direction TB
-    PRES0["Endpoints (V1, Internal)"]
-    PRES1["Hubs (SignalR)"]
-    PRES2["Authorization · Middleware"]
+    PRES0["Endpoints (/api/v1/*, /api/v1/internal/*)"]
+    PRES1["Hubs (NotificationHub — SignalR)"]
+    PRES2["Authorization · Middleware · Exception Handling"]
   end
   subgraph APP["HRConnect.Application (CQRS + MediatR)"]
     direction TB
-    APP0["Features (Auth, MF-01..MF-05)"]
-    APP1["Common (Interfaces, Policies, Models)"]
+    APP0["Features (Auth, MF-01..MF-05 Commands &amp; Queries)"]
+    APP1["Common (Interfaces, Policies, Validators, Settings)"]
   end
   subgraph DOM["HRConnect.Domain (Core)"]
     direction TB
-    DOM0["Entities (72)"]
+    DOM0["Entities (72 Domain Entities)"]
     DOM1["Constants (States, Error Codes)"]
   end
   subgraph INF["HRConnect.Infrastructure (.NET 8)"]
     direction TB
-    INF0["Persistence · Repositories"]
-    INF1["Authentication (JWT)"]
-    INF2["Services (R2, Resend, VNPay, AI Client)"]
+    INF0["Persistence · Repositories (EF Core 8 / Npgsql)"]
+    INF1["Background Workers (12 IHostedService Workers)"]
+    INF2["Services (JWT, R2, Resend, VNPay, SkiaSharp/PdfPig, AI Client)"]
   end
-  subgraph AI["ai-service-v2 (Python FastAPI)"]
+  subgraph AI["ai-service-v2 (Python FastAPI Companion)"]
     direction TB
-    AI0["api · pipeline"]
-    AI1["documents · semantic · llm"]
+    AI0["main · scoring_jobs (Persistent Queue &amp; Blue/Green Gate)"]
+    AI1["pipeline · documents · verification · semantic · llm · hrconnect_client"]
   end
-  FE -.->|"«use»"| PRES
-  PRES -.->|"«use»"| APP
-  PRES -.->|"«use»"| INF
-  APP -.->|"«import»"| DOM
-  INF -.->|"«use»"| APP
-  INF -.->|"«import»"| DOM
-  INF -.->|"«use»"| AI
+  FE -.->|"«use» HTTPS REST + SignalR"| PRES
+  PRES -.->|"«use» MediatR Dispatch"| APP
+  PRES -.->|"«use» DI Wiring &amp; Hubs"| INF
+  APP -.->|"«import» Domain Rules"| DOM
+  INF -.->|"«implement» Interfaces"| APP
+  INF -.->|"«import» Entities"| DOM
+  INF -.->|"«use» POST /scoring-jobs, /semantic-match"| AI
+  AI -.->|"«use» GET /internal/* &amp; POST /ai-results"| PRES
   classDef default fill:#FFFFFF,stroke:#1B365D,color:#1F2A3C
   style FE fill:#F2F7FD,stroke:#1B365D
   style PRES fill:#F1F8F2,stroke:#2F6B3A

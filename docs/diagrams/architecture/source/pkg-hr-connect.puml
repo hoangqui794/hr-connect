@@ -4,45 +4,46 @@ skinparam packageStyle folder
 skinparam shadowing false
 left to right direction
 
-package "HRConnect-FE" as FE {
-  package "app · routes" {}
-  package "pages · features" {}
-  package "components" {}
+package "HRConnect-FE (React 18 + TypeScript SPA)" as FE {
+  package "app · routes (RBAC Guards)" {}
+  package "features (Public, Portals, Consoles)" {}
+  package "components (Shells, NotificationBell)" {}
   package "services · stores · hooks" {}
 }
 
-package "HRConnect.Presentation" as PRES {
-  package "Endpoints (V1, Internal)" {}
-  package "Hubs (SignalR)" {}
+package "HRConnect.Presentation (.NET 8 Web API)" as PRES {
+  package "Endpoints (/api/v1/*, /internal/*)" {}
+  package "Hubs (NotificationHub - SignalR)" {}
   package "Authorization · Middleware" {}
 }
 
-package "HRConnect.Application" as APP {
+package "HRConnect.Application (CQRS + MediatR)" as APP {
   package "Features (Auth, MF-01..MF-05)" {}
-  package "Common (Interfaces, Policies, Models)" {}
+  package "Common (Interfaces, Policies, Validators)" {}
 }
 
-package "HRConnect.Domain" as DOM {
+package "HRConnect.Domain (Core)" as DOM {
   package "Entities (72)" {}
-  package "Constants (States, Codes)" {}
+  package "Constants (States, Error Codes)" {}
 }
 
-package "HRConnect.Infrastructure" as INF {
-  package "Persistence · Repositories" {}
-  package "Authentication (JWT)" {}
-  package "Services (R2, Resend, VNPay, AI Client)" {}
+package "HRConnect.Infrastructure (.NET 8)" as INF {
+  package "Persistence · Repositories (EF Core / Npgsql)" {}
+  package "Background Workers (12 IHostedService)" {}
+  package "Services (JWT, R2, Resend, VNPay, PDF, AI Client)" {}
 }
 
-package "ai-service-v2" as AI {
-  package "api · pipeline" {}
-  package "documents · semantic · llm" {}
+package "ai-service-v2 (Python FastAPI Companion)" as AI {
+  package "main · scoring_jobs (File Queue + Blue/Green Gate)" {}
+  package "pipeline · documents · verification · semantic · llm" {}
 }
 
-FE ..> PRES : <<use>>
-PRES ..> APP : <<use>>
-PRES ..> INF : <<use>>
+FE ..> PRES : <<use>> HTTPS REST & SignalR
+PRES ..> APP : <<use>> MediatR
+PRES ..> INF : <<use>> DI & Hubs
 APP ..> DOM : <<import>>
-INF ..> APP : <<use>>
+INF ..> APP : <<implement>>
 INF ..> DOM : <<import>>
-INF ..> AI : <<use>>
+INF ..> AI : <<use>> /scoring-jobs, /semantic-match
+AI ..> PRES : <<use>> /internal/* & /ai-results
 @enduml

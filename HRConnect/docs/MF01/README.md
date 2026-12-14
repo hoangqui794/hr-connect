@@ -25,7 +25,7 @@ Mỗi tin tuyển dụng (`Job`) gắn cố định với **1 trong 3 loại d�
 ```text
 DRAFT ──(SubmitJob)──► PENDING_REVIEW ──(CreateProposal: Headhunt/Sourcing)──► PENDING_AGREEMENT
   ▲                          │                                                        │
-  │                          ├──(RejectJob)──────────────────────────────┐            │ (Sign OTP / Upload Signed PDF)
+  │                          ├──(RejectJob)──────────────────────────────┐            │ (Accept & Upload Signed PDF)
   │                          ▼                                           ▼            ▼
   └────(UpdateJob)─────── REJECTED                                  PENDING_PAYMENT ──┴──► ACTIVE ⇄ PAUSED
                                                                                               │        │
@@ -56,13 +56,12 @@ DRAFT ──(SubmitJob)──► PENDING_REVIEW ──(CreateProposal: Headhunt/
    - Internal HR / Admin soạn đề xuất từ trạng thái `PENDING_REVIEW` hoặc gửi bản cập nhật (`v2+`) khi đang ở `PENDING_AGREEMENT`.
    - Hệ thống tự động resolve và lưu đầy đủ các thông số điều khoản (bao gồm giá trị mặc định từ `IAdminBusinessSettings` nếu để trống: `FeeMultiplier`, `WarrantyDays`, `PaymentDueDays`, `SourcingTarget`, `PricePerQualifiedCv`, `DepositPercent`, `ReviewDays`).
    - Render file PDF hợp đồng qua `AgreementPdfRenderer` (sử dụng mốc thời gian cố định `SignedAt ?? CreatedAt` theo giờ Việt Nam để giữ `DocumentSha256Hash` nhất quán).
-2. **Hai phương thức ký kết của Client:**
-   - **Ký điện tử bằng OTP (`RequestServiceAgreementOtpCommand` & `SignServiceAgreementCommand`):**
-     - Chỉ dành cho người liên hệ chính (`IsPrimaryContact`), giới hạn tối đa 5 OTP/ngày, thời gian chờ gửi lại 60 giây, khóa mã sau 5 lần nhập sai.
-     - Sau khi ký thành công: tự động chốt điều khoản lên `Job`. Với `HEADHUNT_COD` (hoặc `CV_SOURCING` có `DepositPercent == 0`), Job chuyển thẳng sang `ACTIVE`; với `CV_SOURCING` có cọc, hệ thống tạo phiếu `ServiceFee (Kind = DEPOSIT, Status = PENDING)` và chuyển Job sang `PENDING_PAYMENT`.
-   - **Tải lên bản hợp đồng ký ướt (`UploadSignedServiceAgreementCommand`):**
-     - Kiểm tra định dạng PDF, tính và lưu `DocumentSha256Hash`, chặn tải đè nếu hợp đồng đã `SIGNED`, `VOID` hoặc đang `CHANGE_REQUESTED`.
-     - Khi HR bấm xác nhận & công khai tin (`ApproveJobCommand`), hệ thống kế thừa đầy đủ điều khoản đã thương lượng từ `job.CurrentServiceAgreement`, cập nhật thỏa thuận sang `SIGNED` trên tracked entity và chuyển Job sang `PENDING_PAYMENT` hoặc `ACTIVE`.
+2. **Quy trình phản hồi & tải bản ký kết của Client:**
+   - **Phản hồi dự thảo thỏa thuận (`RespondToServiceAgreementCommand`):**
+     - Client (`CLIENT_COMPANY_USER`) xem đề xuất và phản hồi **`ACCEPT`** (đồng ý điều khoản dự thảo để chuyển sang bước tải bản ký) hoặc **`REQUEST_CHANGES`** (kèm `ChangeRequestReason` bắt buộc để Internal HR điều chỉnh và gửi phiên bản mới).
+   - **Tải lên bản hợp đồng đã ký (`UploadSignedServiceAgreementCommand`):**
+     - Client tải lên file PDF hợp đồng đã ký ngoài hệ thống; hệ thống kiểm tra định dạng PDF, tính và lưu `DocumentSha256Hash`, chặn tải đè nếu hợp đồng đã `SIGNED`, `VOID` hoặc đang `CHANGE_REQUESTED`.
+     - Khi HR bấm xác nhận & công khai tin (`ApproveJobCommand`), hệ thống kế thừa đầy đủ điều khoản đã thương lượng từ `job.CurrentServiceAgreement`, cập nhật thỏa thuận sang `SIGNED` trên tracked entity và chuyển Job sang `PENDING_PAYMENT` (nếu có đặt cọc `DepositPercent > 0`) hoặc `ACTIVE`.
 3. **Yêu cầu chỉnh sửa & Hủy dự thảo:**
    - Client có thể gửi yêu cầu điều chỉnh điều khoản (`RequestServiceAgreementChangeCommand` → `CHANGE_REQUESTED`).
    - HR có thể hủy bản dự thảo (`VoidServiceAgreementCommand` → `VOID`, đồng thời xóa `job.CurrentServiceAgreementId` và gửi thông báo cho Client) hoặc từ chối Job ngay từ `PENDING_AGREEMENT` (`RejectJobCommand` tự động void thỏa thuận chưa ký).

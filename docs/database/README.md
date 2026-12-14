@@ -1,15 +1,15 @@
 # Database script – HR Connect
 
-The database is PostgreSQL. Its schema is managed by EF Core migrations in `HRConnect/HRConnect.Infrastructure/Migrations/` (61 migrations). The SQL files below are generated from those migrations. Do not edit the SQL files by hand.
+The database is PostgreSQL. Its schema is managed by EF Core migrations in `HRConnect/HRConnect.Infrastructure/Migrations/` (77 migrations in the current codebase, matching 73 `DbSet` tables in `ApplicationDbContextModelSnapshot.cs`). The SQL files below are generated from those migrations. Do not edit the SQL files by hand.
 
 | File | Purpose |
 |---|---|
-| `hrconnect-schema.sql` | Full script that applies every migration in order. Run it on an empty database to create the whole schema (71 tables) and the reference data inserted by migrations. |
+| `hrconnect-schema.sql` | Full script that applies migrations in order. Currently generated up to `20261022132101_AddServiceAgreement` (72 `CREATE TABLE` statements); regenerate with `dotnet ef migrations script` below to include all 77 migrations (73 tables). |
 | `hrconnect-migrations-idempotent.sql` | The same migrations, each wrapped in a check on `__EFMigrationsHistory`. Safe to run on a database that already has some migrations applied. |
 
 ## Match with the ERD
 
-The ERDs in `docs/diagrams/erd/` are generated from the same EF Core model snapshot (`ApplicationDbContextModelSnapshot.cs`). On 23/10/2026 the table sets were compared: all 71 tables appear in both the ERD and the script, with no table missing on either side.
+The ERDs in `docs/diagrams/erd/` are derived from `ApplicationDbContextModelSnapshot.cs`. Note that when migrations are added after `20261022132101_AddServiceAgreement`, regenerate both the SQL scripts and the ERDs so they stay in sync with all 73 tables.
 
 ## Data in the script
 

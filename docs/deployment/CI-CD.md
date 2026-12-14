@@ -6,7 +6,7 @@ Pipeline production gồm hai workflow độc lập:
 
 | Workflow | File | Nhiệm vụ |
 |---|---|---|
-| CI — Quality Gates | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | Kiểm tra Backend, Frontend, AI v2, Dockerfile và script triển khai. |
+| CI — Quality Gates | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | Kiểm tra Backend, Frontend, AI v2, Dockerfile của Backend (`HRConnect/Dockerfile`) và script triển khai (`ai-service-v2/Dockerfile` được build tại CD). |
 | CD — Cloud Server | [`.github/workflows/deploy-cloud.yml`](../../.github/workflows/deploy-cloud.yml) | Build image Backend và AI v2 trên GitHub, đẩy lên GHCR rồi triển khai đúng commit lên Cloud Server. |
 
 Frontend vẫn được Vercel triển khai riêng. Render không còn nằm trong kiến trúc triển khai của dự án.
@@ -196,7 +196,7 @@ cat /opt/hrconnect/deploy/caddy/active-upstreams.caddy
 | GHCR trả `denied` | Kiểm tra quyền Packages của Actions và package thuộc đúng repository owner. |
 | Pull image lỗi | Kiểm tra dung lượng ổ đĩa, mạng và trạng thái GHCR. |
 | Backend live đạt nhưng ready lỗi | Kiểm tra PostgreSQL và biến môi trường Backend. |
-| AI health lỗi | Xem `docker logs hrconnect-ai-v2` và biến môi trường AI v2. |
+| AI health lỗi | Xem log container AI theo màu đang chạy (`docker compose --project-name "hrconnect-$color" --env-file /opt/hrconnect/deploy/current/release.env -f /opt/hrconnect/deploy/current/compose.prod.yml logs ai-v2`) và biến môi trường AI v2. |
 | Workflow rollback | Xem log health, sau đó kiểm tra `state/active-color`, upstream Caddy, `current` và `previous`. |
 | Caddy symlink error | Liên kết `/etc/caddy/Caddyfile` tới file managed như hướng dẫn mục 4. |
 | Migration lỗi | Xem log migration; sửa migration theo expand/contract trước khi chạy lại. |

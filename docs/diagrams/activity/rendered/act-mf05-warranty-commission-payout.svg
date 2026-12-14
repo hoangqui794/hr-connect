@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="1465" viewBox="0 0 1420 1465" font-family="'Inter', 'Segoe UI', Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"/>
+    </marker>
+    <marker id="inherit-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    </marker>
+    <marker id="open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+  <rect width="1420" height="1465" fill="#FFFFFF"/>
+<text x="20" y="34" font-size="19" font-weight="700" fill="#0F172A">act MF-05: Warranty, Commission and Payout (Headhunt COD)</text>
+<rect x="20" y="50" width="270" height="1395" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="20" y="50" width="270" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="155.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Client Company User</text>
+<rect x="290" y="50" width="260" height="1395" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="290" y="50" width="260" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="420.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Internal HR</text>
+<rect x="550" y="50" width="320" height="1395" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="550" y="50" width="320" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="710.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">HR Connect System</text>
+<rect x="870" y="50" width="280" height="1395" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="870" y="50" width="280" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="1010.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Platform Admin</text>
+<rect x="1150" y="50" width="250" height="1395" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="1150" y="50" width="250" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="1275.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Affiliate</text>
+<path d="M 710.0 120.0 L 710.0 144.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 186.0 L 710.0 211.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 253.0 L 710.0 279.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 590.0 300.0 L 265.0 300.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 155.0 321.0 L 155.0 351.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 180.0 370.0 L 590.0 370.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 155.0 389.0 L 155.0 440.0 L 900.0 440.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 391.0 L 710.0 480.0 L 155.0 480.0 L 155.0 489.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1010.0 461.0 L 1010.0 508.0 L 180.0 508.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 155.0 527.0 L 155.0 561.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 130.0 508.0 L 55.0 508.0 L 55.0 926.0 L 585.0 926.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 155.0 603.0 L 155.0 625.0 L 710.0 625.0 L 710.0 603.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 590.0 582.0 L 525.0 582.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 420.0 603.0 L 420.0 633.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 445.0 652.0 L 590.0 652.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 420.0 671.0 L 420.0 722.0 L 590.0 722.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 830.0 652.0 L 850.0 652.0 L 850.0 902.0 L 835.0 926.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 743.0 L 710.0 770.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 822.0 L 710.0 850.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 835.0 926.0 L 900.0 926.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1010.0 947.0 L 1010.0 977.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1010.0 1015.0 L 1010.0 1047.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1010.0 1093.0 L 1010.0 1122.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 985.0 996.0 L 865.0 996.0 L 710.0 996.0 L 710.0 1049.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 1091.0 L 710.0 1172.0 L 900.0 1172.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1010.0 1193.0 L 1010.0 1223.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 985.0 1242.0 L 830.0 1242.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 710.0 1221.0 L 710.0 1205.0 L 900.0 1205.0 L 1010.0 1193.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1010.0 1261.0 L 1010.0 1316.0 L 830.0 1316.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 830.0 1316.0 L 1170.0 1316.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1275.0 1337.0 L 1275.0 1372.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 887.5 1396.0 L 885.0 1396.0 L 575.0 1396.0 L 575.0 1070.0 L 590.0 1070.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<circle cx="710" cy="110" r="10.0" fill="#0F172A"/>
+<rect x="590.0" y="144.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="169.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Receive Confirmed Placement</text>
+<rect x="590.0" y="211.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="229.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Create Service Fee, Warranty &amp;</text>
+<text x="710" y="243.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Commission</text>
+<rect x="590.0" y="279.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="304.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Send Fee Due / Overdue Reminder</text>
+<rect x="45.0" y="279.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="155" y="304.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Initiate Service Fee Payment</text>
+<polygon points="155,351.0 180.0,370 155,389.0 130.0,370" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="590.0" y="349.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="374.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Verify VNPay Payment Callback</text>
+<rect x="900.0" y="419.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1010" y="444.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Record Bank Transfer Payment</text>
+<polygon points="155,489.0 180.0,508 155,527.0 130.0,508" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="45.0" y="561.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="155" y="586.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Submit Early Resignation Claim</text>
+<rect x="590.0" y="561.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="586.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Hold Commission &amp; Notify HR</text>
+<rect x="315.0" y="561.0" width="210" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="420" y="586.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Verify Resignation Evidence</text>
+<polygon points="420,633.0 445.0,652 420,671.0 395.0,652" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="590.0" y="631.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="656.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Restore Active Warranty Status</text>
+<rect x="590.0" y="701.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="719.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Void Warranty &amp; Cancel</text>
+<text x="710" y="733.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Commission</text>
+<rect x="585.0" y="770.0" width="250" height="52" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="786.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Open Free Replacement Slot</text>
+<text x="710" y="800.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">(extends once; refund credit if</text>
+<text x="710" y="814.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">expired unfilled)</text>
+<circle cx="710" cy="862" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="710" cy="862" r="7.0" fill="#0F172A"/>
+<rect x="585.0" y="900.0" width="250" height="52" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="916.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Complete Warranty &amp; Unlock</text>
+<text x="710" y="930.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Commission (apply tier / CV bonus,</text>
+<text x="710" y="944.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">cap 15%)</text>
+<rect x="900.0" y="905.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1010" y="930.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Review Earned Commission</text>
+<polygon points="1010,977.0 1035.0,996 1010,1015.0 985.0,996" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="900.0" y="1047.0" width="220" height="46" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1010" y="1067.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Hold Commission (Unpaid Fee /</text>
+<text x="1010" y="1081.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Dispute)</text>
+<circle cx="1010" cy="1134" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="1010" cy="1134" r="7.0" fill="#0F172A"/>
+<rect x="590.0" y="1049.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="1074.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Mark Commission Payable</text>
+<rect x="900.0" y="1151.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1010" y="1176.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Execute Affiliate Payout</text>
+<polygon points="1010,1223.0 1035.0,1242 1010,1261.0 985.0,1242" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="590.0" y="1221.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="1246.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Log Failed Payout Attempt</text>
+<rect x="590.0" y="1295.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="710" y="1320.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Mark Commission Paid &amp; Notify</text>
+<rect x="1170.0" y="1295.0" width="210" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1275" y="1313.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">View Commission &amp; Payout</text>
+<text x="1275" y="1327.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Receipt</text>
+<circle cx="1275" cy="1384" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="1275" cy="1384" r="7.0" fill="#0F172A"/>
+<rect x="887.5" y="1365.0" width="245" height="62" rx="6" fill="#FEF9C3" stroke="#CA8A04" stroke-width="1.4"/>
+<text x="1010" y="1386.0" text-anchor="middle" font-size="10.5" fill="#713F12">Note: Platform Admin may adjust or</text>
+<text x="1010" y="1400.0" text-anchor="middle" font-size="10.5" fill="#713F12">cancel unpaid commissions with an</text>
+<text x="1010" y="1414.0" text-anchor="middle" font-size="10.5" fill="#713F12">audit log reason.</text>
+<rect x="386.6" y="357.8" width="66.8" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="420.0" y="373.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[VNPay]</text>
+<rect x="361.0" y="427.8" width="118.1" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="420.0" y="443.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Bank Transfer]</text>
+<rect x="105.6" y="531.8" width="98.9" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="155.0" y="547.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Left Early]</text>
+<rect x="39.6" y="747.8" width="130.9" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="105.0" y="763.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Warranty Passed]</text>
+<rect x="486.0" y="639.8" width="118.1" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="545.0" y="655.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Invalid Claim]</text>
+<rect x="492.4" y="709.8" width="105.3" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="545.0" y="725.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Valid Claim]</text>
+<rect x="970.2" y="1017.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="1010.0" y="1033.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Blocked]</text>
+<rect x="757.0" y="983.8" width="86.0" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="800.0" y="999.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Eligible]</text>
+<rect x="843.4" y="1229.8" width="73.2" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="880.0" y="1245.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Failed]</text>
+<rect x="751.6" y="1192.8" width="66.8" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="785.0" y="1208.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Retry]</text>
+<rect x="868.8" y="1303.8" width="92.5" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="915.0" y="1319.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Completed]</text>
+</svg>

@@ -4,17 +4,17 @@ config:
   layout: elk
 ---
 flowchart LR
-  admin_dash["<b>Admin overview</b><br/><small>dashboard</small>"]
+  admin_dash["<b>Admin overview</b><br/><small>dashboard · profile</small>"]
   admin_appr["<b>Approvals (companies, affiliates)</b><br/><small>approvals</small>"]
-  admin_idc["<b>Candidate identity claims</b><br/><small>candidate-identity-claims</small>"]
-  admin_jobs["<b>Job review</b><br/><small>jobs</small>"]
-  admin_tpl["<b>JD templates</b><br/><small>job-templates</small>"]
+  admin_idc["<b>Candidate identity claims &amp; duplicates</b><br/><small>candidate-identity-claims</small>"]
+  admin_dup["<b>Duplicate case comparison (50/50)</b><br/><small>candidate-identity-claims/duplicates/:caseId</small>"]
+  admin_clm["<b>Identity claim detail</b><br/><small>candidate-identity-claims/:claimId</small>"]
   admin_users["<b>Users</b><br/><small>users</small>"]
-  admin_rbac["<b>Roles & permissions / user authorization</b><br/><small>roles-permissions · user-authorization</small>"]
+  admin_rbac["<b>Roles &amp; permissions / user authorization</b><br/><small>roles-permissions · user-authorization</small>"]
   admin_st["<b>Service types</b><br/><small>service-types</small>"]
   admin_cr["<b>Commission rules</b><br/><small>commission-rules</small>"]
   admin_set["<b>Business settings</b><br/><small>settings</small>"]
-  admin_fin["<b>Finance: posting fees, service fees, deposits, commissions, payouts</b><br/><small>finance · payouts</small>"]
+  admin_fin["<b>Finance: fees, per-job ledger, Excel, commissions, payouts</b><br/><small>finance · payouts</small>"]
   admin_rec["<b>Start-work reconciliation</b><br/><small>placement-reconciliations</small>"]
   admin_disp["<b>Disputes</b><br/><small>disputes</small>"]
   admin_rep["<b>Reports</b><br/><small>reports</small>"]
@@ -22,8 +22,8 @@ flowchart LR
   admin_contact["<b>Contact requests</b><br/><small>contact-requests</small>"]
   admin_dash --> admin_appr
   admin_dash --> admin_idc
-  admin_dash --> admin_jobs
-  admin_jobs --> admin_tpl
+  admin_idc -->|"duplicate case"| admin_dup
+  admin_idc -->|"claim"| admin_clm
   admin_dash --> admin_users
   admin_users --> admin_rbac
   admin_dash --> admin_st

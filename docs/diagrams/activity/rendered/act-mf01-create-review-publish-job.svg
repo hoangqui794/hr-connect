@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1330" height="1685" viewBox="0 0 1330 1685" font-family="'Inter', 'Segoe UI', Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"/>
+    </marker>
+    <marker id="inherit-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    </marker>
+    <marker id="open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+  <rect width="1330" height="1685" fill="#FFFFFF"/>
+<text x="20" y="34" font-size="19" font-weight="700" fill="#0F172A">act MF-01: Create, Review and Publish Job</text>
+<rect x="20" y="50" width="300" height="1615" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="20" y="50" width="300" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="170.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Client Company User</text>
+<rect x="320" y="50" width="410" height="1615" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="320" y="50" width="410" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="525.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">HR Connect System</text>
+<rect x="730" y="50" width="310" height="1615" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="730" y="50" width="310" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="885.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Internal HR</text>
+<rect x="1040" y="50" width="270" height="1615" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="1040" y="50" width="270" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="1175.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Platform Admin</text>
+<path d="M 170.0 120.0 L 170.0 144.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 186.0 L 170.0 211.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 253.0 L 170.0 279.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 280.0 300.0 L 410.0 300.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 525.0 321.0 L 525.0 351.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 500.0 370.0 L 340.0 370.0 L 340.0 232.0 L 280.0 232.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 525.0 389.0 L 525.0 421.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 640.0 442.0 L 775.0 442.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 463.0 L 885.0 493.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 531.0 L 885.0 561.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 775.0 582.0 L 640.0 582.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 410.0 582.0 L 280.0 582.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 60.0 582.0 L 40.0 582.0 L 40.0 300.0 L 60.0 300.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 910.0 512.0 L 1012.0 512.0 L 1012.0 658.0 L 910.0 658.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 677.0 L 885.0 709.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 775.0 730.0 L 640.0 730.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 410.0 730.0 L 280.0 730.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 751.0 L 170.0 785.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 195.0 804.0 L 310.0 804.0 L 310.0 764.0 L 750.0 764.0 L 885.0 751.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 823.0 L 170.0 861.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 280.0 882.0 L 410.0 882.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 640.0 882.0 L 775.0 882.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 903.0 L 755.0 920.0 L 525.0 920.0 L 525.0 937.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 500.0 956.0 L 345.0 956.0 L 345.0 1572.0 L 410.0 1572.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 500.0 956.0 L 392.0 956.0 L 392.0 1118.0 L 410.0 1118.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 910.0 658.0 L 1012.0 658.0 L 1012.0 956.0 L 995.0 956.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 977.0 L 755.0 1000.0 L 525.0 1000.0 L 525.0 1021.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 550.0 1040.0 L 688.0 1040.0 L 688.0 1555.0 L 640.0 1572.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 550.0 1040.0 L 662.0 1040.0 L 662.0 1192.0 L 640.0 1192.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 410.0 1118.0 L 372.0 1118.0 L 372.0 1272.0 L 195.0 1272.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 410.0 1192.0 L 392.0 1192.0 L 392.0 1272.0 L 195.0 1272.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 1291.0 L 170.0 1329.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 280.0 1350.0 L 410.0 1350.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 525.0 1371.0 L 525.0 1401.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 500.0 1420.0 L 340.0 1420.0 L 340.0 1380.0 L 280.0 1350.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 525.0 1439.0 L 525.0 1469.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 525.0 1511.0 L 525.0 1551.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 1253.0 L 170.0 1236.0 L 885.0 1236.0 L 885.0 1253.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 1291.0 L 885.0 1329.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 910.0 1272.0 L 1175.0 1272.0 L 1175.0 1329.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 885.0 1371.0 L 885.0 1572.0 L 640.0 1572.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1175.0 1371.0 L 1175.0 1572.0 L 640.0 1572.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 525.0 1593.0 L 525.0 1628.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<circle cx="170" cy="110" r="10.0" fill="#0F172A"/>
+<rect x="60.0" y="144.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="162.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Create Draft Job (or Close</text>
+<text x="170" y="176.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Draft)</text>
+<rect x="60.0" y="211.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="236.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Configure Job &amp; Service Terms</text>
+<rect x="60.0" y="279.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="304.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Submit Job for Review</text>
+<rect x="410.0" y="279.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="304.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Validate Job &amp; Requirements</text>
+<polygon points="525,351.0 550.0,370 525,389.0 500.0,370" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="410.0" y="421.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="446.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Set Job Pending Review</text>
+<rect x="775.0" y="421.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="885" y="446.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Review Job Content</text>
+<polygon points="885,493.0 910.0,512 885,531.0 860.0,512" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="775.0" y="561.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="885" y="586.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Select Rejection Reason</text>
+<rect x="410.0" y="561.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="586.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Mark Job Rejected &amp; Notify</text>
+<rect x="60.0" y="561.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="586.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Revise Job Content</text>
+<polygon points="885,639.0 910.0,658 885,677.0 860.0,658" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="775.0" y="709.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="885" y="734.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Draft &amp; Send Service Agreement</text>
+<rect x="410.0" y="709.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="727.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Issue Agreement (Pending</text>
+<text x="525" y="741.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Agreement)</text>
+<rect x="60.0" y="709.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="734.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Review Service Agreement</text>
+<polygon points="170,785.0 195.0,804 170,823.0 145.0,804" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="60.0" y="861.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="886.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Upload Signed Agreement Copy</text>
+<rect x="410.0" y="861.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="886.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Store Signed Doc &amp; Checksum</text>
+<rect x="775.0" y="861.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="885" y="886.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Verify &amp; Approve Agreement</text>
+<polygon points="525,937.0 550.0,956 525,975.0 500.0,956" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="775.0" y="935.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="885" y="960.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Approve CV Application Job</text>
+<polygon points="525,1021.0 550.0,1040 525,1059.0 500.0,1040" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="410.0" y="1096.0" width="230" height="44" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="1115.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Create Sourcing Deposit Invoice</text>
+<text x="525" y="1129.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">(Pending Payment)</text>
+<rect x="410.0" y="1170.0" width="230" height="44" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="1189.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Create Posting Fee Invoice</text>
+<text x="525" y="1203.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">(Pending Payment)</text>
+<polygon points="170,1253.0 195.0,1272 170,1291.0 145.0,1272" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="60.0" y="1329.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="1354.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Pay Online via VNPay</text>
+<rect x="410.0" y="1329.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="1354.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Verify VNPay Callback</text>
+<polygon points="525,1401.0 550.0,1420 525,1439.0 500.0,1420" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="410.0" y="1469.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="1494.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Record VNPay Transaction</text>
+<polygon points="885,1253.0 910.0,1272 885,1291.0 860.0,1272" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="775.0" y="1329.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="885" y="1354.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Confirm Sourcing Deposit</text>
+<rect x="1065.0" y="1329.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1175" y="1354.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Confirm Posting Fee Transfer</text>
+<rect x="410.0" y="1551.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="525" y="1576.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Activate &amp; Publish Job</text>
+<circle cx="525" cy="1640" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="525" cy="1640" r="7.0" fill="#0F172A"/>
+<rect x="40.0" y="1523.0" width="260" height="98" rx="6" fill="#FEF9C3" stroke="#CA8A04" stroke-width="1.4"/>
+<text x="170" y="1541.0" text-anchor="middle" font-size="10.5" fill="#713F12">Close Job Rule: Client may close from</text>
+<text x="170" y="1555.0" text-anchor="middle" font-size="10.5" fill="#713F12">Draft, Pending Agreement (voids</text>
+<text x="170" y="1569.0" text-anchor="middle" font-size="10.5" fill="#713F12">draft), or Pending Payment (cancels</text>
+<text x="170" y="1583.0" text-anchor="middle" font-size="10.5" fill="#713F12">unpaid fees). Internal HR may close</text>
+<text x="170" y="1597.0" text-anchor="middle" font-size="10.5" fill="#713F12">stalled unsigned Pending Agreement</text>
+<text x="170" y="1611.0" text-anchor="middle" font-size="10.5" fill="#713F12">jobs.</text>
+<rect x="300.2" y="319.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="340.0" y="335.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Invalid]</text>
+<rect x="491.6" y="392.8" width="66.8" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="525.0" y="408.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Valid]</text>
+<rect x="848.4" y="532.8" width="73.2" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="885.0" y="548.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Reject]</text>
+<rect x="972.2" y="572.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="1012.0" y="588.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Approve]</text>
+<rect x="806.7" y="679.8" width="156.5" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="885.0" y="695.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Headhunt / Sourcing]</text>
+<rect x="459.6" y="751.8" width="130.9" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="525.0" y="767.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Request Changes]</text>
+<rect x="133.4" y="829.8" width="73.2" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="170.0" y="845.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Accept]</text>
+<rect x="228.1" y="1492.8" width="207.7" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="332.0" y="1508.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Headhunt COD / Deposit = 0%]</text>
+<rect x="304.3" y="1069.8" width="201.3" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="405.0" y="1085.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[CV Sourcing (Deposit &gt; 0%)]</text>
+<rect x="937.8" y="802.8" width="124.5" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="1000.0" y="818.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[CV Application]</text>
+<rect x="641.8" y="1282.8" width="92.5" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="688.0" y="1298.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Free Tier]</text>
+<rect x="591.0" y="1139.8" width="118.1" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="650.0" y="1155.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Standard Tier]</text>
+<rect x="136.6" y="1297.8" width="66.8" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="170.0" y="1313.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[VNPay]</text>
+<rect x="303.4" y="1392.8" width="73.2" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="340.0" y="1408.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Failed]</text>
+<rect x="494.8" y="1442.8" width="60.4" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="525.0" y="1458.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Paid]</text>
+<rect x="466.0" y="1223.8" width="118.1" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="525.0" y="1239.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Bank Transfer]</text>
+<rect x="845.2" y="1297.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="885.0" y="1313.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Deposit]</text>
+<rect x="982.4" y="1259.8" width="105.3" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="1035.0" y="1275.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Posting Fee]</text>
+</svg>

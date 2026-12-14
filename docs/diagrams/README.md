@@ -9,8 +9,8 @@ diagrams/
 ├── context/            # Context diagram: actor và hệ thống bên ngoài
 ├── architecture/       # System overview, component và deployment
 ├── erd/
-│   ├── full/           # Logical ERD đầy đủ 71 bảng (overview + 5 nhóm, mọi cột)
-│   └── core/           # Core ERD 32 bảng chính + 5 nhóm, chỉ PK/FK và cột nghiệp vụ chính
+│   ├── L-ERD/          # Logical ERD (source Mermaid/draw.io & rendered SVG/PNG theo 5 nhóm domain + erd-core)
+│   └── P-ERD/          # Physical ERD (source Mermaid/PlantUML/draw.io & rendered SVG/PNG theo 5 nhóm domain + erd-core)
 ├── activity/           # Activity diagram MF-01..MF-04 dùng trong Report 3 (draw.io)
 ├── state-machines/     # Vòng đời của các thực thể chính
 ├── workflows/          # Activity diagram của các main workflow

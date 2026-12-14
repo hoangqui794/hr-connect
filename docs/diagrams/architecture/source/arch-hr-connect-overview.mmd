@@ -1,45 +1,47 @@
 ---
-title: HR Connect — System Architecture Overview
+title: HR Connect — System Architecture Overview (Modular Monolith + AI Companion Service)
 ---
 flowchart LR
-  subgraph ACTORS["1. USERS & ROLES"]
+  subgraph BROWSER["1. CLIENTS (Web Browsers)"]
     direction TB
-    A_EXT["👤 Candidate & Guest<br/>(Job Search, Self-Apply, Consent)"]
-    A_PART["🤝 Client & Affiliate<br/>(Job Request, Referral, Fee & Payout)"]
-    A_INT["🛡️ Internal HR & Admin<br/>(Review, Screening, Finance & Audit)"]
+    USERS["<b>Users &amp; Web Browsers</b><br/>Guest · Candidate · Affiliate<br/>Client Company · Internal HR · Admin"]
   end
 
-  subgraph CLIENT["2. PRESENTATION TIER (Frontend SPA)"]
+  subgraph VERCEL["2. PRESENTATION TIER (Vercel — hrconnectvn.online)"]
     direction TB
-    FE_SPA["💻 HRConnect Web App<br/>(React 18 + TypeScript + Vite)<br/>Ant Design 5 · Tailwind · Zustand"]
-    FE_COMM["🔌 Client Communication<br/>Axios REST + SignalR WebSocket"]
-    FE_SPA <-->|"State & Events"| FE_COMM
+    FE_SPA["<b>HRConnect Web SPA</b><br/>React 18 · TypeScript · Vite<br/>Ant Design 5 · Tailwind · TanStack Query · Zustand<br/>Axios REST + SignalR WebSocket · write-excel-file"]
   end
 
-  subgraph BACKEND["3. APPLICATION & AI TIER (Core Services)"]
+  subgraph VPS["3. APPLICATION &amp; AI HOSTING TIER (Cloud Server / VPS — Docker Compose + Caddy Blue/Green)"]
     direction TB
-    BE_API["⚙️ HRConnect Backend API (.NET 8)<br/>Clean Architecture + MediatR CQRS<br/>Minimal APIs · SignalR Hub · EF Core 8"]
-    BE_WK["⏱️ Background Workers (IHostedService)<br/>AI Dispatcher · Warranty & Expiry Jobs"]
-    AI_SVC["🤖 AI Matching Service (Python FastAPI)<br/>PDF/OCR Parser · LLM Judge · Sentence-BERT"]
-    BE_API --> BE_WK
-    BE_WK -->|"Async POST /score"| AI_SVC
-    AI_SVC -.->|"Webhook /internal/ai-results"| BE_API
+    CADDY["<b>Caddy Reverse Proxy</b><br/>api.hrconnectvn.online · ai.hrconnectvn.online<br/>TLS Termination &amp; Blue/Green Upstream Switch"]
+    subgraph BE_BOX["Container: backend (.NET 8 Modular Monolith)"]
+      direction TB
+      BE_CORE["<b>HRConnect Backend API (.NET 8)</b><br/>Presentation (Minimal APIs, SignalR Hub, RBAC)<br/>Application (MediatR CQRS, FluentValidation)<br/>Domain (72 Entities, State Machines &amp; Policies)<br/>Infrastructure (EF Core 8, SkiaSharp, PdfPig, VNPay, R2, Resend)"]
+      BE_WK["<b>12 In-Process Background Workers (IHostedService)</b><br/>AI Dispatcher · JobMatch · Email Outbox · Expiry &amp; Finance Workers"]
+      BE_CORE <-->|"In-Process Shared Memory &amp; DbContext"| BE_WK
+    end
+    AI_SVC["<b>Container: ai-v2 — AI Matching Service (Python 3.11 / FastAPI)</b><br/>Stateless Companion Service (No Direct DB Access)<br/>PyMuPDF Parser · Multi-Provider LLM Judge · Verbatim Quote Verifier<br/>Sentence-BERT Semantic Matcher · File Queue (Blue/Green Color Gate)"]
+    CADDY <-->|"HTTP / WebSocket"| BE_CORE
+    BE_WK <-->|"POST /scoring-jobs (202) &amp; /semantic-match [X-Service-Token]"| AI_SVC
+    AI_SVC <-->|"GET /internal/jobs/{id}/jd, /cvs/{id}/download-url &amp; POST /ai-results (200)"| BE_CORE
   end
 
-  subgraph DATA["4. DATA & EXTERNAL SERVICES TIER"]
+  subgraph DATA["4. DATA &amp; EXTERNAL CLOUD SERVICES TIER"]
     direction TB
-    DB[("🗄️ PostgreSQL 16 Database")]
-    R2["☁️ Cloudflare R2 Storage"]
-    VNPAY["💳 VNPay Payment Gateway"]
-    AUTH["✉️ SMTP / Resend Email Service"]
-    LLM["🧠 Google Gemini API"]
+    DB[("<b>PostgreSQL 16 Database</b><br/>Single Source of Truth — Owned Exclusively by .NET Backend<br/>ACID Relational Data · JSONB · Row/Advisory Locks")]
+    R2["<b>Cloudflare R2 Storage</b><br/>Private S3 Bucket (CV PDFs, Agreements, Avatars, Logos)"]
+    VNPAY["<b>VNPay Payment Gateway</b><br/>Hosted Checkout &amp; HMAC-SHA512 IPN Webhook"]
+    RESEND["<b>Resend Email Service</b><br/>Transactional OTP, Consent, Alerts (HTTPS API)"]
+    LLM["<b>External LLM Providers</b><br/>Google Gemini (Default) · OpenAI / Anthropic Fallback"]
   end
 
-  A_EXT & A_PART & A_INT -->|"HTTPS"| FE_SPA
-  FE_COMM -->|"REST API (JSON / JWT)"| BE_API
-  BE_API -.->|"SignalR Real-time Push"| FE_COMM
-  BE_API -->|"EF Core / Npgsql"| DB
-  BE_API -->|"S3 API"| R2
-  BE_API <-->|"Redirect & IPN"| VNPAY
-  BE_API -->|"SMTP / HTTPS"| AUTH
-  AI_SVC -->|"LLM Prompt & OCR"| LLM
+  USERS <-->|"HTTPS Static UI &amp; SPA Assets"| FE_SPA
+  USERS <-->|"HTTPS Checkout Redirect &amp; Return URL"| VNPAY
+  FE_SPA <-->|"HTTPS REST JSON (JWT) &amp; SignalR WebSocket"| CADDY
+  BE_CORE <-->|"EF Core 8 / Npgsql SQL Read &amp; Write"| DB
+  BE_CORE <-->|"S3 API Upload / Delete / Presigned URLs"| R2
+  AI_SVC <-->|"HTTPS Stream CV File via Presigned URL"| R2
+  BE_CORE <-->|"Signed Payment URL &amp; HMAC-SHA512 IPN Callback"| VNPAY
+  BE_CORE <-->|"HTTPS Send Email &amp; Delivery Status"| RESEND
+  AI_SVC <-->|"HTTPS CV Evaluation Prompt &amp; JSON Quotes"| LLM

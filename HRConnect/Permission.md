@@ -359,6 +359,11 @@ VALUES
      'manage',
      'Manage placements'),
 
+    ('placement.reconcile',
+     'placement',
+     'reconcile',
+     'Verify HEADHUNT_COD start-work outcomes before placement finance proceeds'),
+
     ('probation.manage',
      'probation',
      'manage',
@@ -460,7 +465,12 @@ VALUES
     ('audit.view',
      'audit_log',
      'view',
-     'View audit logs')
+     'View audit logs'),
+
+    ('contact_request.manage',
+     'contact_request',
+     'manage',
+     'Follow up public contact requests')
 
 ON CONFLICT (code) DO UPDATE
 SET
@@ -614,7 +624,9 @@ JOIN public.permission p
         'job_template.manage',
 
         'commission.view',
-        'payout.view'
+        'payout.view',
+        'placement.reconcile',
+        'contact_request.manage'
     )
 WHERE r.code = 'INTERNAL_HR'
 ON CONFLICT (role_id, permission_id) DO NOTHING;
@@ -669,7 +681,8 @@ JOIN public.permission p
         'offer.send',
         'offer.withdraw',
         'placement.confirm',
-        'application.mark_not_started'
+        'application.mark_not_started',
+        'contact_request.manage'
     )
 WHERE r.code = 'PLATFORM_ADMIN'
 ON CONFLICT (role_id, permission_id) DO NOTHING;

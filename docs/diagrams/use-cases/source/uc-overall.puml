@@ -90,7 +90,7 @@ rectangle "HR Connect System" {
 }
 
 actor "Email Provider\n(OTP / Consent)" as E_MAIL <<External System>>
-actor "LLM Provider - Gemini\n(AI Parsing & Scoring)" as E_LLM <<External System>>
+actor "LLM Provider - Gemini / Fallback\n(AI Parsing & Scoring)" as E_LLM <<External System>>
 actor "Payment Gateway - VNPay\n(Online Payment & IPN)" as E_PAY <<External System>>
 
 ' <<include>>
@@ -135,6 +135,8 @@ A -- UC_ACOM
 
 CL -- UC_COM
 CL -- UC_MJOB
+CL -- UC_SA
+CL -- UC_PAY
 CL -- UC_JDT
 CL -- UC_SCR
 CL -- UC_RCAN
@@ -148,6 +150,7 @@ CL -- UC_WAR
 CL -- UC_RPT
 
 HR -- UC_RJOB
+HR -- UC_MJOB
 HR -- UC_SA
 HR -- UC_JDT
 HR -- UC_SCR
@@ -167,13 +170,13 @@ AD -- UC_USR
 AD -- UC_ROLE
 AD -- UC_CFG
 AD -- UC_AUD
+AD -- UC_JDT
 AD -- UC_CONT
 AD -- UC_RPT
 
 UC_OTP -- E_MAIL
 UC_CONS -- E_MAIL
 UC_AIEV -- E_LLM
-UC_BCV -- E_LLM
 UC_PAY -- E_PAY
 
 @enduml

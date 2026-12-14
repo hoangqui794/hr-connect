@@ -12,7 +12,7 @@ Tài liệu này là **bản đồ tổng** của Backend, không thay thế Ope
 - Source of truth cho entity và quy tắc miền: [`HRConnect.Domain`](../HRConnect.Domain/).
 - Source of truth cho database và dịch vụ ngoài: [`HRConnect.Infrastructure`](../HRConnect.Infrastructure/).
 - Điểm khởi động ứng dụng: [`HRConnect.Presentation/Program.cs`](../HRConnect.Presentation/Program.cs).
-- Luồng MF02 ở mức từng class: [`MF02/CODE-EXECUTION-FLOW.md`](MF02/CODE-EXECUTION-FLOW.md).
+- Luồng MF02 ở mức từng class: [`MF02/code-structure-and-call-flow.md`](MF02/code-structure-and-call-flow.md).
 
 Khi tài liệu và code khác nhau, **code của nhánh đang chạy là nguồn quyết định cuối cùng**. Sau khi đổi endpoint hoặc trạng thái nghiệp vụ, phải cập nhật lại tài liệu này trong cùng pull request.
 
@@ -136,7 +136,6 @@ Admin RBAC nằm dưới `/api/v1/admin/authorization`:
 - CRUD role và cấu hình permission của role.
 - Xem quyền hiệu lực của một user.
 - Gán/gỡ role cho user.
-- Gán quyền ngoại lệ và đưa user về quyền mặc định theo role.
 
 **Điểm vào code:** [`AuthEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Auth/AuthEndpoints.cs), [`AdminAuthorizationEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminAuthorizationEndpoints.cs).
 
@@ -190,8 +189,8 @@ flowchart LR
 | Agreement | `GET /api/v1/jobs/{jobId}/service-agreements` | Lịch sử phiên bản. |
 | Agreement | `POST /api/v1/internal/jobs/{jobId}/service-agreements` | Tạo đề xuất thỏa thuận. |
 | Agreement | `POST /api/v1/client/jobs/{jobId}/service-agreements/{agreementId}/response` | Client đồng ý/yêu cầu chỉnh sửa. |
-| Agreement | `POST /api/v1/client/jobs/{jobId}/service-agreements/{agreementId}/signature-challenges` | Tạo thử thách ký. |
-| Agreement | `POST /api/v1/client/jobs/{jobId}/service-agreements/{agreementId}/sign` | Ký điện tử. |
+| Agreement | `POST /api/v1/client/jobs/{jobId}/service-agreements/{agreementId}/upload-signed` | Client tải lên bản PDF thỏa thuận đã ký. |
+| Agreement | `POST /api/v1/internal/jobs/{jobId}/service-agreements/{agreementId}/void` | Internal HR/Admin hủy bản dự thảo thỏa thuận chưa ký. |
 | Payment | `POST /api/v1/jobs/{jobId}/posting-fee/pay` | Khởi tạo thanh toán phí đăng. |
 | VNPay | `POST /api/v1/payments/vnpay` | Tạo giao dịch VNPay. |
 | VNPay | `GET /api/v1/payments/vnpay/ipn` | Callback server-to-server, nguồn xác nhận chính. |
@@ -264,6 +263,7 @@ Nếu có dấu hiệu cùng người nhưng khác email/điện thoại, hệ t
 | Affiliate | `POST /api/v1/affiliates/submissions/{id}/consent/resend` | Gửi lại email consent có giới hạn. |
 | Affiliate | `GET /api/v1/affiliates/attributions` | Xem quyền ghi nhận. |
 | Affiliate | `GET /api/v1/affiliates/candidates` | Kho Candidate của Affiliate. |
+| Affiliate | `GET /api/v1/affiliates/profile/leaderboard` | Bảng xếp hạng hiệu suất Affiliate (`BRONZE`/`SILVER`/`GOLD`). |
 | Dispute | `POST /api/v1/disputes` | Mở khiếu nại trùng/attribution. |
 | Dispute | `GET /api/v1/disputes/mine` | Người gửi theo dõi khiếu nại. |
 | Admin | `GET /api/v1/admin/candidate-duplicate-cases` | Danh sách hồ sơ nghi trùng. |
@@ -285,7 +285,7 @@ Candidate profile/CV còn có các route family:
 
 **Điểm vào code:** [`CandidateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Candidates/CandidateEndpoints.cs), [`AffiliateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Affiliates/AffiliateEndpoints.cs), [`SubmissionConsentEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/SubmissionConsents/SubmissionConsentEndpoints.cs), [`AdminCandidateDuplicateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminCandidateDuplicateEndpoints.cs), [`DisputeEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Disputes/DisputeEndpoints.cs).
 
-Chi tiết từng class: [`MF02/CODE-EXECUTION-FLOW.md`](MF02/CODE-EXECUTION-FLOW.md).
+Chi tiết từng class: [`MF02/code-structure-and-call-flow.md`](MF02/code-structure-and-call-flow.md).
 
 ---
 
@@ -424,10 +424,13 @@ Các route dưới `/api/v1`:
 | `POST /internal/replacement-slots/{id}/cancel` | Internal HR xác nhận hủy lượt thay thế hợp lệ (`CANCELLED`, không hoàn phí). |
 | `GET /placements/{placementId}` | Chi tiết nhận việc, kèm khối `financial`: Client chỉ thấy phí dịch vụ (`serviceFeeAmount`, `serviceFeeStatus`), hoa hồng Affiliate chỉ trả cho Internal HR/Admin, Candidate không nhận khối này; `null` khi chưa có phí lẫn hoa hồng. |
 | `GET /replacement-slots` | Danh sách lượt thay thế có phân trang (`jobId`, `status`, `page`, `pageSize` ≤ 100), mỗi lượt có `jobTitle` và `companyName`. Client (thành viên ACTIVE) chỉ thấy lượt của doanh nghiệp mình; Internal HR/Admin thấy tất cả. |
+| `GET /client/replacement-slots` | Danh sách lượt thay thế thuộc doanh nghiệp hiện tại (Client portal). |
 | `GET /client/dashboard/summary` | Client (placement.confirm, thành viên ACTIVE), chỉ doanh nghiệp mình: tổng phí chưa trả (PLACEMENT, DEPOSIT, SETTLEMENT) và phần quá hạn, hạn phí gần nhất, khoản hoàn/credit đang nợ doanh nghiệp, số CV Sourcing chờ phản hồi và hạn gần nhất, số bảo hành ACTIVE kết thúc trong `warrantyWithinDays` ngày (mặc định 7, tối đa 90), số suất thay thế OPEN/WAITING_PAYMENT. |
 | `GET /warranties` | Theo dõi bảo hành. |
 | `GET /service-fees` | Theo dõi công nợ/phí. |
 | `GET /service-fees/summary` | Tổng hợp KPI công nợ chưa trả, quá hạn, đã trả và khoản hoàn tiền trên toàn dữ liệu. |
+| `GET /finance/job-ledgers` | Sổ quỹ tổng hợp dòng tiền theo từng Job (thu phí/cọc, chi hoàn/hoa hồng). |
+| `GET /finance/job-ledgers/{jobId}` | Chi tiết sổ quỹ dòng tiền phát sinh của một Job cụ thể. |
 | `POST /jobs/{jobId}/sourcing-settlement` | Chốt phí dịch vụ Sourcing. |
 | `POST /admin/service-fees/{id}/record-payment` | Ghi nhận thanh toán theo quyền Admin. |
 | `GET /commissions` | Danh sách hoa hồng theo actor/quyền. |
@@ -604,17 +607,23 @@ Route
 | Phạm vi | File endpoint |
 |---|---|
 | Auth/session | [`AuthEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Auth/AuthEndpoints.cs) |
+| Users & avatar | [`UserEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Users/UserEndpoints.cs) |
 | Candidate/CV/profile | [`CandidateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Candidates/CandidateEndpoints.cs) |
+| Candidate saved jobs | [`CandidateSavedJobEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Candidates/CandidateSavedJobEndpoints.cs) |
 | CV Builder | [`CvBuilderEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Candidates/CvBuilderEndpoints.cs) |
 | Candidate skills | [`CandidateSkillEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Candidates/CandidateSkillEndpoints.cs) |
 | Job match | [`JobMatchEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Candidates/JobMatchEndpoints.cs) |
 | Affiliate | [`AffiliateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Affiliates/AffiliateEndpoints.cs) |
+| Affiliate commission estimate | [`AffiliateCommissionEstimateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Affiliates/AffiliateCommissionEstimateEndpoints.cs) |
 | Consent | [`SubmissionConsentEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/SubmissionConsents/SubmissionConsentEndpoints.cs) |
 | Job | [`JobEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Jobs/JobEndpoints.cs) |
 | Job template | [`JobTemplateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Jobs/JobTemplateEndpoints.cs) |
 | Agreement | [`ServiceAgreementEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Jobs/ServiceAgreementEndpoints.cs) |
+| Service types | [`ServiceTypeEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/ServiceTypes/ServiceTypeEndpoints.cs) |
 | Company | [`CompanyEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Companies/CompanyEndpoints.cs) |
 | Company directory | [`CompanyDirectoryEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Companies/CompanyDirectoryEndpoints.cs) |
+| Internal HR | [`InternalHrEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/InternalHr/InternalHrEndpoints.cs) |
+| Internal CV access | [`InternalCvEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Internal/InternalCvEndpoints.cs) |
 | Recruitment/Application | [`RecruitmentEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Recruitment/RecruitmentEndpoints.cs) |
 | Interview | [`InterviewEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Recruitment/InterviewEndpoints.cs) |
 | Offer | [`OfferEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Recruitment/OfferEndpoints.cs) |
@@ -622,13 +631,21 @@ Route
 | Placement reconciliation | [`PlacementReconciliationEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Recruitment/PlacementReconciliationEndpoints.cs) |
 | Sourcing delivery | [`SourcingDeliveryEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Recruitment/SourcingDeliveryEndpoints.cs) |
 | Finance/MF05 | [`FinanceEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Finance/FinanceEndpoints.cs) |
+| Business settings | [`BusinessSettingEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Finance/BusinessSettingEndpoints.cs) |
+| Posting packages | [`PostingPackageAdminEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Finance/PostingPackageAdminEndpoints.cs) |
 | VNPay | [`VnPayPaymentEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Finance/VnPayPaymentEndpoints.cs) |
 | Commission rules | [`CommissionRuleEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/CommissionRules/CommissionRuleEndpoints.cs) |
 | Commission milestones | [`CommissionMilestoneEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/CommissionMilestones/CommissionMilestoneEndpoints.cs) |
 | Dispute | [`DisputeEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Disputes/DisputeEndpoints.cs) |
+| Contact requests | [`ContactRequestEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Contact/ContactRequestEndpoints.cs) |
+| Admin approvals | [`AdminApprovalEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminApprovalEndpoints.cs) |
+| Admin dashboard | [`AdminDashboardEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminDashboardEndpoints.cs) |
+| Admin profile | [`AdminProfileEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminProfileEndpoints.cs) |
 | Admin users | [`AdminUserEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminUserEndpoints.cs) |
 | Admin RBAC | [`AdminAuthorizationEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminAuthorizationEndpoints.cs) |
 | Admin duplicate | [`AdminCandidateDuplicateEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminCandidateDuplicateEndpoints.cs) |
+| Admin audit logs | [`AdminAuditLogEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Admin/AdminAuditLogEndpoints.cs) |
+| Admin affiliate perf | [`AdminAffiliatePerformanceEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Reports/AdminAffiliatePerformanceEndpoints.cs) |
 | Notifications | [`NotificationEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Notifications/NotificationEndpoints.cs) |
 | Reports | [`ReportEndpoints.cs`](../HRConnect.Presentation/Endpoints/V1/Reports/ReportEndpoints.cs) |
 | Internal AI | [`AiIntegrationEndpoints.cs`](../HRConnect.Presentation/Endpoints/Internal/AiIntegrationEndpoints.cs) |
@@ -640,7 +657,7 @@ Route
 - Tổng quan luồng: [`main-flows.md`](main-flows.md).
 - Actor và trách nhiệm: [`3. ACTOR — CÁC TÁC NHÂN CỦA HỆ THỐNG.md`](3.%20ACTOR%20%E2%80%94%20C%C3%81C%20T%C3%81C%20NH%C3%82N%20C%E1%BB%A6A%20H%E1%BB%86%20TH%E1%BB%90NG.md).
 - MF01: [`MF01/`](MF01/).
-- MF02: [`MF02/`](MF02/), đặc biệt [`MF02/CODE-EXECUTION-FLOW.md`](MF02/CODE-EXECUTION-FLOW.md).
+- MF02: [`MF02/`](MF02/), đặc biệt [`MF02/code-structure-and-call-flow.md`](MF02/code-structure-and-call-flow.md).
 - MF03: [`MF03/`](MF03/).
 - MF04: [`MF04/`](MF04/).
 - MF05: [`MF05/`](MF05/).

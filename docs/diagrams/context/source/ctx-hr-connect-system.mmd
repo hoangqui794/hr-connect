@@ -8,32 +8,32 @@ flowchart LR
     AD["<b>Platform Admin</b>"]
   end
 
-  SYS(("<b>0<br/>HR-Connect System</b><br/>Web App + Backend API<br/>+ AI Matching Service"))
+  SYS(("<b>0<br/>HR Connect System</b><br/>Web App + Backend API<br/>+ AI Matching Service"))
 
   subgraph External_Systems["External Systems"]
-    MAIL[("<b>Email Service</b><br/>(SMTP / Resend)")]
+    MAIL[("<b>Email Service</b><br/>(Resend HTTPS API)")]
     R2[("<b>Object Storage</b><br/>(Cloudflare R2)")]
-    LLM[("<b>LLM Provider</b><br/>(Google Gemini)")]
+    LLM[("<b>LLM Provider</b><br/>(Google Gemini / Fallback)")]
     PAY[("<b>Payment Gateway</b><br/>(VNPay)")]
   end
 
-  G -->|Public job search, registration, contact request, identity claim, agreement verify| SYS
-  SYS -->|Public job catalog, verification result, claim & onboarding guidance| G
+  G -->|Public job search, company directory, registration, contact form, email consent link| SYS
+  SYS -->|Public job catalog, verified companies & consent confirmation| G
 
   C -->|Profile, CV/skills, saved jobs, applications, interview confirmation, offer response, CV visibility| SYS
   SYS -->|Job recommendations, application status, interview schedules, offers, notifications| C
 
   AF -->|Candidate referrals, CV submission, consent resend, disputes, bank account| SYS
-  SYS -->|Partner jobs, referral status, duplicate warnings, commissions & payouts| AF
+  SYS -->|Partner jobs, referral status, duplicate warnings, monthly tier/leaderboard, commissions & payouts| AF
 
-  CL -->|Company profile, job requests, agreement response & signed PDF upload, interview/offer decisions, payments| SYS
-  SYS -->|Draft & signed agreements, curated shortlist, AI scores, warranty & payment receipts| CL
+  CL -->|Company profile, job requests, agreement response & signed upload, interview/offer decisions, payments| SYS
+  SYS -->|Draft agreements, curated shortlist, AI scores, warranty & payment receipts| CL
 
-  HR -->|Job review, agreement drafting & signed PDF approval, CV curation, interviews, offers, placement & warranty| SYS
-  SYS -->|Review & screening queues, AI matching results, SLA/warranty alerts, billing & commission tasks| HR
+  HR -->|Job review, agreement drafting & signed copy approval, CV curation, placement reconciliation & warranty| SYS
+  SYS -->|Review & screening queues, AI matching results, SLA/warranty alerts| HR
 
-  AD -->|Company & Affiliate approvals, user/role governance, packages, identity claim & duplicate merge, dispute decisions| SYS
-  SYS -->|Approval & claim queues, finance records, disputes, system metrics & audit trail| AD
+  AD -->|Company & Affiliate approvals, user/role governance, packages, duplicate/claim merge, dispute, finance| SYS
+  SYS -->|Approval & claim queues, finance ledgers, disputes, system metrics & audit trail| AD
 
   SYS -->|Verification OTP, password reset, consent requests, interview/offer/agreement emails| MAIL
   MAIL -->|Delivery status| SYS
@@ -42,7 +42,7 @@ flowchart LR
   R2 -->|Stored files & presigned URLs| SYS
 
   SYS -->|CV content, structured parsing & job-candidate semantic scoring prompts| LLM
-  LLM -->|Parsed candidate profile JSON & requirement assessments with evidence| SYS
+  LLM -->|Parsed candidate profile JSON & requirement assessments with quotes| SYS
 
   SYS -->|Signed payment URL & checkout request| PAY
   PAY -->|Signed IPN / return callback & payment result| SYS

@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1215" height="1525" viewBox="0 0 1215 1525" font-family="'Inter', 'Segoe UI', Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"/>
+    </marker>
+    <marker id="inherit-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    </marker>
+    <marker id="open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+  <rect width="1215" height="1525" fill="#FFFFFF"/>
+<text x="20" y="34" font-size="19" font-weight="700" fill="#0F172A">act MF-02b: Affiliate Submission with Candidate Consent</text>
+<rect x="20" y="50" width="300" height="1455" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="20" y="50" width="300" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="170.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Affiliate</text>
+<rect x="320" y="50" width="595" height="1455" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="320" y="50" width="595" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="617.5" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">HR Connect System</text>
+<rect x="915" y="50" width="280" height="1455" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/><rect x="915" y="50" width="280" height="38" fill="#E6EDF7" stroke="#1E293B" stroke-width="1.6"/><text x="1055.0" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Candidate</text>
+<path d="M 170.0 120.0 L 170.0 144.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 186.0 L 170.0 211.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 253.0 L 170.0 277.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 290.0 298.0 L 380.0 298.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 495.0 319.0 L 495.0 349.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 470.0 368.0 L 285.0 368.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 389.0 L 170.0 422.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 495.0 387.0 L 495.0 419.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 495.0 461.0 L 495.0 491.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 470.0 510.0 L 340.0 510.0 L 340.0 392.0 L 285.0 368.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 495.0 529.0 L 495.0 560.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 495.0 604.0 L 495.0 635.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 495.0 673.0 L 495.0 703.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 380.0 724.0 L 285.0 724.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 745.0 L 170.0 778.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 520.0 654.0 L 640.0 654.0 L 640.0 802.0 L 610.0 802.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 610.0 802.0 L 945.0 802.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1055.0 823.0 L 1055.0 855.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1030.0 874.0 L 610.0 874.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1055.0 893.0 L 1055.0 942.0 L 610.0 942.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 380.0 874.0 L 332.5 874.0 L 332.5 908.0 L 285.0 908.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 380.0 942.0 L 332.5 942.0 L 332.5 908.0 L 285.0 908.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 929.0 L 170.0 964.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 1055.0 893.0 L 1055.0 1024.0 L 575.0 1024.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 460.0 1045.0 L 460.0 1075.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 485.0 1094.0 L 660.0 1094.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 770.0 1115.0 L 770.0 1146.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 460.0 1113.0 L 460.0 1157.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 460.0 1199.0 L 460.0 1229.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 485.0 1248.0 L 645.0 1248.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 770.0 1276.0 L 770.0 1314.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 460.0 1267.0 L 460.0 1323.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 345.0 1344.0 L 285.0 1344.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 170.0 1365.0 L 170.0 1400.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 460.0 1365.0 L 460.0 1395.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<path d="M 460.0 1437.0 L 460.0 1472.0" fill="none" stroke="#1E293B" stroke-width="1.45" marker-end="url(#arrow)"/>
+<circle cx="170" cy="110" r="10.0" fill="#0F172A"/>
+<rect x="50.0" y="144.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="162.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Select Active Headhunt /</text>
+<text x="170" y="176.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Sourcing Job</text>
+<rect x="50.0" y="211.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="229.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Provide Candidate Info &amp; CV (or</text>
+<text x="170" y="243.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Library CV)</text>
+<rect x="50.0" y="277.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="302.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Submit Candidate Referral</text>
+<rect x="380.0" y="277.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="295.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Check Affiliate &amp; Job</text>
+<text x="495" y="309.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Eligibility</text>
+<polygon points="495,349.0 520.0,368 495,387.0 470.0,368" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="55.0" y="347.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="372.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">View Submission Error</text>
+<circle cx="170" cy="434" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="170" cy="434" r="7.0" fill="#0F172A"/>
+<rect x="380.0" y="419.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="437.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Match or Create Candidate</text>
+<text x="495" y="451.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Profile</text>
+<polygon points="495,491.0 520.0,510 495,529.0 470.0,510" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="370.0" y="560.0" width="250" height="44" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="579.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Check Layer 1 Duplicate, Consent &amp;</text>
+<text x="495" y="593.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Client Ownership (30d)</text>
+<polygon points="495,635.0 520.0,654 495,673.0 470.0,654" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="380.0" y="703.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="728.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Block Duplicate Submission</text>
+<rect x="55.0" y="703.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="721.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">View Duplicate Notice / Raise</text>
+<text x="170" y="735.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Dispute</text>
+<circle cx="170" cy="790" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="170" cy="790" r="7.0" fill="#0F172A"/>
+<rect x="380.0" y="781.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="799.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Create Consent Token &amp; Send</text>
+<text x="495" y="813.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Email</text>
+<rect x="945.0" y="781.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="1055" y="806.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Review Consent Request</text>
+<polygon points="1055,855.0 1080.0,874 1055,893.0 1030.0,874" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="380.0" y="853.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="878.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Mark Consent Declined &amp; Notify</text>
+<rect x="380.0" y="921.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="495" y="946.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Mark Consent Expired &amp; Notify</text>
+<rect x="55.0" y="887.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="912.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">View Declined / Expired Status</text>
+<circle cx="170" cy="976" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="170" cy="976" r="7.0" fill="#0F172A"/>
+<rect x="345.0" y="1003.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="460" y="1028.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Re-validate Job &amp; Eligibility</text>
+<polygon points="460,1075.0 485.0,1094 460,1113.0 435.0,1094" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="660.0" y="1073.0" width="220" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="770" y="1098.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Cancel Consent &amp; Submission</text>
+<circle cx="770" cy="1158" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="770" cy="1158" r="7.0" fill="#0F172A"/>
+<rect x="340.0" y="1157.0" width="240" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="460" y="1175.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Check Layer 2 Duplicate (CV +</text>
+<text x="460" y="1189.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Name Hash)</text>
+<polygon points="460,1229.0 485.0,1248 460,1267.0 435.0,1248" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+<rect x="645.0" y="1220.0" width="250" height="56" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="770" y="1238.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Hold Pending Identity Review &amp;</text>
+<text x="770" y="1252.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Open Duplicate Case (Admin 50/50</text>
+<text x="770" y="1266.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Merge / Dismiss)</text>
+<circle cx="770" cy="1326" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="770" cy="1326" r="7.0" fill="#0F172A"/>
+<rect x="345.0" y="1323.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="460" y="1341.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Create Application &amp;</text>
+<text x="460" y="1355.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Attribution</text>
+<rect x="55.0" y="1323.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="170" y="1348.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Track Attribution Status</text>
+<circle cx="170" cy="1412" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="170" cy="1412" r="7.0" fill="#0F172A"/>
+<rect x="345.0" y="1395.0" width="230" height="42" rx="12" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.5" filter="url(#card-shadow)"/>
+<text x="460" y="1413.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Queue Application for AI</text>
+<text x="460" y="1427.0" text-anchor="middle" font-size="11.5" font-weight="500" fill="#0F172A">Scoring</text>
+<circle cx="460" cy="1484" r="12.0" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/><circle cx="460" cy="1484" r="7.0" fill="#0F172A"/>
+<rect x="289.2" y="355.8" width="111.7" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="345.0" y="371.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Not Eligible]</text>
+<rect x="452.0" y="389.8" width="86.0" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="495.0" y="405.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Eligible]</text>
+<rect x="268.2" y="442.8" width="143.7" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="340.0" y="458.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Identity Conflict]</text>
+<rect x="445.6" y="531.8" width="98.9" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="495.0" y="547.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Identified]</text>
+<rect x="448.8" y="675.8" width="92.5" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="495.0" y="691.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Duplicate]</text>
+<rect x="603.4" y="712.8" width="73.2" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="640.0" y="728.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Unique]</text>
+<rect x="760.2" y="861.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="800.0" y="877.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Decline]</text>
+<rect x="760.2" y="929.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="800.0" y="945.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Expired]</text>
+<rect x="760.2" y="1011.8" width="79.6" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="800.0" y="1027.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Confirm]</text>
+<rect x="509.6" y="1081.8" width="130.9" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="575.0" y="1097.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[No Longer Valid]</text>
+<rect x="426.6" y="1121.8" width="66.8" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="460.0" y="1137.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Valid]</text>
+<rect x="509.0" y="1235.8" width="118.1" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="568.0" y="1251.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Layer 2 Match]</text>
+<rect x="426.6" y="1281.8" width="66.8" height="24.5" rx="5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="460.0" y="1297.7" text-anchor="middle" font-size="10.5" font-weight="500" fill="#1E293B">[Clean]</text>
+</svg>

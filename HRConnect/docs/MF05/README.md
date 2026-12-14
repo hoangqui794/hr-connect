@@ -75,7 +75,7 @@
 
 1. **Quản lý Quy tắc Hoa hồng (`CommissionRules`):**
    - Hỗ trợ quy tắc theo `ServiceType` (`PERCENT` hoặc `FIXED`, lọc theo `MilestoneType == WARRANTY_PASSED`), ghi `AuditLog` đầy đủ cho mọi thao tác tạo, cập nhật, bật/tắt quy tắc.
-   - Bảo mật dữ liệu chéo vai trò: API ước tính hoa hồng của Affiliate (`GET /api/v1/affiliate/jobs/{jobId}/commission-estimate`) chỉ hiển thị số tiền hoa hồng ước tính trên mỗi CV mà không làm lộ đơn giá `SourcingPricePerCv` của Client.
+   - Bảo mật dữ liệu chéo vai trò: API ước tính hoa hồng của Affiliate (`GET /api/v1/affiliates/jobs/{jobId}/commission-estimate`) chỉ hiển thị số tiền hoa hồng ước tính trên mỗi CV mà không làm lộ đơn giá `SourcingPricePerCv` của Client.
 2. **Duyệt & Chi trả Hoa hồng (`ApproveCommissionCommand`, `CreatePayoutCommand`, `CompletePayoutCommand`):**
    - Sử dụng khóa dòng `FOR UPDATE` (`GetCommissionForUpdateAsync`).
    - Chỉ cho phép chuyển `EARNED → PAYABLE` khi:
@@ -87,3 +87,14 @@
    - Platform Admin xử lý qua `POST /api/v1/admin/disputes/{disputeId}/resolve` (bắt buộc `ConcurrencyToken` + `IdempotencyKey`, khóa dòng `FOR UPDATE`):
      - **`UPHELD` (Chấp nhận khiếu nại):** Chuyển `Attribution` và các khoản hoa hồng chưa chi trả sang cho Affiliate thắng khiếu nại.
      - **`REJECTED` (Bác bỏ khiếu nại):** Giữ nguyên `Attribution` hiện hành và mở khóa duyệt hoa hồng.
+
+---
+
+## 6. Sổ Quỹ Dòng Tiền Theo Job (`Job Ledgers`), Phân Hạng Affiliate & Bảng Xếp Hạng
+
+1. **Sổ quỹ dòng tiền theo từng Job (`FinanceEndpoints` & `JobLedgerPanel`):**
+   - `GET /api/v1/finance/job-ledgers` và `GET /api/v1/finance/job-ledgers/{jobId}` tổng hợp thu – chi và dòng tiền phát sinh trên từng tin tuyển dụng.
+   - Giao diện Admin (`AdminFinancePage.tsx` → tab `jobLedgers`) tích hợp xuất bảng kê ra tệp Excel (`.xlsx`) bằng `write-excel-file`.
+2. **Phân hạng Affiliate, Thưởng Chất Lượng CV & Bảng xếp hạng (`AffiliateCommissionBonusService` & `AffiliatePerformanceWorker`):**
+   - Hỗ trợ phân hạng Affiliate (`BRONZE`, `SILVER`, `GOLD`) kết hợp tính thưởng phần trăm theo hạng và thưởng thêm khi CV đạt ngưỡng điểm chất lượng AI, bị khống chế bởi mức trần tổng thưởng cấu hình trong `BusinessSettings` (`affiliate.tier.silver_bonus_percent`, `affiliate.tier.gold_bonus_percent`, `affiliate.cv_quality.high_score_threshold`, `affiliate.cv_quality.high_bonus_percent`, `affiliate.commission.max_total_bonus_percent`).
+   - Hỗ trợ tính lại hạng realtime khi các mốc ứng tuyển/phỏng vấn/nhận việc thay đổi và cung cấp API bảng xếp hạng tại `GET /api/v1/affiliates/profile/leaderboard`.

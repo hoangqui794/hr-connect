@@ -46,7 +46,7 @@ HR Connect là nền tảng tuyển dụng đa mô hình dành cho Agency, kết
 - Tập trung hóa toàn bộ quy trình tuyển dụng của Doanh nghiệp, Ứng viên, Affiliate và Agency trên một nền tảng duy nhất.
 - Ứng dụng microservice **`ai-service-v2`** (kết hợp Multi-Provider LLM Google Gemini / OpenAI / Anthropic và Sentence-BERT) để chấm điểm CV – JD tất định (deterministic), hậu kiểm câu trích dẫn chống ảo giác (`verification.py`), cho phép Admin tinh chỉnh trọng số động ngay trên giao diện hệ thống và gợi ý việc làm tự động.
 - Bảo vệ quyền ghi nhận nguồn giới thiệu (**First-Confirmed Attribution**) qua cơ chế **Candidate Consent** 48 giờ và hệ thống phát hiện – hợp nhất hồ sơ nghi trùng 2 lớp (**Email/SĐT chuẩn hóa** + **SHA-256 CV & HMAC-SHA256 Họ tên**).
-- Tự động hóa hợp đồng thương mại điện tử (ký OTP hoặc tải bản PDF ký ướt kiểm tra SHA-256), cổng thanh toán **VNPay**, đối soát nhận việc độc lập, bảo hành 30 ngày, mở suất tuyển thay thế miễn phí (**Replacement Slot**) và quyết toán hoa hồng (**Commission & Payout**).
+- Tự động hóa hợp đồng thương mại điện tử (chấp thuận dự thảo và tải lên bản PDF đã ký kiểm tra SHA-256), cổng thanh toán **VNPay**, đối soát nhận việc độc lập, bảo hành 30 ngày, mở suất tuyển thay thế miễn phí (**Replacement Slot**) và quyết toán hoa hồng (**Commission & Payout**).
 
 ### 1.2. Ba mô hình dịch vụ tuyển dụng (`ServiceType`)
 
@@ -60,14 +60,14 @@ HR Connect là nền tảng tuyển dụng đa mô hình dành cho Agency, kết
 
 ## 2. Các Vai Trò Người Dùng (Actor & Roles)
 
-Hệ thống quản lý 5 vai trò (`Role`) chuẩn hóa cùng ma trận **74+ quyền hạn (`Permission`)** có thể phân quyền động:
+Hệ thống quản lý 5 vai trò (`Role`) chuẩn hóa cùng ma trận **88 quyền hạn (`Permission`)** được seed trong DB và phân quyền động:
 
 | Role Code | Tên vai trò | Trách nhiệm thực tế trong hệ thống |
 |---|---|---|
-| `PLATFORM_ADMIN` | **Quản trị viên nền tảng** | Phê duyệt đăng ký Doanh nghiệp/Affiliate, quản lý người dùng & RBAC động, cấu hình 37 tham số nghiệp vụ & trọng số AI (`BusinessSettings`), đối chiếu yêu cầu khôi phục email & hợp nhất hồ sơ nghi trùng (`CandidateDuplicateCases`), xử lý tranh chấp (`Disputes`), ghi nhận thu phí/hoàn tiền, duyệt hoa hồng, chi trả `Payout` và giám sát Audit Trail / Báo cáo. |
+| `PLATFORM_ADMIN` | **Quản trị viên nền tảng** | Phê duyệt đăng ký Doanh nghiệp/Affiliate, quản lý người dùng & RBAC động, cấu hình **43 tham số nghiệp vụ** & trọng số AI (`BusinessSettings`), đối chiếu yêu cầu khôi phục email & hợp nhất hồ sơ nghi trùng (`CandidateDuplicateCases`), xử lý tranh chấp (`Disputes`), ghi nhận thu phí/hoàn tiền, theo dõi sổ quỹ từng Job (`Job Ledgers` & xuất Excel), duyệt hoa hồng, chi trả `Payout` và giám sát Audit Trail / Báo cáo. |
 | `INTERNAL_HR` | **Chuyên viên tuyển dụng Agency** | Duyệt tin tuyển dụng, thương lượng & phát hành `ServiceAgreement`, quản lý thư viện mẫu JD (`JobTemplates`), tiền sàng lọc hồ sơ `HEADHUNT_COD` & `CV_SOURCING` (kèm ghi chú nhận xét gửi Client), bàn giao & thẩm định từ chối CV Sourcing, đối soát nhận việc (`PlacementReconciliation`), điều chỉnh ngày đi làm trong 7 ngày và xác minh báo nghỉ bảo hành / hủy suất thay thế. |
-| `CLIENT_COMPANY_USER` | **Khách hàng Doanh nghiệp** | Tạo và quản lý Job, ký `ServiceAgreement` (OTP hoặc tải PDF ký ướt), thanh toán phí đăng tin/đặt cọc/phí dịch vụ qua VNPay, nghiệm thu CV Sourcing, điều phối toàn bộ quy trình tuyển dụng từ `SHORTLISTED` theo thanh tiến trình 5 bước (Phỏng vấn đa vòng, Offer hợp nhất & lịch sử điều chỉnh, Xác nhận đi làm `PLACED`), báo nghỉ bảo hành và gửi yêu cầu hủy suất thay thế. |
-| `AFFILIATE` | **Cộng tác viên tuyển dụng** | Xem Job `HEADHUNT_COD` & `CV_SOURCING` kèm ước tính hoa hồng minh bạch, giới thiệu ứng viên mới hoặc tái sử dụng từ Kho CV (khi ứng viên cấp quyền), gửi lại email Consent, theo dõi tiến độ giới thiệu, gửi khiếu nại Attribution và quản lý hoa hồng / lịch sử Payout. |
+| `CLIENT_COMPANY_USER` | **Khách hàng Doanh nghiệp** | Tạo và quản lý Job, chấp thuận dự thảo & tải bản PDF `ServiceAgreement` đã ký, thanh toán phí đăng tin/đặt cọc/phí dịch vụ qua VNPay, nghiệm thu CV Sourcing, điều phối toàn bộ quy trình tuyển dụng từ `SHORTLISTED` theo thanh tiến trình 5 bước (Phỏng vấn đa vòng, Offer hợp nhất & lịch sử điều chỉnh, Xác nhận đi làm `PLACED`), báo nghỉ bảo hành và gửi yêu cầu hủy suất thay thế. |
+| `AFFILIATE` | **Cộng tác viên tuyển dụng** | Xem Job `HEADHUNT_COD` & `CV_SOURCING` kèm ước tính hoa hồng minh bạch, giới thiệu ứng viên mới hoặc tái sử dụng từ Kho CV (khi ứng viên cấp quyền), gửi lại email Consent, theo dõi tiến độ giới thiệu, gửi khiếu nại Attribution, theo dõi hạng Affiliate (`BRONZE`/`SILVER`/`GOLD`), thưởng chất lượng CV, bảng xếp hạng (`Leaderboard`) và lịch sử Hoa hồng / Payout. |
 | `CANDIDATE` | **Ứng viên** | Quản lý hồ sơ cá nhân, xác thực email phụ để liên kết hồ sơ cũ, tải CV PDF hoặc tạo CV bằng **CV Builder**, bật/tắt quyền cho phép Affiliate tái sử dụng CV đối tác gửi kèm, nhận gợi ý việc làm AI, tự ứng tuyển `CV_APPLICATION`, phản hồi Consent (`CONFIRM`, `DECLINE`, `REPORT_UNAUTHORIZED`), xác nhận lịch phỏng vấn và phản hồi Offer. |
 
 ---
@@ -76,9 +76,9 @@ Hệ thống quản lý 5 vai trò (`Role`) chuẩn hóa cùng ma trận **74+ q
 
 Chi tiết đầy đủ xem tại [`docs/architecture.md`](docs/architecture.md).
 
-- **Backend (`HRConnect/`):** **.NET 8 Minimal API** theo chuẩn **Clean Architecture** + **CQRS (`MediatR` 14.2)**, **FluentValidation**, **EF Core 8 + PostgreSQL (`Npgsql`)**, **SignalR** (`/hubs/notifications`), **Cloudflare R2** (`AWSSDK.S3`), **SkiaSharp + PdfPig** (render PDF cho CV Builder, Hợp đồng dịch vụ & CV ẩn danh có nhúng font tiếng Việt), **VNPay Gateway** và **11 Hosted Background Workers**.
+- **Backend (`HRConnect/`):** **.NET 8 Minimal API** theo chuẩn **Clean Architecture** + **CQRS (`MediatR` 14.2)**, **FluentValidation**, **EF Core 8 + PostgreSQL (`Npgsql`)**, **SignalR** (`/hubs/notifications`), **Cloudflare R2** (`AWSSDK.S3`), **SkiaSharp + PdfPig** (render PDF cho CV Builder, Hợp đồng dịch vụ & CV ẩn danh có nhúng font tiếng Việt), **VNPay Gateway** và **12 Hosted Background Workers**.
 - **AI Service (`ai-service-v2/`):** Microservice **Python FastAPI**, kết hợp **Multi-Provider LLM** (`google-genai` Gemini, `openai`, `anthropic`) + **Sentence-BERT** (`sentence-transformers`) + **`PyMuPDF`**, hàng đợi bền vững trên đĩa hỗ trợ Blue/Green deployment và nhận trọng số động từ Backend.
-- **Frontend (`HRConnect-FE/`):** **React 18 + TypeScript + Vite**, **Tailwind CSS**, **Ant Design 5**, **TanStack React Query v5**, **Zustand**, **SignalR Client** và **`motion/react`**.
+- **Frontend (`HRConnect-FE/`):** **React 18 + TypeScript + Vite**, **Tailwind CSS**, **Ant Design 5**, **TanStack React Query v5**, **Zustand**, **SignalR Client**, **`motion/react`** và **`write-excel-file`** (xuất Excel sổ quỹ).
 - **Hạ tầng Triển khai (`deploy/`):** Docker Compose đa môi trường, **Caddy Reverse Proxy** và script **Blue/Green Zero-Downtime Deployment** (`deploy-production.sh`) tự động kiểm tra `/health/live`, `/health/ready`, `/health` và tự động rollback khi sự cố.
 
 ---
@@ -182,11 +182,11 @@ pytest -q
 | Phân hệ | Nhóm Route thực tế trong `HRConnect.Presentation` | Mô tả chức năng |
 |---|---|---|
 | **Auth & Identity** | `/api/v1/auth/*`, `/api/v1/candidates/me/email-identities/*`, `/api/v1/candidates/me/identity-claims/*` | Đăng ký 3 luồng, xác thực OTP, Login/Refresh Cookie, đổi/quên mật khẩu, xác thực email phụ & yêu cầu khôi phục hồ sơ cũ. |
-| **MF-01 — Jobs & Agreements** | `/api/v1/jobs/*`, `/api/v1/public/jobs/*`, `/api/v1/internal/jobs/*`, `/api/v1/job-templates/*` | CRUD Job, mẫu JD, duyệt/từ chối Job, thương lượng & ký `ServiceAgreement` (OTP hoặc tải PDF ký ướt), phí gói đăng tin & đặt cọc Sourcing. |
+| **MF-01 — Jobs & Agreements** | `/api/v1/jobs/*`, `/api/v1/public/jobs/*`, `/api/v1/internal/jobs/*`, `/api/v1/job-templates/*` | CRUD Job, mẫu JD, duyệt/từ chối Job, thương lượng, chấp thuận & tải lên PDF `ServiceAgreement` đã ký, phí gói đăng tin & đặt cọc Sourcing. |
 | **MF-02 — CVs, Submissions & Duplicates** | `/api/v1/candidates/cv/*`, `/api/v1/candidates/me/affiliate-cvs/*`, `/api/v1/jobs/{jobId}/apply`, `/api/v1/jobs/{jobId}/candidate-submissions`, `/api/v1/submission-consents/*`, `/api/v1/admin/candidate-duplicate-cases/*` | Upload PDF, CV Builder, bật/tắt quyền tái sử dụng CV đối tác, tự ứng tuyển, Affiliate giới thiệu, phản hồi Consent 48h, Attribution & hợp nhất ca nghi trùng danh tính. |
 | **MF-03 — AI Screening & Sourcing** | `/api/v1/jobs/{jobId}/applications/*`, `/api/v1/recruitment/applications/*`, `/api/v1/jobs/{jobId}/sourcing/deliveries/*`, `/api/v1/candidates/me/job-matches/*`, `/api/v1/internal/ai-results` | Callback & retry chấm điểm AI, tiền sàng lọc (kèm ghi chú nhận xét HR), CV ẩn danh (`cv/masked`), bàn giao/nghiệm thu/thay thế CV Sourcing & gợi ý việc làm. |
 | **MF-04 — Interviews, Offers & Placements** | `/api/v1/recruitment/applications/{id}/interviews`, `/api/v1/interviews/*`, `/api/v1/offers/*`, `/api/v1/placements/*`, `/api/v1/internal-hr/placement-reconciliations/*`, `/api/v1/admin/placement-reconciliations/*` | Phỏng vấn đa vòng, quyết định hồ sơ dự phòng (`BACKUP`), Offer phiên bản hóa, xác nhận đi làm (`PLACED`), sửa ngày đi làm & đối soát nhận việc độc lập. |
-| **MF-05 — Finance, VNPay, Warranty & Payouts** | `/api/v1/service-fees/*`, `/api/v1/payments/vnpay/*`, `/api/v1/warranties/*`, `/api/v1/replacement-slots/*`, `/api/v1/client/replacement-slots/*`, `/api/v1/commissions/*`, `/api/v1/payouts/*`, `/api/v1/disputes/*` | Công nợ & tổng hợp KPI phí, thanh toán VNPay (IPN & Return), bảo hành 30 ngày, báo nghỉ, mở/yêu cầu hủy/hủy suất thay thế, quyết toán Sourcing, khiếu nại Attribution & chi trả Payout. |
+| **MF-05 — Finance, VNPay, Warranty & Payouts** | `/api/v1/service-fees/*`, `/api/v1/finance/job-ledgers*`, `/api/v1/payments/vnpay/*`, `/api/v1/warranties/*`, `/api/v1/replacement-slots/*`, `/api/v1/client/replacement-slots/*`, `/api/v1/commissions/*`, `/api/v1/payouts/*`, `/api/v1/disputes/*`, `/api/v1/affiliates/profile/leaderboard` | Công nợ, tổng hợp KPI phí & sổ quỹ dòng tiền theo Job (xuất Excel), thanh toán VNPay (IPN & Return), bảo hành 30 ngày, báo nghỉ, mở/yêu cầu hủy/hủy suất thay thế, quyết toán Sourcing, hạng Affiliate (`BRONZE`/`SILVER`/`GOLD`) + thưởng chất lượng CV + Leaderboard, khiếu nại Attribution & chi trả Payout. |
 | **Admin Console & Reports** | `/api/v1/admin/*`, `/api/v1/admin/authorization/*`, `/api/v1/admin/settings/*`, `/api/v1/reports/*` | Phê duyệt Doanh nghiệp/Affiliate, quản lý User & RBAC, cấu hình động `BusinessSettings` (bao gồm trọng số AI), Audit Trail, Dashboard Metrics & Báo cáo doanh thu. |
 
 ---

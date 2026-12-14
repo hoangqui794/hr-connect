@@ -4,7 +4,7 @@ React 18 + Vite + TypeScript. Gọi backend `HRConnect.Presentation` qua `src/se
 
 ## Chạy ở máy
 
-1. Chạy backend: `dotnet run --project HRConnect/HRConnect.Presentation` (mặc định `http://localhost:5041`).
+1. Chạy backend: `dotnet run --project HRConnect/HRConnect.Presentation` (profile `https` mặc định `https://localhost:7289`, profile `http` là `http://localhost:5041`).
 2. Chạy frontend:
 
    ```bash
@@ -15,7 +15,7 @@ React 18 + Vite + TypeScript. Gọi backend `HRConnect.Presentation` qua `src/se
 
 3. Mở `http://localhost:5173`.
 
-Không cần file `.env` khi chạy ở máy: `apiClient` gọi đường dẫn tương đối `/api/v1`, và Vite chuyển tiếp `/api` tới backend (`vite.config.ts`).
+Không cần file `.env` khi chạy ở máy: `apiClient` gọi đường dẫn tương đối `/api/v1`, và Vite chuyển tiếp cả `/api` lẫn `/hubs` (`ws: true` cho SignalR) tới `VITE_API_PROXY_TARGET || 'https://localhost:7289'` (`vite.config.ts`). Nếu chạy Backend theo profile `http`, sao chép `.env.example` thành `.env.local` để đặt `VITE_API_PROXY_TARGET=http://localhost:5041`.
 
 ## Cấu hình (tùy chọn)
 
@@ -23,8 +23,10 @@ Sao chép `.env.example` thành `.env.local`:
 
 | Biến | Dùng khi |
 | --- | --- |
-| `VITE_API_PROXY_TARGET` | Backend không chạy ở `http://localhost:5041` (ví dụ profile https `7289`, Docker `8080`) |
+| `VITE_API_PROXY_TARGET` | Đích proxy dev trong `vite.config.ts` (mặc định `https://localhost:7289`; `.env.example` đặt `http://localhost:5041` cho profile HTTP, hoặc `http://localhost:8080` với Docker) |
 | `VITE_API_URL` | Build production, khi frontend và backend khác domain (ví dụ `https://api.example.com/api/v1`) |
+| `VITE_API_BASE_URL` | Tùy chọn origin backend dự phòng khi không đặt `VITE_API_URL`; code tự nối thêm `/api/v1` |
+| `VITE_ENABLE_SIGNALR` | Đặt `false` nếu muốn tắt kết nối realtime SignalR `/hubs/notifications` |
 
 ## Gọi API
 

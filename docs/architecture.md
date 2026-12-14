@@ -1,6 +1,6 @@
 # HR Connect — System Architecture & Technical Specification
 
-> **Phiên bản:** 3.0 (Đồng bộ mã nguồn thực tế nhánh `main` / `docs/sync-expanded-scope` — 11/2026)  
+> **Phiên bản:** 3.0 (Đồng bộ mã nguồn thực tế nhánh `main` — 12/2026)  
 > **Nguồn sự thật (Source of Truth):** Mã nguồn thực thi tại `HRConnect/`, `HRConnect-FE/`, `ai-service-v2/` và `deploy/`.
 
 ---
@@ -11,15 +11,15 @@
 
 ### 1.1. Phạm vi nghiệp vụ đã vận hành thực tế trong code
 1. **Đa mô hình dịch vụ tuyển dụng (`ServiceType`):**
-   - **`HEADHUNT_COD` (Tuyển dụng theo kết quả):** Ký hợp đồng dịch vụ điện tử (`ServiceAgreement`), Affiliate giới thiệu ứng viên có xác nhận Consent 48 giờ, Internal HR tiền sàng lọc, che thông tin liên hệ ứng viên (`MaskedCvService`) trước khi nhận việc, đối soát nhận việc độc lập (`PlacementReconciliation`), thu phí `BaseSalary × FeeMultiplier`, bảo hành 30 ngày (`Warranty`), mở tối đa 1 suất tuyển thay thế miễn phí (`ReplacementSlot`), chi trả 100% hoa hồng sau bảo hành.
-   - **`CV_SOURCING` (Tìm kiếm & Cung cấp CV đạt chuẩn):** Ký hợp đồng dịch vụ, thu tiền đặt cọc (`DEPOSIT`) trước khi mở tuyển, Internal HR bàn giao CV (`SourcingDelivery`) theo hạn mức `SourcingTarget`, Client nghiệm thu trong `ReviewDays` (quá hạn tự động `AUTO_ACCEPTED`), quyết toán cuối kỳ (`SETTLEMENT` hoặc hoàn cọc dư `CREDIT`), sinh hoa hồng `EARNED` trên từng CV đạt chuẩn.
+   - **`HEADHUNT_COD` (Tuyển dụng theo kết quả):** Ký hợp đồng dịch vụ (`ServiceAgreement` — chấp thuận dự thảo & tải bản PDF đã ký), Affiliate giới thiệu ứng viên có xác nhận Consent 48 giờ, Internal HR tiền sàng lọc, che thông tin liên hệ ứng viên (`MaskedCvService`) trước khi nhận việc, đối soát nhận việc độc lập (`PlacementReconciliation`), thu phí `BaseSalary × FeeMultiplier`, bảo hành 30 ngày (`Warranty`), mở tối đa 1 suất tuyển thay thế miễn phí (`ReplacementSlot`), chi trả 100% hoa hồng sau bảo hành (kèm phân hạng Affiliate `BRONZE`/`SILVER`/`GOLD`, thưởng chất lượng CV & bảng xếp hạng Leaderboard).
+   - **`CV_SOURCING` (Tìm kiếm & Cung cấp CV đạt chuẩn):** Ký hợp đồng dịch vụ, thu tiền đặt cọc (`DEPOSIT`) trước khi mở tuyển, Internal HR bàn giao CV (`SourcingDelivery`) theo hạn mức `SourcingTarget`, Client nghiệm thu trong `ReviewDays` (quá hạn tự động `AUTO_ACCEPTED`), quyết toán cuối kỳ (`SETTLEMENT` hoặc hoàn cọc dư `CREDIT`), sinh hoa hồng `EARNED` trên từng CV đạt chuẩn và theo dõi sổ quỹ dòng tiền theo Job (`/api/v1/finance/job-ledgers*`, xuất Excel).
    - **`CV_APPLICATION` (Đăng tin & Nhận hồ sơ trực tiếp):** Gói đăng tin `FREE` (giới hạn số tin mở và chu kỳ mở lại) hoặc trả phí `STANDARD` (`JobPostingFee`), ứng viên tự nộp trực tiếp, AI chấm điểm hỗ trợ và Client trực tiếp sàng lọc.
 2. **Quản trị định danh & Chống nộp trùng 2 lớp:**
    - **Lớp 1 (Đồng bộ):** Chuẩn hóa Email & Số điện thoại, kiểm tra Strict Identity Match và chặn tức thời `409 BLOCKED_DUPLICATE` dưới khóa giao dịch PostgreSQL.
    - **Lớp 2 (Liên hồ sơ):** Đối chiếu dấu vân tay nhị phân PDF (`ContentSha256`) kết hợp mã băm `HMAC-SHA256` họ tên chuẩn hóa (`NormalizedNameHash`), tự động tạo `CandidateDuplicateCase` (`RiskLevel = HIGH`), tạm giữ đơn ở `PENDING_IDENTITY_REVIEW` và cung cấp giao diện đối soát/hợp nhất mềm cho Platform Admin (`/admin/candidate-identity-claims?tab=duplicates`).
 3. **AI Chấm điểm & Hậu kiểm bằng chứng (`ai-service-v2`):**
    - Kiến trúc Hybrid kết hợp **Multi-Provider LLM** (Google Gemini chính, chuỗi model dự phòng và fallback sang OpenAI/Anthropic) + **Sentence-BERT** (`paraphrase-multilingual-MiniLM-L12-v2`).
-   - **Deterministic Scoring & Hallucination Verification:** LLM chỉ đánh giá trạng thái từng tiêu chí kèm trích dẫn nguyên văn; `verification.py` đối chiếu trích dẫn với văn bản PyMuPDF (`LLM_UNVERIFIED` bị hạ bậc và gắn cờ `RequiresManualReview`), `scoring.py` tính điểm theo trọng số động truyền từ `BusinessSettings` của Backend (`mf03.ai_scoring.*`).
+   - **Deterministic Scoring & Hallucination Verification:** LLM chỉ đánh giá trạng thái từng tiêu chí kèm trích dẫn nguyên văn; `documents.py` đọc văn bản CV bằng `PyMuPDF`/`python-docx`, `verification.py` đối chiếu chuẩn hóa trích dẫn với văn bản gốc (`LLM_UNVERIFIED` bị hạ bậc và gắn cờ `RequiresManualReview`), `scoring.py` tính điểm theo trọng số động truyền từ `BusinessSettings` của Backend qua trường `scoring_config` (`mf03.ai_scoring.*`).
 4. **Hạ tầng Vận hành Production:**
    - Thanh toán trực tuyến **VNPay** (`POSTING_FEE`, `SOURCING_DEPOSIT`, `SERVICE_FEE`) với đồng bộ atomic giữa IPN và Browser Return.
    - Lưu trữ đối tượng **Cloudflare R2** (S3-compatible) với Presigned URL ngắn hạn.
@@ -46,7 +46,7 @@
 ### 2.2. AI Microservice (`ai-service-v2/` — Python FastAPI)
 | Thành phần | Package | Phiên bản | Vai trò thực tế trong code |
 | :--- | :--- | :--- | :--- |
-| **API Framework** | `fastapi`, `uvicorn[standard]` | `>=0.115` / `>=0.30` | Cung cấp REST API nội bộ (`/api/v1/scoring-jobs`, `/api/v1/semantic-match`, `/health`) |
+| **API Framework** | `fastapi`, `uvicorn[standard]` | `>=0.115` / `>=0.30` | Cung cấp REST API nội bộ (`/api/v1/scoring-jobs`, `/api/v1/semantic-match`, `/health`, `/health/worker`) |
 | **LLM SDKs** | `google-genai`, `openai`, `anthropic` | `>=2.30` / `>=3.31` / `>=1.13` | Đọc CV đa phương thức, bóc tách và đánh giá tiêu chí `MUST_HAVE` / `SHOULD_HAVE` |
 | **Semantic NLP** | `sentence-transformers`, `numpy` | `>=3.1` / `>=1.26` | Tính vector embedding đa ngôn ngữ cho điểm ngữ nghĩa CV–JD và gợi ý việc làm |
 | **Document Parser** | `PyMuPDF` (`fitz`), `python-docx` | `>=1.24` / `>=1.1` | Đọc lớp văn bản gốc từ PDF/DOCX để hậu kiểm trích dẫn chống ảo giác LLM |
@@ -58,7 +58,7 @@
 | **Core & Build** | `react`, `typescript`, `vite` | `18.3.1` / `5.4.5` / `5.3.1` | Ứng dụng SPA phân tách code-splitting theo từng cổng vai trò |
 | **UI & Styling** | `antd`, `tailwindcss`, `lucide-react` | `5.18.0` / `3.4.4` / `1.61.0` | Hệ thống thiết kế riêng cho từng không gian làm việc (Admin Slate, HR Sky, Portal) |
 | **State & Fetching** | `@tanstack/react-query`, `zustand`, `axios` | `5.40.0` / `4.5.4` / `1.7.2` | Quản lý server-state, tự động refresh JWT khi `401`, lưu trữ auth session & permissions |
-| **Realtime & Motion** | `@microsoft/signalr`, `motion` | `10.0.11` / `14.14.0` | Lắng nghe sự kiện SignalR tự động invalidate query keys và chuyển cảnh mượt |
+| **Realtime & Excel** | `@microsoft/signalr`, `motion`, `write-excel-file` | `10.0.11` / `14.14.0` / `4.1.7` | Lắng nghe sự kiện SignalR tự động invalidate query keys, chuyển cảnh mượt và xuất Excel sổ quỹ |
 | **Testing** | `vitest`, `@testing-library/react`, `msw`, `@playwright/test` | `2.1.9` / `16.3.0` / `2.11.6` | Unit/Integration tests và E2E tests |
 
 ---
@@ -100,8 +100,8 @@ HRConnect/ (Workspace Root)
 │       │   ├── jobs-mf01/                  # Form tạo/sửa Job, chọn Job Template, quản lý vòng đời Job
 │       │   ├── recruitment/                # ApplicationWorkbench dùng chung (xem AI breakdown, CV gốc/che, thao tác tuyển dụng)
 │       │   ├── sourcing/                   # Quản lý bàn giao, nghiệm thu và thay thế CV Sourcing
-│       │   ├── finance-mf05/               # Công nợ ServiceFee, Hoa hồng Affiliate, Bảo hành & Suất thay thế
-│       │   ├── portal/                     # Cổng Candidate & Affiliate (Kho CV, CV Builder, Consent, Submissions, Disputes)
+│       │   ├── finance-mf05/               # Công nợ ServiceFee, Sổ quỹ theo Job (xuất Excel), Hoa hồng, Bảo hành & Suất thay thế
+│       │   ├── portal/                     # Cổng Candidate & Affiliate (Kho CV, CV Builder, Consent, Submissions, Hạng/Leaderboard, Disputes)
 │       │   └── auth/                       # Đăng nhập, Đăng ký 3 luồng, Xác thực OTP, Quên mật khẩu
 │       ├── hooks/                          # useNotificationSignalR & bảng ánh xạ notificationRefreshKeys.ts
 │       ├── services/api/                   # Tầng giao tiếp HTTP Axios phân tách theo domain/MF
@@ -109,20 +109,20 @@ HRConnect/ (Workspace Root)
 │       └── types/api/                      # Định nghĩa TypeScript interfaces đồng bộ với DTO Backend
 └── HRConnect/                              # Giải pháp Backend .NET 8 theo Clean Architecture
     ├── HRConnect.Domain/                   # [TẦNG MIỀN — Không phụ thuộc thư viện ngoài]
-    │   ├── Entities/                       # 54+ thực thể nghiệp vụ (AppUser, Company, Job, Submission, Application, ServiceFee...)
+    │   ├── Entities/                       # 73 thực thể nghiệp vụ (73 DbSet, 77 migrations)
     │   └── Constants/                      # Mã trạng thái chuẩn hóa (JobStatuses, ApplicationStates, FinanceStates...)
     ├── HRConnect.Application/              # [TẦNG ỨNG DỤNG — Quy tắc nghiệp vụ & Điều phối Use Case]
     │   ├── Common/
     │   │   ├── Exceptions/                 # BadRequestException, ForbiddenException, NotFoundException, ConflictException
     │   │   ├── Interfaces/                 # Hợp đồng Repository, IUnitOfWork, IFileStorageService, IVnPayGateway, IAuditLogService...
-    │   │   └── Settings/                   # BusinessSettings (37 tham số động lưu DB), CandidateIdentityEvidenceSettings...
+    │   │   └── Settings/                   # BusinessSettings (43 tham số động lưu DB), CandidateIdentityEvidenceSettings...
     │   └── Features/                       # 25 module CQRS Vertical Slices (Commands, Queries, Validators, Policies)
     ├── HRConnect.Infrastructure/           # [TẦNG HẠ TẦNG — Thực thi IO, CSDL, Tích hợp ngoài & Background Workers]
     │   ├── Persistence/                    # ApplicationDbContext, Configurations, Interceptors, Migrations & DatabaseSeeder
     │   ├── Repositories/                   # Thực thi truy vấn EF Core, khóa bi quan FOR UPDATE & Advisory Transaction Locks
-    │   └── Services/                       # R2 Storage, SkiaSharp PDF Renderers, VNPay, Resend Email, AI Dispatcher & 11 Workers
+    │   └── Services/                       # R2 Storage, SkiaSharp PDF Renderers, VNPay, Resend Email, AI Dispatcher & 12 Workers
     ├── HRConnect.Presentation/             # [TẦNG TRÌNH DIỄN — Giao diện giao tiếp HTTP & WebSocket]
-    │   ├── Endpoints/                      # 34 nhóm Minimal API Endpoints (/api/v1/* và /api/v1/internal/*)
+    │   ├── Endpoints/                      # 43 Endpoint mapper classes (/api/v1/* và /api/v1/internal/*)
     │   ├── Hubs/                           # NotificationHub (/hubs/notifications) & SignalRNotificationPublisher
     │   ├── Authorization/                  # Kiểm tra quyền hạn chi tiết PermissionAuthorization
     │   ├── ErrorHandling/                  # Global Exception Handlers trả về JSON / ProblemDetails chuẩn hóa
@@ -149,7 +149,7 @@ flowchart TB
 
     subgraph AppStack["Active Color Stack (hrconnect-blue / hrconnect-green)"]
         API["HRConnect.Presentation (.NET 8 Minimal API + SignalR)"]
-        Workers["11 Hosted Background Workers (In-Process)"]
+        Workers["12 Hosted Background Workers (In-Process)"]
         AI["ai-service-v2 (FastAPI + Persistent Queue)"]
     end
 
@@ -163,7 +163,8 @@ flowchart TB
 
     SPA -- "HTTPS REST /api/v1/*" --> Caddy
     SPA <-- "WSS /hubs/notifications" --> Caddy
-    Caddy --> API
+    Caddy -- "api.hrconnectvn.online" --> API
+    Caddy -- "ai.hrconnectvn.online" --> AI
     API <--> PG
     Workers <--> PG
     API <--> R2
@@ -176,7 +177,7 @@ flowchart TB
     Workers --> Resend
 ```
 
-### 4.2. Danh sách 11 Hosted Background Workers trong `HRConnect.Infrastructure`
+### 4.2. Danh sách 12 Hosted Background Workers trong `HRConnect.Infrastructure`
 
 Toàn bộ tác vụ nền đều sử dụng dữ liệu bền vững trong PostgreSQL (không dựa vào trạng thái tạm trong RAM của tiến trình API):
 
@@ -192,7 +193,8 @@ Toàn bộ tác vụ nền đều sử dụng dữ liệu bền vững trong Pos
 | 8 | `OfferExpiryWorker` | MF-04 | Chuyển các `Offer` đang `SENT` quá hạn `ExpiresAt` sang `EXPIRED` và gửi email/thông báo cho các bên. |
 | 9 | `WarrantyProgressWorker` | MF-05 | Cập nhật trạng thái công nợ (`PENDING → DUE → OVERDUE`), hoàn tất bảo hành 30 ngày (`ACTIVE → PASSED`, nâng hoa hồng `IN_WARRANTY → EARNED`), tự gia hạn 1 lần hoặc đóng `EXPIRED` các `ReplacementSlot` (sinh phiếu hoàn phí `REPLACEMENT_REFUND` nếu chưa có CV nào gửi tới Client). |
 | 10 | `SourcingFinanceWorker` | MF-05 | Tự động quyết toán các Job `CV_SOURCING` đã đủ chỉ tiêu hoặc đã đóng khi không còn CV chờ phản hồi (tạo phiếu `SETTLEMENT` hoặc `CREDIT`). |
-| 11 | `AffiliateCommissionHoldWorker` & `AffiliatePerformanceWorker` | MF-05 | Đồng bộ tạm giữ/mở khóa hoa hồng khi trạng thái tài khoản Affiliate thay đổi và tính toán lại chỉ số hiệu suất/hạng uy tín Affiliate (`AffiliatePerformance`). |
+| 11 | `AffiliateCommissionHoldWorker` | MF-05 | Đồng bộ tạm giữ (`ON_HOLD`) hoặc mở khóa (`EARNED`) hoa hồng khi trạng thái tài khoản Affiliate thay đổi (`SUSPENDED` / `ACTIVE`). |
+| 12 | `AffiliatePerformanceWorker` | MF-05 | Tính toán lại chỉ số hiệu suất, xếp hạng (`AffiliateTier`) và bảng xếp hạng của Affiliate (`AffiliatePerformance`) theo chu kỳ. |
 
 ---
 
@@ -201,7 +203,7 @@ Toàn bộ tác vụ nền đều sử dụng dữ liệu bền vững trong Pos
 ### 5.1. Tổ chức Code theo Clean Architecture & Vertical Slices
 - **Presentation Layer (`Endpoints/V1/*`):** Chỉ thực hiện trích xuất thông tin định danh từ `ClaimsPrincipal`, kiểm tra quyền qua `PermissionAuthorization.HasPermission(...)`, gọi `IValidator<T>` (nếu endpoint validate trực tiếp), gửi Command/Query qua `ISender` (`MediatR`) và ánh xạ sang HTTP Status chuẩn.
 - **Application Layer (`Features/<Module>/*`):** Mỗi tính năng gồm `Command`/`Query`, `Validator` (`AbstractValidator<T>`) và `Handler` (`IRequestHandler<TReq, TRes>`). Không tham chiếu trực tiếp `ApplicationDbContext`, `HttpContext` hay SDK bên thứ ba.
-- **Tham số nghiệp vụ động (`BusinessSettings.cs`):** Toàn bộ 37 hằng số thương mại và vận hành (hệ số phí Headhunt, ngày bảo hành, tỷ lệ chia hoa hồng Sourcing, thời hạn sở hữu ứng viên, hạn khiếu nại, 5 tham số trọng số & trần điểm AI `mf03.ai_scoring.*`...) đều đọc qua `IAdminBusinessSettings` (lưu bảng `system_setting`), tuyệt đối không hardcode trong Handler.
+- **Tham số nghiệp vụ động (`BusinessSettings.cs`):** Toàn bộ 43 hằng số thương mại và vận hành (thuộc 11 nhóm: hệ số phí Headhunt, ngày bảo hành, tỷ lệ chia hoa hồng Sourcing, thời hạn sở hữu ứng viên, hạn khiếu nại, 12 tham số đánh giá/hạng & thưởng chất lượng CV Affiliate `affiliate.*`, 5 tham số trọng số & trần điểm AI `mf03.ai_scoring.*`...) đều đọc qua `IAdminBusinessSettings` (lưu bảng `system_setting`), tuyệt đối không hardcode trong Handler.
 
 ### 5.2. Truy cập Dữ liệu, Quản lý Giao dịch & Khóa Đồng thời (Concurrency & Locking)
 1. **Optimistic Concurrency (`ConcurrencyToken`):**

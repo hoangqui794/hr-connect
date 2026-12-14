@@ -68,7 +68,7 @@ flowchart LR
   subgraph RIGHT["External System Actors"]
     direction TB
     E_MAIL(["⚙ Email Provider<br/>(Notification / OTP / Consent)"]):::ext
-    E_LLM(["⚙ LLM Provider - Gemini<br/>(AI CV Parsing & Scoring)"]):::ext
+    E_LLM(["⚙ LLM Provider - Gemini / Fallback<br/>(AI CV Parsing & Scoring)"]):::ext
     E_PAY(["⚙ Payment Gateway - VNPay<br/>(Online Payment & IPN)"]):::ext
   end
 
@@ -112,7 +112,6 @@ flowchart LR
   HL_AUTH --- E_MAIL
   HL_CONS --- E_MAIL
   HL_SCR --- E_LLM
-  HL_PROF --- E_LLM
   HL_PAY --- E_PAY
 
   classDef actor fill:#FFF4E5,stroke:#B7791F,color:#7B4B0A,font-weight:bold
