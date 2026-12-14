@@ -108,7 +108,7 @@ public sealed class CreateServiceAgreementProposalCommandHandler : IRequestHandl
             var paymentDue = request.PaymentDueDays ?? job.ProposedPaymentDueDays ?? defaultPaymentDue;
 
             if (multiplier < 0.1m || multiplier > 10.0m)
-                throw new BadRequestException($"Hệ số phí Headhunt không hợp lệ ({multiplier}). Khoảng cho phép: 0.1 - 10.0.");
+                throw new BadRequestException($"Hệ số phí dịch vụ Tuyển qua Affiliate không hợp lệ ({multiplier}). Khoảng cho phép: 0.1 - 10.0.");
             if (warranty < 1 || warranty > 365)
                 throw new BadRequestException($"Số ngày bảo hành không hợp lệ ({warranty}). Khoảng cho phép: 1 - 365 ngày.");
             if (paymentDue < 1 || paymentDue > 120)

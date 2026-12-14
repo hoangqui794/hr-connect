@@ -564,7 +564,7 @@ const SERVICE_META: Record<ServiceTypeCode, ServiceMeta> = {
     tag: 'Trả phí khi tuyển thành công',
     color: 'gold',
     icon: <AimOutlined />,
-    defaultTitle: 'Tuyển dụng theo kết quả',
+    defaultTitle: 'Tuyển qua Affiliate',
     defaultSummary: 'HR Connect tìm, sàng lọc và đề xuất ứng viên; bạn chỉ phỏng vấn và chọn người phù hợp.',
     bestFor: 'Vị trí quan trọng, khó tuyển hoặc cấp quản lý.',
     includes: [

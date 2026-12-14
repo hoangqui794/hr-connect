@@ -68,7 +68,7 @@ public class GetApplicationCvDownloadUrlQueryHandler
             // HEADHUNT_COD hides contact data, including the CV file, until the candidate starts work.
             if (ClientVisibilityPolicy.ShouldMaskContactForClient(serviceTypeCode, app.Status, app.Placement != null))
             {
-                throw new ForbiddenException("CV của ứng viên dịch vụ Headhunt được hiển thị sau khi ứng viên đi làm.");
+                throw new ForbiddenException("CV của ứng viên dịch vụ Tuyển qua Affiliate được hiển thị sau khi ứng viên đi làm.");
             }
         }
         else if (request.IsCandidate)

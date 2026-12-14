@@ -59,7 +59,7 @@ const GROUPS: GroupMeta[] = [
   },
   {
     code: 'HEADHUNT_COD',
-    title: 'Tuyển dụng theo kết quả',
+    title: 'Tuyển qua Affiliate',
     tag: 'HH',
     color: 'gold',
     description: 'Chính sách bảo hành, hạn thanh toán và tỷ lệ hoa hồng tuyển dụng',

@@ -49,7 +49,7 @@ const COMMISSION_FILTERS: CommissionStatus[] = ['EARNED', 'PAYABLE', 'PENDING', 
 const FEE_FILTERS: ServiceFeeStatus[] = ['PENDING', 'DUE', 'OVERDUE', 'PAID'];
 
 const KIND_SERVICE: Record<string, { short: string; label: string; color: string }> = {
-  PLACEMENT: { short: 'HH', label: 'Tuyển qua Affiliate — Phí tuyển dụng theo kết quả', color: 'gold' },
+  PLACEMENT: { short: 'HH', label: 'Tuyển qua Affiliate — Phí tuyển dụng', color: 'gold' },
   DEPOSIT: { short: 'SS', label: 'CV Sourcing — Cung cấp hồ sơ', color: 'purple' },
   SETTLEMENT: { short: 'SS', label: 'CV Sourcing — Cung cấp hồ sơ', color: 'purple' },
   CREDIT: { short: 'SS', label: 'CV Sourcing — Hoàn cọc', color: 'purple' },

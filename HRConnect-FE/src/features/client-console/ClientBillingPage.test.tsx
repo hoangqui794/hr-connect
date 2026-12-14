@@ -106,7 +106,9 @@ describe('ClientBillingPage', () => {
 
     const services = within(screen.getByRole('radiogroup', { name: 'Lọc theo dịch vụ' }));
     expect(services.queryByRole('radio', { name: /^(HH|SS|AP)\b/ })).toBeNull();
-    expect(screen.queryByText('Tuyển qua Affiliate')).toBeNull();
+    expect(services.getByRole('radio', { name: /^Tuyển qua Affiliate/ })).toBeTruthy();
+    expect(screen.queryByText('Tuyển dụng theo kết quả')).toBeNull();
+    expect(screen.queryByText('Headhunt COD')).toBeNull();
     expect(screen.queryByText('Mua CV theo số lượng')).toBeNull();
     fireEvent.click(services.getByRole('radio', { name: /^Tìm hồ sơ phù hợp/ }));
 

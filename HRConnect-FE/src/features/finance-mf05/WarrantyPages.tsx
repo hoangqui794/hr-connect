@@ -616,10 +616,10 @@ export const ClientWarrantyPage: React.FC = () => {
               Chính sách & quản lý bảo hành
             </h1>
             <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-[#0C4A6E] border border-sky-100">
-              Tuyển dụng theo kết quả
+              Tuyển qua Affiliate
             </span>
             <span className="text-xs text-slate-500">
-              Chỉ áp dụng cho Tuyển dụng theo kết quả · Các gói Nhận hồ sơ ứng tuyển &amp; Tìm hồ sơ phù hợp không áp dụng bảo hành
+              Chỉ áp dụng cho Tuyển qua Affiliate · Các gói Nhận hồ sơ ứng tuyển &amp; Tìm hồ sơ phù hợp không áp dụng bảo hành
             </span>
           </div>
         </div>
@@ -652,7 +652,7 @@ export const ClientWarrantyPage: React.FC = () => {
 export const HrWarrantyPage: React.FC = () => (
   <div>
     <PageHero
-      eyebrow="HH · Tuyển dụng theo kết quả"
+      eyebrow="HH · Tuyển qua Affiliate"
       title="Theo dõi bảo hành"
       tip
       description="Bảo hành tự qua khi đủ thời hạn (hoa hồng Affiliate được ghi nhận 100%). Khi Client báo nghỉ, xác minh với ứng viên và Client rồi xác nhận hoặc bác bỏ."

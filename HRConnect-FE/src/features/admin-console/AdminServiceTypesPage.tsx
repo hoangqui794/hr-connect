@@ -13,6 +13,8 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutli
 import { adminServiceTypesApi } from '@/services/api/adminApi';
 import { getApiErrorMessage } from '@/services/apiClient';
 import type { AdminServiceType, ServiceTypeAllowedRole, ServiceTypeInput } from '@/types/api/admin';
+import type { ServiceTypeCode } from '@/types/api/jobs';
+import { SERVICE_TYPE_LABEL } from '@/features/jobs-mf01/jobDisplay';
 import { matchesSearch } from '@/utils/searchMatch';
 import { adminTokens, formatDateTime } from './adminTheme';
 import { PageHero, StatusDot, Surface } from './ui';
@@ -21,6 +23,9 @@ import { ROLE_LABEL } from './AdminUsersPage';
 const Mono: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <code style={{ fontFamily: adminTokens.mono }} className="text-xs text-slate-800">{children}</code>
 );
+
+const displayServiceTypeName = (code?: string | null, fallback?: string | null) =>
+  (code ? SERVICE_TYPE_LABEL[code as ServiceTypeCode]?.label : undefined) ?? fallback ?? code ?? '—';
 
 const RolePermissions: React.FC<{ serviceType: AdminServiceType }> = ({ serviceType }) => {
   const { message, modal } = AntApp.useApp();
@@ -102,7 +107,7 @@ const RolePermissions: React.FC<{ serviceType: AdminServiceType }> = ({ serviceT
             onClick={() =>
               modal.confirm({
                 title: 'Lưu phân quyền theo vai trò?',
-                content: `Ai thấy và ai được nộp hồ sơ vào các tin "${serviceType.name}" sẽ thay đổi ngay.`,
+                content: `Ai thấy và ai được nộp hồ sơ vào các tin "${displayServiceTypeName(serviceType.code, serviceType.name)}" sẽ thay đổi ngay.`,
                 okText: 'Lưu',
                 cancelText: 'Hủy',
                 onOk: () => save.mutateAsync(),
@@ -128,7 +133,7 @@ export const AdminServiceTypesPage: React.FC = () => {
   const visibleServiceTypes = useMemo(() => {
     const rows = list.data ?? [];
     if (!hasSearch) return rows;
-    return rows.filter((r) => matchesSearch(searchText, r.code, r.name, r.description));
+    return rows.filter((r) => matchesSearch(searchText, r.code, r.name, displayServiceTypeName(r.code, r.name), r.description));
   }, [list.data, hasSearch, searchText]);
 
   const refresh = () => {
@@ -156,7 +161,7 @@ export const AdminServiceTypesPage: React.FC = () => {
 
   const remove = (st: AdminServiceType) =>
     modal.confirm({
-      title: `Xóa loại dịch vụ "${st.name}"?`,
+      title: `Xóa loại dịch vụ "${displayServiceTypeName(st.code, st.name)}"?`,
       content: 'Nếu loại dịch vụ đã có tin tuyển dụng, hệ thống sẽ chuyển sang ngừng hoạt động thay vì xóa hẳn.',
       okText: 'Xóa',
       okButtonProps: { danger: true },
@@ -175,7 +180,7 @@ export const AdminServiceTypesPage: React.FC = () => {
 
   const columns: ColumnsType<AdminServiceType> = [
     { title: 'Mã', dataIndex: 'code', width: 190, render: (v: string) => <Mono>{v}</Mono> },
-    { title: 'Tên', dataIndex: 'name', render: (v: string) => <span className="font-semibold text-slate-900">{v}</span> },
+    { title: 'Tên', dataIndex: 'name', render: (v: string, r) => <span className="font-semibold text-slate-900">{displayServiceTypeName(r.code, v)}</span> },
     { title: 'Mô tả', dataIndex: 'description', render: (v: string | null) => <span className="line-clamp-2 text-slate-700">{v ?? '—'}</span> },
     {
       title: 'Trạng thái',
@@ -264,7 +269,7 @@ export const AdminServiceTypesPage: React.FC = () => {
               },
               tabIndex: 0,
               className: 'cursor-pointer',
-              'aria-label': `Sửa loại dịch vụ ${r.name}`,
+              'aria-label': `Sửa loại dịch vụ ${displayServiceTypeName(r.code, r.name)}`,
             })}
           />
         )}
@@ -274,7 +279,7 @@ export const AdminServiceTypesPage: React.FC = () => {
         open={Boolean(editing)}
         width="min(560px, 100vw)"
         onClose={() => setEditing(null)}
-        title={editing === 'new' ? 'Thêm loại dịch vụ' : `Sửa: ${current?.name ?? ''}`}
+        title={editing === 'new' ? 'Thêm loại dịch vụ' : `Sửa: ${displayServiceTypeName(current?.code, current?.name)}`}
         destroyOnHidden
         extra={
           current && (

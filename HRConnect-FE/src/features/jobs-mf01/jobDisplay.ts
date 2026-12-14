@@ -67,7 +67,7 @@ export const EMPLOYMENT_TYPE_LABEL: Record<EmploymentType, string> = {
  */
 export const SERVICE_TYPE_LABEL: Record<ServiceTypeCode, { label: string; name: string; short: string; summary: string }> = {
   HEADHUNT_COD: {
-    label: 'Tuyển dụng theo kết quả',
+    label: 'Tuyển qua Affiliate',
     name: 'Headhunt COD',
     short: 'HH',
     summary: 'HR Connect phụ trách tuyển dụng và doanh nghiệp trả phí khi tuyển thành công.',
@@ -86,7 +86,7 @@ export const SERVICE_TYPE_LABEL: Record<ServiceTypeCode, { label: string; name: 
   },
 };
 
-/** "HH · Tuyển dụng theo kết quả" — short code plus Vietnamese name, for compact lists and cards. */
+/** "HH · Tuyển qua Affiliate" — short code plus Vietnamese name, for compact lists and cards. */
 export const serviceTypeText = (code?: string | null) => {
   const s = code ? SERVICE_TYPE_LABEL[code as ServiceTypeCode] : undefined;
   return s ? `${s.short} · ${s.label}` : code ?? '—';

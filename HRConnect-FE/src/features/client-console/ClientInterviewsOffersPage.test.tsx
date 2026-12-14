@@ -367,7 +367,7 @@ describe('Client › Phỏng vấn & Offer', () => {
 
     renderPage('/client/interviews-offers?tab=placements&status=all');
     const enrichedRow = (await screen.findByText('Nhân Sự Bảo Hành')).closest('tr')!;
-    expect(within(enrichedRow).getByText('Tuyển dụng theo kết quả')).toBeInTheDocument();
+    expect(within(enrichedRow).getByText('Tuyển qua Affiliate')).toBeInTheDocument();
     expect(within(enrichedRow).getByText('Thay thế')).toBeInTheDocument();
     expect(within(enrichedRow).getByText('Đang bảo hành')).toBeInTheDocument();
     expect(within(enrichedRow).getByText(/Hết BH .*còn 5 ngày/)).toBeInTheDocument();

@@ -5,14 +5,14 @@ export enum ServiceType {
 }
 
 export const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
-  [ServiceType.HEADHUNT_COD]: 'Tuyển dụng theo kết quả',
+  [ServiceType.HEADHUNT_COD]: 'Tuyển qua Affiliate',
   [ServiceType.CV_SOURCING]: 'Tìm hồ sơ phù hợp',
   [ServiceType.CV_APPLICATION]: 'Nhận hồ sơ ứng tuyển',
 };
 
 export const SERVICE_TYPE_DESCRIPTIONS: Record<ServiceType, string> = {
   [ServiceType.HEADHUNT_COD]:
-    'Quy trình tuyển dụng toàn diện qua mạng lưới Headhunter. Chỉ trả phí khi ứng viên đi làm, kèm thời hạn bảo hành thay người.',
+    'Quy trình tuyển dụng toàn diện qua mạng lưới Cộng tác viên tuyển dụng. Chỉ trả phí khi ứng viên đi làm, kèm thời hạn bảo hành thay người.',
   [ServiceType.CV_SOURCING]:
     'Nhận danh sách hồ sơ ứng viên đã qua sàng lọc AI. Doanh nghiệp tự chủ động liên hệ phỏng vấn và tiếp nhận.',
   [ServiceType.CV_APPLICATION]:

@@ -101,7 +101,7 @@ const HERO_CONTENT: Record<
   [UserRole.CLIENT]: {
     tag: 'Dành cho Doanh nghiệp',
     headline: 'Tuyển dụng nhân tài đột phá & Tối ưu chi phí',
-    subhead: 'Tiếp cận kho ứng viên dồi dào, giải pháp tuyển dụng trọn gói (COD) an toàn và mạng lưới Headhunter tinh nhuệ.',
+    subhead: 'Tiếp cận kho ứng viên dồi dào, giải pháp tuyển dụng trọn gói (COD) an toàn và mạng lưới Cộng tác viên tuyển dụng tinh nhuệ.',
     highlights: [
       {
         title: 'Bảo hành tuyển dụng trọn gói',
@@ -115,7 +115,7 @@ const HERO_CONTENT: Record<
   },
   [UserRole.AFFILIATE]: {
     tag: 'Dành cho Đối tác Tuyển dụng',
-    headline: 'Gia nhập mạng lưới Headhunter & Thu nhập không giới hạn',
+    headline: 'Gia nhập mạng lưới Cộng tác viên tuyển dụng & Thu nhập không giới hạn',
     subhead: 'Giới thiệu ứng viên cho các chiến dịch tuyển dụng hàng đầu, nhận hoa hồng bảo hộ độc quyền lên tới 30.000.000đ/vị trí.',
     highlights: [
       {

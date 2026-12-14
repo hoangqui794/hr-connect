@@ -532,7 +532,7 @@ export const AffiliateCommissionsPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <Tag color={c.placementId ? 'orange' : 'cyan'} className="m-0 rounded-md border-0 font-semibold whitespace-nowrap">
-                          {c.placementId ? 'Tuyển dụng theo kết quả' : 'Tìm hồ sơ phù hợp'}
+                          {c.placementId ? 'Tuyển qua Affiliate' : 'Tìm hồ sơ phù hợp'}
                         </Tag>
                       </td>
                       <td className="px-4 py-3.5 text-[13px] text-slate-600">
