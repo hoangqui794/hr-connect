@@ -98,3 +98,12 @@
 2. **Phân hạng Affiliate, Thưởng Chất Lượng CV & Bảng xếp hạng (`AffiliateCommissionBonusService` & `AffiliatePerformanceWorker`):**
    - Hỗ trợ phân hạng Affiliate (`BRONZE`, `SILVER`, `GOLD`) kết hợp tính thưởng phần trăm theo hạng và thưởng thêm khi CV đạt ngưỡng điểm chất lượng AI, bị khống chế bởi mức trần tổng thưởng cấu hình trong `BusinessSettings` (`affiliate.tier.silver_bonus_percent`, `affiliate.tier.gold_bonus_percent`, `affiliate.cv_quality.high_score_threshold`, `affiliate.cv_quality.high_bonus_percent`, `affiliate.commission.max_total_bonus_percent`).
    - Hỗ trợ tính lại hạng realtime khi các mốc ứng tuyển/phỏng vấn/nhận việc thay đổi và cung cấp API bảng xếp hạng tại `GET /api/v1/affiliates/profile/leaderboard`.
+   - Kỳ xếp hạng (tháng) được tính theo **ngày giờ Việt Nam (GMT+7, `VietnamTime.Today`)** ở cả worker, API hiệu suất và bảng xếp hạng, tránh lệch kỳ trong khoảng 00:00–07:00.
+   - Bảng chi tiết thưởng (bonus breakdown) đánh dấu các khoản hoa hồng đã được điều chỉnh thủ công, hiển thị trên trang Tài chính của Admin và trang Hoa hồng của Affiliate.
+
+---
+
+## 7. Quy ước hiển thị tên dịch vụ
+
+- Mã dịch vụ trong code và API giữ nguyên `HEADHUNT_COD`; giao diện tiếng Việt hiển thị là **"Tuyển qua Affiliate"** (thống nhất ở FE và các thông báo BE).
+- Vai trò người giới thiệu ứng viên luôn gọi là **Affiliate**.

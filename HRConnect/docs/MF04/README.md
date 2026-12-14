@@ -54,8 +54,8 @@ Từ thời điểm hồ sơ đạt **`SHORTLISTED`** (hoặc đã được giao
 
 ## 4. Nhận việc (`Placement`), Không đi làm (`NOT_STARTED`) & Đối soát (UC-41)
 
-1. **Cập nhật ngày dự kiến đi làm (`UpdatePlannedStartDateCommand`):**
-   - Cho phép lùi ngày dự kiến đi làm tối đa **3 lần** (`PlannedStartChangeCount <= 3`) và không quá **60 ngày** so với `StartDate` ban đầu trên Offer đã chấp nhận.
+1. **Cập nhật ngày dự kiến đi làm (`ConfirmPlannedStartDateCommand`, `PUT /api/v1/recruitment/applications/{applicationId}/planned-start-date`):**
+   - Client (quyền `placement.confirm`) được đổi ngày dự kiến đi làm tối đa **3 lần** (`MaxChanges`, số lần đổi đếm theo AuditLog của hồ sơ) và không lùi quá **60 ngày** (`MaxDelayDays`) so với ngày đi làm đã thỏa thuận trên Offer được chấp nhận.
 2. **Xác nhận đi làm thực tế (`ConfirmStartWorkCommandHandler`):**
    - Chuyển `Application → PLACED`, tạo bản ghi `Placement (Status = "STARTED")`.
    - Tự động đóng các hồ sơ đang mở khác của cùng ứng viên trong cùng doanh nghiệp.
@@ -66,9 +66,9 @@ Từ thời điểm hồ sơ đạt **`SHORTLISTED`** (hoặc đã được giao
    - Chuyển `Application → NOT_STARTED` với mã lý do chuẩn (`CANDIDATE_NO_SHOW`, `CANDIDATE_WITHDREW`, `CANDIDATE_OTHER`, `EMPLOYER_CANCELLED` — bắt buộc ghi chú chi tiết với `CANDIDATE_OTHER` và `EMPLOYER_CANCELLED`).
 4. **Đối soát Placement & Sửa ngày đi làm (`ReconcilePlacement` & `CorrectPlacementStartDate`):**
    - Internal HR đối soát độc lập bản ghi `PlacementReconciliation`:
-     - **`CONFIRMED`:** Giải phóng điều kiện thu phí dịch vụ và hoàn tất bảo hành ở MF-05.
+     - **`CONFIRMED`:** Giải phóng điều kiện thu phí dịch vụ và hoàn tất bảo hành ở MF-05. Nếu phí dịch vụ của Placement chưa thanh toán, doanh nghiệp nhận thông báo realtime rằng khoản phí đã sẵn sàng để thanh toán (kèm tên ứng viên, vị trí và số tiền).
      - **`FLAGGED`:** Tạm giữ việc thu phí và nâng trạng thái bảo hành/hoa hồng cho tới khi được xác minh lại.
-   - Internal HR được phép điều chỉnh lại ngày bắt đầu làm việc thực tế (`CorrectPlacementStartDateCommand`) trong vòng **7 ngày** kể từ thời điểm xác nhận (`ConfirmedAt`), tự động tính lại mốc hết hạn bảo hành và hạn thanh toán phí.
+   - Internal HR được phép điều chỉnh lại ngày bắt đầu làm việc thực tế (`CorrectPlacementStartDateCommand`) trong số ngày cấu hình tại `mf05.placement.start_date_correction_days` (mặc định **7 ngày**) kể từ thời điểm xác nhận (`ConfirmedAt`) và chỉ khi phí dịch vụ chưa thanh toán; hệ thống tự động tính lại mốc hết hạn bảo hành và hạn thanh toán phí.
 
 ---
 
@@ -79,4 +79,4 @@ Từ thời điểm hồ sơ đạt **`SHORTLISTED`** (hoặc đã được giao
   - Khi Affiliate theo dõi tiến độ giới thiệu (`GetAffiliateReferralProgressQueryHandler`): chỉ trả trạng thái tổng quát đã sanitize, không lộ lịch phỏng vấn, lương hay nội dung Offer.
 - **Tìm kiếm Server-side & Giao diện Tiến trình 5 bước thống nhất:**
   - Cả 3 API danh sách `GET /api/v1/interviews`, `GET /api/v1/offers`, `GET /api/v1/placements` đều hỗ trợ lọc theo `jobId` và tìm kiếm `search` (tên ứng viên / tiêu đề công việc) trực tiếp dưới Database trước khi phân trang.
-  - Cổng Client (`/client/candidates`) và Candidate (`/candidate/applications`) đồng bộ thanh tiến trình 5 bước chuẩn hóa (`candidateStageMeta.ts`), hỗ trợ chế độ gom nhóm theo giai đoạn từ server, lọc ứng viên cần hành động và hiển thị thẻ Offer hiện hành hợp nhất kèm modal lịch sử điều chỉnh điều khoản.
+  - Cổng Client (`/client/candidates`) và Candidate (`/candidate/applications`) đồng bộ thanh tiến trình 5 bước chuẩn hóa (`candidateStageMeta.ts`), mặc định hiển thị danh sách phẳng sắp theo lần cập nhật mới nhất và cho phép bật chế độ "Gom theo giai đoạn" (gom nhóm từ server), lọc ứng viên cần hành động và hiển thị thẻ Offer hiện hành hợp nhất kèm modal lịch sử điều chỉnh điều khoản.

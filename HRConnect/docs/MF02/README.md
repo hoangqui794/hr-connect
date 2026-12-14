@@ -52,13 +52,15 @@
      - Nếu Candidate chưa có tài khoản (`UserId == null`) hoặc chưa từng lưu SĐT trên hồ sơ gốc (`Phone == null`), thông tin do Affiliate nộp được lưu snapshot vào `Submission.SubmittedFullName`, `Submission.SubmittedPhone`, `Submission.NormalizedSubmittedPhone`.
      - Khi ứng viên sau đó dùng `Mail A` để đăng ký tài khoản chính chủ (`RegisterCandidateCommand` & `VerifyEmailOtpCommand` qua `CandidateRegistrationIdentity`), chính chủ được phép đăng ký SĐT cá nhân (`Phone A` cập nhật vào `Candidate.Phone`), trong khi các lượt nộp trước đó của Affiliate vẫn giữ nguyên `Submission.SubmittedPhone = Phone B`.
    - Kiểm tra Affiliate `ACTIVE`/`VERIFIED`, Job `ACTIVE`, `ApplicationDeadline`, `MaxApplications`, Replacement Slot (nếu nộp thay thế), Client Ownership (với `HEADHUNT_COD`).
+   - **Chặn Affiliate tự nộp lại cùng ứng viên:** Nếu chính Affiliate đó đã có lượt nộp còn hiệu lực cho cùng ứng viên trên cùng Job (đang `PENDING_CONSENT` hoặc đã được tiếp nhận), hệ thống trả `409 CANDIDATE_ALREADY_SUBMITTED` với thông báo riêng cho từng trường hợp, tách biệt với xung đột do Affiliate khác đã nộp trước. Trang Affiliate hiển thị banner tương ứng cho hai loại xung đột này.
    - Tạo `Submission (PENDING_CONSENT)` + `SubmissionConsent (PENDING)` (token 32 bytes ngẫu nhiên, chỉ lưu `SHA-256` hash trong DB), ghi `EmailOutbox`, tạo `Notification` và đẩy SignalR nếu Candidate đã có tài khoản.
    - *Lưu ý bảo mật:* Log cảnh báo xung đột danh tính chỉ ghi `CandidateId`, không ghi plaintext email/phone.
 
 2. **Candidate Phản hồi Consent (`RespondSubmissionConsentCommandHandler` & `ReportUnauthorizedSubmissionConsentCommandHandler`):**
    - Hỗ trợ cả 2 kênh:
      - **Đã đăng nhập:** `/candidate/submission-consents/:submissionId`
-     - **Public qua link email:** `/consent#token=...` (token nằm ở URL fragment và bị xóa khỏi thanh địa chỉ ngay khi đọc; rate-limited + header `Cache-Control: no-store`, `Referrer-Policy: no-referrer`).
+     - **Public qua link email:** `/consent#token=...` (token nằm ở URL fragment và bị xóa khỏi thanh địa chỉ ngay khi đọc; rate-limited + header `Cache-Control: no-store`, `Referrer-Policy: no-referrer`). Trang dùng header tối giản riêng, không phụ thuộc layout của portal.
+     - **Ứng viên đã có tài khoản vẫn xác nhận trực tiếp được qua link email**, không bắt buộc đăng nhập. Email consent gợi ý thêm lựa chọn đăng nhập để theo dõi tiến độ (`CandidateHasAccount`). AuditLog ghi `accessMethod = CANDIDATE_ACCOUNT` khi người phản hồi đăng nhập đúng tài khoản của ứng viên, ngược lại ghi `EMAIL_LINK`.
    - **3 hành động của Candidate:**
      - **`CONFIRM` (Đồng ý):**
        - Kiểm tra lại `Job.Status == ACTIVE`, `ApplicationDeadline`, `MaxApplications`, trạng thái Candidate/Affiliate, Replacement Slot, và khóa `_candidateCompanyLock` trong transaction.
@@ -80,13 +82,18 @@
 3. **Phân quyền xử lý (`DecideMyCandidateDuplicateCase` & `ResolveCandidateDuplicateCase`):**
    - **Candidate:** Có thể xác nhận `MERGE` (chuyển sang `UNDER_REVIEW` chờ Admin duyệt), nhưng **bị chặn `409 DUPLICATE_CASE_REQUIRES_ADMIN_REVIEW` nếu cố `DISMISS` ca `RiskLevel == "HIGH"` hoặc ca gắn `JobId`**.
    - **Admin (`/admin/candidate-identity-claims?tab=duplicates`):** Xem trước xung đột & ràng buộc tài chính (`PreviewCandidateDuplicateMerge`), thực hiện `MERGE`, `DISMISS` hoặc `NEED_MORE_EVIDENCE`. Khi `MERGE`, chọn `CanonicalCandidate`, lưu trữ hồ sơ nguồn (`MergedIntoCandidateId`), gọi `FinalizeIdentityReviewedSubmissionService` để giải phóng đơn hợp lệ được ứng viên xác nhận sớm nhất, đồng thời tự động chuyển toàn bộ các đơn nộp trùng còn lại (gồm cả `PENDING_IDENTITY_REVIEW`, `PENDING_CONSENT` và `ACCEPTED`) sang **`BLOCKED_DUPLICATE`** (đóng luôn `Consent` đang `PENDING` sang `CANCELLED`; hoặc chuyển `CandidateId` về hồ sơ gốc nếu cả hai bên đều chưa có đơn nào xác nhận), và đẩy thông báo SignalR.
-4. **Khóa cập nhật hồ sơ đã merge:** `UpdateCandidateProfileCommandHandler` từ chối cập nhật nếu Candidate không ở trạng thái `ACTIVE` hoặc đã có `MergedIntoCandidateId`.
+4. **Màn hình đối chiếu ca nghi trùng của Admin:** Trang chi tiết `/admin/candidate-identity-claims/duplicates/:caseId` (`AdminDuplicateCaseDetailPage`) chia đôi 50/50, đặt cạnh nhau hồ sơ và CV của hai ứng viên để so sánh. CV từng hồ sơ được xem trước qua `GET /api/v1/admin/candidate-duplicate-cases/{caseId}/candidates/{candidateId}/cv-download-url` (presigned URL ngắn hạn), có chế độ toàn màn hình và nút tải lại cả hai CV. Danh sách lượt nộp bị hệ thống tự chặn được thu gọn để Admin tập trung vào các lượt cần quyết định.
+5. **Lý do chặn & Thông báo cho Affiliate (bảo vệ quyền riêng tư):**
+   - Lượt nộp bị chặn được ghi `Submission.Note` theo câu chữ trung lập, không làm lộ Affiliate khác hay lý do nội bộ của Admin: `BLOCKED_DUPLICATE` ("Ứng viên đã có hồ sơ được tiếp nhận cho công việc này trước đó."), `BLOCKED_CLIENT_OWNED` ("Ứng viên đang thuộc quyền sở hữu của doanh nghiệp trong thời hạn quy định."), và trường hợp bị Admin hợp nhất ("Hồ sơ ứng viên trùng danh tính và đã được quản trị viên hợp nhất về hồ sơ đã nộp trước đó.").
+   - Khi Admin `MERGE` hoặc `DISMISS`, các Affiliate có lượt nộp liên quan nhận thông báo realtime (ví dụ "Đã hoàn tất đối chiếu danh tính", "Hồ sơ ứng viên đã được hợp nhất").
+6. **Khóa cập nhật hồ sơ đã merge:** `UpdateCandidateProfileCommandHandler` từ chối cập nhật nếu Candidate không ở trạng thái `ACTIVE` hoặc đã có `MergedIntoCandidateId`.
 
 ---
 
 ## 5. Đồng bộ Giao diện & Realtime (`HRConnect-FE`)
 
 - **SignalR Query Invalidation (`notificationRefreshKeys.ts`):** Đã map đầy đủ entity `SUBMISSION`, `SUBMISSION_CONSENT`, `ATTRIBUTION`, `SOURCING_DELIVERY`, `CANDIDATE_IDENTITY_CLAIM`, `CANDIDATE_DUPLICATE_CASE` tới các query key tương ứng (bao gồm `candidate-submission-consent`, `candidate-affiliate-cvs`, `admin-candidate-identity-claim`, `candidate-duplicate-cases`, `aff-attributions`).
+- **Cổng Affiliate (`AffiliatePages.tsx`):** Trang tổng quan và trang giới thiệu ứng viên hiển thị hoa hồng ước tính theo từng Job, cập nhật ngay khi Affiliate chọn Job (`GET /api/v1/affiliates/jobs/{jobId}/commission-estimate`, query key `affiliate-commission-estimate`).
 - **Notification Routing (`notificationRoutes.ts`):** Đã hỗ trợ điều hướng đầy đủ cho `CANDIDATE_IDENTITY_CLAIM` (Admin) và `SOURCING_DELIVERY` (Client).
 - **UI/UX & Animation:** Toàn bộ các trang MF-02 (`PublicSubmissionConsentPage`, `CandidateSubmissionConsentPage`, `CandidatePages`, `AffiliatePages`, `CvTopbar`) và Shell các vai trò (`CandidateShell`, `AffiliateShell`, `ClientShell`, `HrLayout`, `AdminLayout`) đều sử dụng chuẩn **`unslop`** và **`motion`** (`MotionPageOutlet` + `layoutId` spring pill).
 
