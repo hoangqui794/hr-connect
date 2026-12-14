@@ -590,7 +590,7 @@ export const ReplacementQuotaCard: React.FC<ReplacementQuotaCardProps> = ({
                 </p>
               ) : (
                 <p className="mt-1 text-sm text-slate-600 max-w-3xl leading-relaxed">
-                  Áp dụng cho dịch vụ <strong>Tuyển dụng theo kết quả</strong>. Khi ứng viên nghỉ việc trong thời gian bảo hành và
+                  Áp dụng cho dịch vụ <strong>Tuyển qua Affiliate</strong>. Khi ứng viên nghỉ việc trong thời gian bảo hành và
                   HR Connect xác nhận, doanh nghiệp được hỗ trợ tuyển người thay thế <strong>miễn phí</strong>. Yêu cầu mở ngay nếu phí dịch vụ đã
                   thanh toán, hoặc ở trạng thái chờ cho đến khi thanh toán. Xem hạn áp dụng ở cột Thời hạn sử dụng.
                 </p>
@@ -666,7 +666,7 @@ export const ReplacementQuotaCard: React.FC<ReplacementQuotaCardProps> = ({
                 <div className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
                   {allSlots.length > 0
                     ? 'Không tìm thấy suất nào phù hợp với bộ lọc hiện tại.'
-                    : 'Khi ứng viên nghỉ việc trong thời gian bảo hành của tin Tuyển dụng theo kết quả, suất thay thế sẽ tự động được cấp phát tại đây.'}
+                    : 'Khi ứng viên nghỉ việc trong thời gian bảo hành của tin Tuyển qua Affiliate, suất thay thế sẽ tự động được cấp phát tại đây.'}
                 </div>
               </div>
             }
@@ -735,7 +735,7 @@ export const ReplacementQuotaCard: React.FC<ReplacementQuotaCardProps> = ({
                 <div>
                   Hủy suất thay thế cho ứng viên <strong>{cancelTarget.originalCandidateName || '—'}</strong> ({cancelTarget.jobTitle || 'Vị trí'}).
                   <div className="text-xs text-slate-600 mt-0.5">
-                    Lưu ý: theo thỏa thuận dịch vụ Tuyển dụng theo kết quả, hủy suất thay thế không hoàn lại phí dịch vụ đã thu.
+                    Lưu ý: theo thỏa thuận dịch vụ Tuyển qua Affiliate, hủy suất thay thế không hoàn lại phí dịch vụ đã thu.
                   </div>
                 </div>
               }

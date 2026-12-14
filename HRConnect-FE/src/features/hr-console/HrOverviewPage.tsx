@@ -220,7 +220,7 @@ export const HrOverviewPage: React.FC = () => {
           <Skeleton active paragraph={{ rows: 2 }} />
         ) : (upcoming.data ?? []).length === 0 ? (
           <p className="m-0 text-sm text-slate-600">
-            Chưa có lịch phỏng vấn nào. Với Headhunt, Client lên lịch sau khi bạn chọn hồ sơ gửi đi.
+            Chưa có lịch phỏng vấn nào. Với Tuyển qua Affiliate, Client lên lịch sau khi bạn chọn hồ sơ gửi đi.
           </p>
         ) : (
           <ul className="m-0 list-none space-y-2 p-0">

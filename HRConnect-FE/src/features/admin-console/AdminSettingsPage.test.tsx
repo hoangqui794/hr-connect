@@ -66,7 +66,7 @@ describe('AdminSettingsPage', () => {
     renderPage();
 
     expect(await screen.findByText('Hạn thanh toán phí')).toBeTruthy();
-    expect(screen.getAllByText('Tuyển dụng theo kết quả').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Tuyển qua Affiliate').length).toBeGreaterThan(0);
     expect(screen.getByText('Mặc định')).toBeTruthy();
   });
 

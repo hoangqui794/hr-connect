@@ -92,7 +92,7 @@ public sealed class AgreementPdfRenderer : IAgreementPdfRenderer
             writer.Section("ĐIỀU 2: ĐIỀU KHOẢN THƯƠNG MẠI VÀ THANH TOÁN");
             if (agreement.ServiceTypeCode == "HEADHUNT_COD")
             {
-                writer.Body($"1. Phí dịch vụ Headhunt: {agreement.FeeMultiplier:0.##} tháng lương gộp (Gross monthly salary) của ứng viên khi nhận việc chính thức.");
+                writer.Body($"1. Phí dịch vụ Tuyển qua Affiliate: {agreement.FeeMultiplier:0.##} tháng lương gộp (Gross monthly salary) của ứng viên khi nhận việc chính thức.");
                 writer.Body($"2. Thời gian bảo hành: {agreement.WarrantyDays ?? 30} ngày kể từ ngày ứng viên bắt đầu làm việc chính thức.");
                 writer.Body($"3. Thời hạn thanh toán phí: Trong vòng {agreement.PaymentDueDays ?? 15} ngày kể từ ngày Bên A phát hành thông báo phí / xuất hóa đơn.");
                 writer.Body("4. Chính sách bảo hành: Trong thời gian bảo hành, nếu ứng viên tự ý nghỉ việc hoặc Bên B đơn phương chấm dứt hợp đồng do không đạt chuyên môn, Bên A có trách nhiệm cung cấp 01 suất tuyển dụng thay thế miễn phí.");

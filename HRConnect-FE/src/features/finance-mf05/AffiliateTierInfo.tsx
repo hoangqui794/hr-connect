@@ -260,7 +260,7 @@ export const AffiliateTierLadderSection: React.FC<{ performance?: AffiliatePerfo
           <p className="m-0 mt-1 text-xs leading-relaxed text-emerald-900/80">
             Hồ sơ có độ phù hợp rất cao với yêu cầu công việc (từ <b>{policy.cvHighScoreThreshold}/100 điểm</b> trở lên)
             sẽ được cộng thêm <b>+{policy.cvHighBonusPercent}%</b> trên hoa hồng tiêu chuẩn khi ứng viên hoàn tất thời
-            gian bảo hành (gói Tuyển dụng theo kết quả) hoặc được doanh nghiệp chấp nhận (gói Tìm hồ sơ phù hợp). Tổng
+            gian bảo hành (gói Tuyển qua Affiliate) hoặc được doanh nghiệp chấp nhận (gói Tìm hồ sơ phù hợp). Tổng
             mức thưởng tối đa {policy.maxTotalBonusPercent}%; nếu ứng viên nghỉ trong thời gian bảo hành, khoản hoa hồng
             và phần thưởng sẽ bị hủy.
           </p>

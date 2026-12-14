@@ -1012,7 +1012,7 @@ export const ClientOverviewPage: React.FC = () => {
             </div>
             <h3 className="m-0 text-base font-bold text-slate-900">Chưa có vị trí tuyển dụng nào đang mở</h3>
             <p className="m-0 mt-1.5 text-xs text-slate-500 max-w-sm mx-auto">
-              Đăng tin tuyển dụng mới để tiếp cận mạng lưới ứng viên chất lượng cao cùng dịch vụ tuyển dụng theo kết quả chuyên sâu.
+              Đăng tin tuyển dụng mới để tiếp cận mạng lưới ứng viên chất lượng cao cùng dịch vụ Tuyển qua Affiliate chuyên sâu.
             </p>
             <Button
               type="primary"

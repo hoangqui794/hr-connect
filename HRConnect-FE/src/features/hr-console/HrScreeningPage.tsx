@@ -132,7 +132,7 @@ export const HrScreeningPage: React.FC = () => {
       <PageHero
         eyebrow="Vận hành"
         title="Sàng lọc hồ sơ"
-        description="Hồ sơ ứng tuyển vào job Headhunt và Tìm nguồn CV. Mở hồ sơ để bắt đầu sàng lọc, rồi chọn gửi Client hoặc loại kèm lý do."
+        description="Hồ sơ ứng tuyển vào tin Tuyển qua Affiliate và Tìm hồ sơ phù hợp. Mở hồ sơ để bắt đầu sàng lọc, rồi chọn gửi Client hoặc loại kèm lý do."
         actions={
           <Button icon={<ReloadOutlined />} size="large" onClick={() => list.refetch()}>
             Tải lại

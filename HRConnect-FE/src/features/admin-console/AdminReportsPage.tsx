@@ -319,7 +319,7 @@ export const AdminReportsPage: React.FC = () => {
             {[
               {
                 code: 'HEADHUNT_COD',
-                title: 'Headhunt COD',
+                title: 'Tuyển qua Affiliate',
                 desc: 'Phí thành công khi ứng viên nhận việc',
                 data: rev?.totals?.HEADHUNT_COD,
                 color: 'blue',

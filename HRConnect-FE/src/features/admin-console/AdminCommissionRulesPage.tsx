@@ -30,6 +30,8 @@ import { EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant
 import { adminCommissionApi, adminServiceTypesApi } from '@/services/api/adminApi';
 import { getApiErrorMessage } from '@/services/apiClient';
 import type { CommissionRateType, CommissionRule } from '@/types/api/admin';
+import type { ServiceTypeCode } from '@/types/api/jobs';
+import { SERVICE_TYPE_LABEL } from '@/features/jobs-mf01/jobDisplay';
 import { matchesSearch } from '@/utils/searchMatch';
 import { adminTokens } from './adminTheme';
 import { FilterPills, PageHero, StatusDot, Surface } from './ui';
@@ -39,6 +41,8 @@ const vnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND',
 const formatRate = (r: Pick<CommissionRule, 'rateType' | 'rateValue'>) =>
   r.rateType === 'PERCENT' ? `${r.rateValue}%` : vnd.format(r.rateValue);
 const formatDate = (iso: string | null) => (iso ? dayjs(iso).format('DD/MM/YYYY') : null);
+const displayServiceTypeName = (code?: string | null, fallback?: string | null) =>
+  (code ? SERVICE_TYPE_LABEL[code as ServiceTypeCode]?.label : undefined) ?? fallback ?? code ?? '—';
 
 interface RuleFormValues {
   serviceTypeId: string;
@@ -180,7 +184,7 @@ export const AdminCommissionRulesPage: React.FC = () => {
             <p className="m-0">
               Quy tắc cho{' '}
               <strong className="text-slate-900">
-                {rule.serviceTypeName ?? rule.serviceTypeCode} - {rule.milestoneName ?? rule.milestoneType}
+                {displayServiceTypeName(rule.serviceTypeCode, rule.serviceTypeName)} - {rule.milestoneName ?? rule.milestoneType}
               </strong>{' '}
               (Mức: <span className="font-semibold text-slate-900">{formatRate(rule)}</span>) sẽ bị vô hiệu hóa.
             </p>
@@ -206,7 +210,7 @@ export const AdminCommissionRulesPage: React.FC = () => {
       title: 'Loại dịch vụ',
       key: 'st',
       width: 210,
-      render: (_, r) => <span className="font-semibold text-slate-900">{r.serviceTypeName ?? r.serviceTypeCode}</span>,
+      render: (_, r) => <span className="font-semibold text-slate-900">{displayServiceTypeName(r.serviceTypeCode, r.serviceTypeName)}</span>,
     },
     {
       title: 'Mốc hoa hồng',
@@ -320,7 +324,7 @@ export const AdminCommissionRulesPage: React.FC = () => {
               className="w-60"
               loading={serviceTypes.isLoading}
               onChange={(v) => setParam('service', v)}
-              options={(serviceTypes.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
+              options={(serviceTypes.data ?? []).map((s) => ({ value: s.id, label: displayServiceTypeName(s.code, s.name) }))}
               aria-label="Lọc theo loại dịch vụ"
             />
           </div>
@@ -379,6 +383,7 @@ export const AdminCommissionRulesPage: React.FC = () => {
                 matchesSearch(
                   searchText,
                   r.serviceTypeName,
+                  displayServiceTypeName(r.serviceTypeCode, r.serviceTypeName),
                   r.serviceTypeCode,
                   r.milestoneName,
                   r.milestoneType,
@@ -451,7 +456,7 @@ export const AdminCommissionRulesPage: React.FC = () => {
             <Select
               disabled={!isNew}
               loading={serviceTypes.isLoading}
-              options={(serviceTypes.data ?? []).filter((s) => s.isActive || !isNew).map((s) => ({ value: s.id, label: s.name }))}
+              options={(serviceTypes.data ?? []).filter((s) => s.isActive || !isNew).map((s) => ({ value: s.id, label: displayServiceTypeName(s.code, s.name) }))}
             />
           </Form.Item>
           <Form.Item name="milestoneType" label="Mốc hoa hồng" rules={[{ required: true, message: 'Chọn mốc.' }]}>

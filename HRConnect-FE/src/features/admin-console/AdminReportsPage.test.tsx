@@ -80,7 +80,7 @@ describe('AdminReportsPage', () => {
     expect(await screen.findByText('Báo cáo toàn diện hệ thống')).toBeInTheDocument();
     expect(screen.getByText('Hồ sơ ứng tuyển')).toBeInTheDocument();
     expect(screen.getByText('Doanh thu theo gói dịch vụ')).toBeInTheDocument();
-    expect(await screen.findByText('Headhunt COD')).toBeInTheDocument();
+    expect(await screen.findByText('Tuyển qua Affiliate')).toBeInTheDocument();
     expect(screen.getByText('CV Sourcing')).toBeInTheDocument();
     expect(await screen.findByText('Trần Văn Tuyển')).toBeInTheDocument();
     expect(screen.getByText('Xuất sắc')).toBeInTheDocument();
