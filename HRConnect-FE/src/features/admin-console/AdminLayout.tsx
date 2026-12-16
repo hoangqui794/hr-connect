@@ -13,6 +13,7 @@ import {
   AuditOutlined,
   BankOutlined,
   BarChartOutlined,
+  CheckSquareOutlined,
   DashboardOutlined,
   DollarOutlined,
   KeyOutlined,
@@ -51,6 +52,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { to: '/admin/approvals', label: 'Phê duyệt tài khoản', icon: <SafetyCertificateOutlined /> },
       { to: '/admin/candidate-identity-claims', label: 'Danh tính Candidate', icon: <LinkOutlined /> },
+      { to: '/admin/placement-reconciliations', label: 'Đối soát nhận việc', icon: <CheckSquareOutlined /> },
       { to: '/admin/disputes', label: 'Tranh chấp & Khiếu nại', icon: <SolutionOutlined /> },
       { to: '/admin/users', label: 'Người dùng', icon: <TeamOutlined /> },
       { to: '/admin/contact-requests', label: 'Yêu cầu tư vấn', icon: <CustomerServiceOutlined /> },

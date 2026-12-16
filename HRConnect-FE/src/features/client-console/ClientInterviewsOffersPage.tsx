@@ -43,7 +43,7 @@ import { SERVICE_TYPE_LABEL } from '@/features/jobs-mf01/jobDisplay';
 import type { ServiceTypeCode } from '@/types/api/jobs';
 import type { ServiceFeeStatus, WarrantyStatus } from '@/types/api/finance';
 import { ApplicationWorkbench } from '@/features/recruitment/ApplicationWorkbench';
-import { isInterviewInProgress, isInterviewOverdue } from '@/features/recruitment/interviewTiming';
+import { isInterviewInProgress, isInterviewOverdue, useNow } from '@/features/recruitment/interviewTiming';
 import { ClientInterviewDetailDrawer } from '@/features/client-console/ClientInterviewDetailDrawer';
 import { ReportResignationModal } from './components/ReportResignationModal';
 
@@ -109,6 +109,7 @@ const offerExpiryMeta = (
 export const ClientInterviewsOffersPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const now = useNow(10_000);
 
   const defaultStatusForTab = (t: TabKey) => (t === 'interviews' ? 'SCHEDULED' : 'all');
 
@@ -393,8 +394,8 @@ export const ClientInterviewsOffersPage: React.FC = () => {
           const st = pick(INTERVIEW_STATUS, r.status);
           const res = r.result ? INTERVIEW_RESULT[r.result] ?? r.result : null;
           const isScheduled = r.status === 'SCHEDULED';
-          const inProgress = isInterviewInProgress(r);
-          const isOverdue = isInterviewOverdue(r);
+          const inProgress = isInterviewInProgress(r, now);
+          const isOverdue = isInterviewOverdue(r, now);
           const confirmed = r.candidateAttendanceStatus === 'CONFIRMED';
           return (
             <div className="py-1 space-y-1">
@@ -463,7 +464,7 @@ export const ClientInterviewsOffersPage: React.FC = () => {
         ),
       },
     ],
-    []
+    [now]
   );
 
   const offerColumns: ColumnsType<OfferItem> = useMemo(

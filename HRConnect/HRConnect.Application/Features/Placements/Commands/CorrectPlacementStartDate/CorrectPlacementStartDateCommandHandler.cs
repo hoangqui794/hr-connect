@@ -71,7 +71,7 @@ public sealed class CorrectPlacementStartDateCommandHandler
                 PlacementStartDateErrorCodes.InvalidStartDate);
         }
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         var correctionWindowDays = await GetCorrectionWindowDaysAsync(_settings, cancellationToken);
         if (now > placement.ConfirmedAt.AddDays(correctionWindowDays) ||
             string.Equals(placement.ServiceFee?.Status, ServiceFeeStates.Paid, StringComparison.OrdinalIgnoreCase))
