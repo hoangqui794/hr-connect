@@ -109,20 +109,23 @@ export const useInterviewNow = (
   intervalMs = 5_000
 ): Dayjs => {
   const [now, setNow] = useState(() => dayjs());
+  const status = interview?.status;
+  const scheduledAt = interview?.scheduledAt;
+  const durationMinutes = interview?.durationMinutes;
 
   useEffect(() => {
-    if (interview?.status !== 'SCHEDULED') return;
+    if (status !== 'SCHEDULED') return;
     const id = window.setInterval(() => setNow(dayjs()), intervalMs);
     return () => window.clearInterval(id);
-  }, [interview?.status, intervalMs]);
+  }, [status, intervalMs]);
 
   useEffect(() => {
-    const ms = msUntilNextInterviewBoundary(interview, dayjs());
+    const ms = msUntilNextInterviewBoundary({ status, scheduledAt, durationMinutes }, dayjs());
     if (ms === null) return;
     const delay = Math.min(Math.max(ms + BOUNDARY_BUFFER_MS, 0), MAX_TIMEOUT_MS);
     const id = window.setTimeout(() => setNow(dayjs()), delay);
     return () => window.clearTimeout(id);
-  }, [interview?.status, interview?.scheduledAt, interview?.durationMinutes, now]);
+  }, [status, scheduledAt, durationMinutes, now]);
 
   return now;
 };
