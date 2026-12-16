@@ -691,7 +691,7 @@ export const ClientInterviewDetailDrawer: React.FC<ClientInterviewDetailDrawerPr
         <Form form={editForm} layout="vertical" onFinish={(v) => updateMutation.mutate(v)}>
           <div className="grid grid-cols-2 gap-3">
             <Form.Item name="durationMinutes" label="Thời lượng (phút)" rules={[{ required: true }]}>
-              <InputNumber min={15} max={480} step={15} className="w-full" />
+              <InputNumber min={1} max={480} step={15} className="w-full" />
             </Form.Item>
             <Form.Item name="interviewType" label="Hình thức">
               <Select
@@ -793,7 +793,7 @@ export const ClientInterviewDetailDrawer: React.FC<ClientInterviewDetailDrawerPr
           </Form.Item>
           <div className="grid grid-cols-2 gap-3">
             <Form.Item name="durationMinutes" label="Thời lượng (phút)">
-              <InputNumber min={15} max={480} step={15} className="w-full" />
+              <InputNumber min={1} max={480} step={15} className="w-full" />
             </Form.Item>
             <Form.Item
               name="meetingLink"
