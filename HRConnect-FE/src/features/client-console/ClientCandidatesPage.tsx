@@ -31,7 +31,7 @@ import {
   UnorderedListOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import relativeTimePlugin from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/vi';
 import { screeningApi } from '@/services/api/hrApi';
@@ -44,6 +44,7 @@ import { ApplicationWorkbench } from '@/features/recruitment/ApplicationWorkbenc
 import { applicationStatusOf, INTERVIEW_RESULT, INTERVIEW_STATUS, OFFER_STATUS, reasonLabel, SERVICE_TYPE } from '@/features/hr-console/hrLabels';
 import { money } from '@/features/finance-mf05/financeLabels';
 import { SERVICE_TYPE_LABEL } from '@/features/jobs-mf01/jobDisplay';
+import { useNow } from '@/features/recruitment/interviewTiming';
 import type { ServiceTypeCode } from '@/types/api/jobs';
 
 const PAGE_SIZE = 10;
@@ -117,7 +118,8 @@ export const nextStepOf = (
   r: Pick<
     RecruitmentApplicationItem,
     'status' | 'serviceTypeCode' | 'sourcingDeliveryStatus' | 'latestOfferStatus' | 'latestInterviewStatus' | 'latestInterviewScheduledAt' | 'contactOwner'
-  >
+  >,
+  now: Dayjs = dayjs()
 ): { label: string; urgent: boolean } | null => {
   const status = r.status.toUpperCase();
   const isHrManaged = r.contactOwner === 'InternalHr';
@@ -139,7 +141,7 @@ export const nextStepOf = (
       if (ivStatus === 'COMPLETED' || ivStatus === 'CANCELLED' || ivStatus === 'NO_SHOW') {
         return { label: 'Lên lịch phỏng vấn', urgent: true };
       }
-      if (ivStatus === 'SCHEDULED' && r.latestInterviewScheduledAt && dayjs(r.latestInterviewScheduledAt).isAfter(dayjs())) {
+      if (ivStatus === 'SCHEDULED' && r.latestInterviewScheduledAt && dayjs(r.latestInterviewScheduledAt).isAfter(now)) {
         return { label: 'Chờ phỏng vấn', urgent: false };
       }
       return { label: 'Ghi kết quả phỏng vấn', urgent: ivStatus === 'SCHEDULED' };
@@ -170,6 +172,7 @@ export const ClientCandidatesPage: React.FC = () => {
   const urlOpenId = searchParams.get('open') ?? undefined;
   const view: 'board' | 'list' = searchParams.get('view') === 'board' ? 'board' : 'list';
   const jobs = useMyJobs();
+  const now = useNow(10_000);
 
   // Local state for modal workbench so opening drawer doesn't reload page or displace behind screen
   const [activeAppId, setActiveAppId] = useState<string | undefined>(urlOpenId);
@@ -501,7 +504,7 @@ export const ClientCandidatesPage: React.FC = () => {
       key: 'next',
       width: 170,
       render: (_, r) => {
-        const step = nextStepOf(r);
+        const step = nextStepOf(r, now);
         if (!step) {
           return (
             <div className="flex h-8 w-[130px] items-center justify-center text-slate-300">
@@ -952,7 +955,7 @@ export const ClientCandidatesPage: React.FC = () => {
                 const isExpanded = expandedStages.includes(stageKey);
                 const rawStageItems = qy.data?.items ?? [];
                 const stageItems = rawStageItems.filter(
-                  (a) => stageMetaOf(a.status).key === stageKey && (!onlyUrgent || nextStepOf(a)?.urgent === true)
+                  (a) => stageMetaOf(a.status).key === stageKey && (!onlyUrgent || nextStepOf(a, now)?.urgent === true)
                 );
                 const stageTotal = onlyUrgent
                   ? stageItems.length
@@ -1071,7 +1074,7 @@ export const ClientCandidatesPage: React.FC = () => {
             scroll={{ x: 'max-content' }}
             rowKey="applicationId"
             columns={columns}
-            dataSource={(list.data?.items ?? []).filter((a) => !onlyUrgent || nextStepOf(a)?.urgent === true)}
+            dataSource={(list.data?.items ?? []).filter((a) => !onlyUrgent || nextStepOf(a, now)?.urgent === true)}
             loading={list.isFetching}
             onRow={(r) => ({
               onClick: () => handleOpenCandidate(r.applicationId),

@@ -15,7 +15,7 @@ import { pipelineApi } from '@/services/api/hrApi';
 import { getApiErrorMessage } from '@/services/apiClient';
 import type { InterviewItem, OfferItem, PagedItems, PlacementItem } from '@/types/api/hr';
 import { PageHero, PersonCell, StatusDot, Surface } from '@/features/admin-console/ui';
-import { isInterviewInProgress, isInterviewOverdue } from '@/features/recruitment/interviewTiming';
+import { isInterviewInProgress, isInterviewOverdue, useNow } from '@/features/recruitment/interviewTiming';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { INTERVIEW_RESULT, INTERVIEW_STATUS, OFFER_STATUS, PLACEMENT_STATUS, pick } from './hrLabels';
 
@@ -94,6 +94,7 @@ export const HrPipelinePage: React.FC<{
   const counts = { interviews: useTabCount('interviews'), offers: useTabCount('offers'), placements: useTabCount('placements') };
 
   const isClient = Boolean(onOpenApplication || onOpenInterview);
+  const now = useNow(10_000);
 
   const interviewColumns: ColumnsType<InterviewItem> = useMemo(
     () => [
@@ -143,8 +144,8 @@ export const HrPipelinePage: React.FC<{
         align: 'left',
         render: (_, r) => {
           const st = pick(INTERVIEW_STATUS, r.status);
-          const inProgress = isInterviewInProgress(r);
-          const overdue = isInterviewOverdue(r);
+          const inProgress = isInterviewInProgress(r, now);
+          const overdue = isInterviewOverdue(r, now);
           const phaseLabel = inProgress ? 'Đang trong giờ hẹn' : overdue ? 'Quá giờ · Chờ cập nhật' : st.label;
           const phaseTone = inProgress ? 'success' : overdue ? 'warning' : st.tone;
           const attendance = r.candidateAttendanceStatus?.toUpperCase();
@@ -205,7 +206,7 @@ export const HrPipelinePage: React.FC<{
           ]
         : []),
     ],
-    [isClient, onOpenInterview]
+    [isClient, onOpenInterview, now]
   );
 
   const offerColumns: ColumnsType<OfferItem> = useMemo(

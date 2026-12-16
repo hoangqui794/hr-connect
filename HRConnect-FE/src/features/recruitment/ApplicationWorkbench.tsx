@@ -43,7 +43,7 @@ import { deliveryFeedback, type CandidateDeliveryActionResult } from './candidat
 import type { RecruitmentApplicationDetail } from '@/types/api/hr';
 import { Initials, StatusDot } from '@/features/admin-console/ui';
 import { CurrencyCodeSelect, currencyCodeRules } from '@/components/common/CurrencyCodeSelect';
-import { hasInterviewStarted, isInterviewInProgress, isInterviewOverdue } from './interviewTiming';
+import { hasInterviewStarted, isInterviewInProgress, isInterviewOverdue, useInterviewNow } from './interviewTiming';
 import {
   INTERVIEW_RESULT,
   INTERVIEW_STATUS,
@@ -226,8 +226,22 @@ export const ApplicationWorkbench: React.FC<{
   const actions = d?.allowedActions ?? [];
   const has = (a: string) => actions.includes(a);
   const interview = (d?.interviews ?? []).filter((i) => i.status === 'SCHEDULED').sort((a, b) => (b.scheduledAt ?? '').localeCompare(a.scheduledAt ?? ''))[0];
-  const interviewStarted = hasInterviewStarted(interview);
-  const interviewOverdue = isInterviewOverdue(interview);
+  const now = useInterviewNow(interview);
+  const interviewStarted = hasInterviewStarted(interview, now);
+  const interviewOverdue = isInterviewOverdue(interview, now);
+  const refetchDetail = detail.refetch;
+  const prevInterviewStartedRef = useRef<{ interviewId?: string; started: boolean }>({
+    interviewId: undefined,
+    started: false,
+  });
+  useEffect(() => {
+    const id = interview?.interviewId;
+    const prev = prevInterviewStartedRef.current;
+    if (id && prev.interviewId === id && !prev.started && interviewStarted) {
+      void refetchDetail();
+    }
+    prevInterviewStartedRef.current = { interviewId: id, started: interviewStarted };
+  }, [interview?.interviewId, interviewStarted, refetchDetail]);
   const effectiveInterviewType = open === 'reschedule' ? interview?.interviewType : selectedInterviewType;
   const sortedOffers = d ? [...(d.offers ?? [])].sort((a, b) => b.offerVersion - a.offerVersion) : [];
   const offer = sortedOffers[0];
@@ -1111,8 +1125,8 @@ export const ApplicationWorkbench: React.FC<{
               <div className="space-y-3 text-sm">
                 {d.interviews.map((i) => {
                   const s = pick(INTERVIEW_STATUS, i.status);
-                  const inProgress = isInterviewInProgress(i);
-                  const overdue = isInterviewOverdue(i);
+                  const inProgress = isInterviewInProgress(i, now);
+                  const overdue = isInterviewOverdue(i, now);
                   return (
                     <div key={i.interviewId} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition-all hover:border-slate-300">
                       <div className="flex flex-wrap items-center justify-between gap-2">
