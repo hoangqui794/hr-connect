@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 
 export interface InterviewTimingInput {
@@ -56,3 +57,72 @@ export const isInterviewInProgress = (
   interview?: InterviewTimingInput | null,
   now: Dayjs = dayjs()
 ) => hasInterviewStarted(interview, now) && !isInterviewOverdue(interview, now);
+
+const MAX_TIMEOUT_MS = 2_147_483_647;
+const BOUNDARY_BUFFER_MS = 25;
+
+/**
+ * Returns milliseconds remaining until the next status transition of a scheduled interview
+ * (start time, or end of duration window), or null if no future transition exists.
+ */
+export const msUntilNextInterviewBoundary = (
+  interview?: InterviewTimingInput | null,
+  now: Dayjs = dayjs()
+): number | null => {
+  if (!interview?.scheduledAt || interview.status !== 'SCHEDULED') return null;
+  const scheduledAt = dayjs(interview.scheduledAt);
+  if (!scheduledAt.isValid()) return null;
+
+  const nowMs = now.valueOf();
+  const startMs = scheduledAt.valueOf();
+  if (startMs > nowMs) {
+    return startMs - nowMs;
+  }
+
+  const duration = Math.max(interview.durationMinutes ?? 60, 0);
+  const endMs = scheduledAt.add(duration, 'minute').valueOf();
+  if (endMs > nowMs) {
+    return endMs - nowMs;
+  }
+
+  return null;
+};
+
+/** Reactive clock that ticks on a fixed interval so list badges stay fresh without reload. */
+export const useNow = (intervalMs = 10_000): Dayjs => {
+  const [now, setNow] = useState(() => dayjs());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(dayjs()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+
+  return now;
+};
+
+/**
+ * Reactive clock tuned for a single scheduled interview: polls lightly and schedules
+ * an exact timeout at the interview's start/end boundary so controls update immediately.
+ */
+export const useInterviewNow = (
+  interview?: InterviewTimingInput | null,
+  intervalMs = 5_000
+): Dayjs => {
+  const [now, setNow] = useState(() => dayjs());
+
+  useEffect(() => {
+    if (interview?.status !== 'SCHEDULED') return;
+    const id = window.setInterval(() => setNow(dayjs()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [interview?.status, intervalMs]);
+
+  useEffect(() => {
+    const ms = msUntilNextInterviewBoundary(interview, dayjs());
+    if (ms === null) return;
+    const delay = Math.min(Math.max(ms + BOUNDARY_BUFFER_MS, 0), MAX_TIMEOUT_MS);
+    const id = window.setTimeout(() => setNow(dayjs()), delay);
+    return () => window.clearTimeout(id);
+  }, [interview?.status, interview?.scheduledAt, interview?.durationMinutes, now]);
+
+  return now;
+};

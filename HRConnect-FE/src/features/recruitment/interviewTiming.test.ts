@@ -1,6 +1,15 @@
+import React from 'react';
+import { renderHook, act } from '@testing-library/react';
 import dayjs from 'dayjs';
-import { describe, expect, it } from 'vitest';
-import { hasInterviewStarted, isInterviewInProgress, isInterviewOverdue } from './interviewTiming';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  hasInterviewStarted,
+  isInterviewInProgress,
+  isInterviewOverdue,
+  msUntilNextInterviewBoundary,
+  useInterviewNow,
+  useNow,
+} from './interviewTiming';
 
 describe('interviewTiming', () => {
   const now = dayjs('2026-11-13T14:00:00+07:00');
@@ -27,5 +36,69 @@ describe('interviewTiming', () => {
     expect(isInterviewInProgress({ status: 'NO_SHOW', scheduledAt: '2026-11-13T13:50:00+07:00', durationMinutes: 60 }, now)).toBe(false);
     expect(isInterviewOverdue({ status: 'COMPLETED', scheduledAt: '2026-11-12T09:00:00+07:00', durationMinutes: 60 }, now)).toBe(false);
     expect(isInterviewOverdue({ status: 'CANCELLED', scheduledAt: '2026-11-12T09:00:00+07:00', durationMinutes: 60 }, now)).toBe(false);
+  });
+
+  it('computes milliseconds until start and end boundaries for scheduled interviews', () => {
+    expect(
+      msUntilNextInterviewBoundary(
+        { status: 'SCHEDULED', scheduledAt: '2026-11-13T14:00:30+07:00', durationMinutes: 60 },
+        now
+      )
+    ).toBe(30_000);
+    expect(
+      msUntilNextInterviewBoundary(
+        { status: 'SCHEDULED', scheduledAt: '2026-11-13T13:45:00+07:00', durationMinutes: 60 },
+        now
+      )
+    ).toBe(45 * 60_000);
+    expect(
+      msUntilNextInterviewBoundary(
+        { status: 'SCHEDULED', scheduledAt: '2026-11-13T12:00:00+07:00', durationMinutes: 60 },
+        now
+      )
+    ).toBeNull();
+    expect(
+      msUntilNextInterviewBoundary(
+        { status: 'COMPLETED', scheduledAt: '2026-11-13T14:30:00+07:00', durationMinutes: 60 },
+        now
+      )
+    ).toBeNull();
+  });
+});
+
+describe('useInterviewNow and useNow', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('triggers a render right when a scheduled interview reaches its start boundary', () => {
+    vi.setSystemTime(new Date('2026-11-13T13:59:45+07:00'));
+    const interview = { status: 'SCHEDULED', scheduledAt: '2026-11-13T14:00:00+07:00', durationMinutes: 60 };
+
+    const { result } = renderHook(() => useInterviewNow(interview, 60_000));
+    expect(hasInterviewStarted(interview, result.current)).toBe(false);
+
+    act(() => {
+      vi.advanceTimersByTime(15_030);
+    });
+
+    expect(hasInterviewStarted(interview, result.current)).toBe(true);
+    expect(isInterviewInProgress(interview, result.current)).toBe(true);
+  });
+
+  it('updates useNow at the configured polling interval', () => {
+    vi.setSystemTime(new Date('2026-11-13T14:00:00+07:00'));
+    const { result } = renderHook(() => useNow(10_000));
+    const initialMs = result.current.valueOf();
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+
+    expect(result.current.valueOf()).toBe(initialMs + 10_000);
   });
 });

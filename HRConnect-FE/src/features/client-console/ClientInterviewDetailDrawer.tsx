@@ -46,7 +46,7 @@ import { clientActionsApi, interviewHistoryApi } from '@/services/api/hrApi';
 import { getApiErrorMessage } from '@/services/apiClient';
 import { StatusDot } from '@/features/admin-console/ui';
 import { INTERVIEW_STATUS, INTERVIEW_RESULT, pick } from '@/features/hr-console/hrLabels';
-import { hasInterviewStarted, isInterviewInProgress, isInterviewOverdue } from '@/features/recruitment/interviewTiming';
+import { hasInterviewStarted, isInterviewInProgress, isInterviewOverdue, useInterviewNow } from '@/features/recruitment/interviewTiming';
 import type { CandidateInterviewDetailDto } from '@/types/api/candidateInterview';
 
 const FONT = "font-['Be_Vietnam_Pro',system-ui,sans-serif]";
@@ -266,9 +266,10 @@ export const ClientInterviewDetailDrawer: React.FC<ClientInterviewDetailDrawerPr
 
   const st = interview ? pick(INTERVIEW_STATUS, interview.status) : null;
   const isScheduled = interview?.status === 'SCHEDULED';
-  const hasStarted = hasInterviewStarted(interview);
-  const inProgress = isInterviewInProgress(interview);
-  const isOverdue = isInterviewOverdue(interview);
+  const now = useInterviewNow(interview);
+  const hasStarted = hasInterviewStarted(interview, now);
+  const inProgress = isInterviewInProgress(interview, now);
+  const isOverdue = isInterviewOverdue(interview, now);
   const busy =
     updateMutation.isPending ||
     rescheduleMutation.isPending ||
