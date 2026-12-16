@@ -176,7 +176,7 @@ public sealed class CorrectPlacementStartDateCommandHandlerTests
     public async Task Handle_AtEarlyMorningVietnamTime_ShouldAllowCorrectingToVietnamToday()
     {
         var earlyMorningVn = new FixedTimeProvider(new DateTimeOffset(2026, 11, 13, 20, 34, 0, TimeSpan.Zero));
-        var placement = CreatePlacement();
+        var placement = CreatePlacement(confirmedAt: new DateTime(2026, 11, 13, 20, 32, 0, DateTimeKind.Utc));
         placement.ActualStartDate = new DateOnly(2026, 11, 14);
         placement.Offer.RespondedAt = new DateTime(2026, 11, 13, 20, 32, 0, DateTimeKind.Utc);
         _financeRepository.Setup(r => r.GetPlacementForFinanceAsync(placement.PlacementId, It.IsAny<CancellationToken>()))
