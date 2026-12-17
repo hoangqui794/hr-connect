@@ -373,6 +373,70 @@ public class PdfCvValidatorTests
         rejection.ErrorCode.Should().Be("PDF_ENCRYPTED");
     }
 
+    [Fact]
+    public void Validate_WithLeadingNewlineBeforePdfHeader_AcceptsDocument()
+    {
+        var validator = CreateValidator();
+
+        validator.Validate(PrependBytes([(byte)'\n'], BuildPdf()));
+        validator.Validate(PrependBytes([(byte)'\n'], BuildObjectStreamPdf(includeJavaScriptAction: false)));
+    }
+
+    [Fact]
+    public void Validate_WithLeadingNewlineAndZeroBasedXrefOffsets_AcceptsDocument()
+    {
+        var validator = CreateValidator();
+        var pdf = BuildPdf(leadingPrefix: "\n");
+
+        validator.Validate(pdf);
+    }
+
+    [Fact]
+    public void Validate_WithUtf8BomAndLeadingWhitespaceBeforePdfHeader_AcceptsDocument()
+    {
+        var validator = CreateValidator();
+        var prefix = new byte[] { 0xEF, 0xBB, 0xBF, (byte)'\r', (byte)'\n', (byte)' ' };
+
+        validator.Validate(PrependBytes(prefix, BuildPdf()));
+    }
+
+    [Fact]
+    public void Validate_WithLeadingNewlineAndJavaScriptAction_StillRejectsDocument()
+    {
+        var validator = CreateValidator();
+        var pdf = PrependBytes([(byte)'\n'], BuildObjectStreamPdf(includeJavaScriptAction: true));
+
+        var rejection = CaptureRejection(validator, pdf);
+
+        rejection.ErrorCode.Should().Be("PDF_ACTIVE_CONTENT");
+    }
+
+    [Theory]
+    [InlineData("<html><script>alert(1)</script>\n")]
+    [InlineData("PK\u0003\u0004")]
+    [InlineData("plain text ")]
+    public void Validate_WithPolyglotPrefixBeforePdfHeader_RejectsDocument(string prefix)
+    {
+        var validator = CreateValidator();
+        var pdf = PrependBytes(Encoding.ASCII.GetBytes(prefix), BuildPdf());
+
+        var rejection = CaptureRejection(validator, pdf);
+
+        rejection.ErrorCode.Should().Be("PDF_MALFORMED");
+    }
+
+    [Fact]
+    public void Validate_WithExcessiveLeadingWhitespaceBeforePdfHeader_RejectsDocument()
+    {
+        var validator = CreateValidator();
+        var excessiveWhitespace = Enumerable.Repeat((byte)'\n', 65).ToArray();
+        var pdf = PrependBytes(excessiveWhitespace, BuildPdf());
+
+        var rejection = CaptureRejection(validator, pdf);
+
+        rejection.ErrorCode.Should().Be("PDF_MALFORMED");
+    }
+
     private static BadRequestException CaptureRejection(PdfCvValidator validator, byte[] pdf)
     {
         try
@@ -398,7 +462,8 @@ public class PdfCvValidatorTests
         int pageCount = 1,
         string content = "",
         IReadOnlyList<string>? extraObjects = null,
-        string trailerExtra = "")
+        string trailerExtra = "",
+        string leadingPrefix = "")
     {
         var contentBytes = Encoding.ASCII.GetBytes(content);
         var contentObjectNumber = pageCount + 3;
@@ -419,7 +484,7 @@ public class PdfCvValidatorTests
             objects.AddRange(extraObjects);
         }
 
-        var builder = new StringBuilder("%PDF-1.7\n");
+        var builder = new StringBuilder($"{leadingPrefix}%PDF-1.7\n");
         var offsets = new List<int> { 0 };
         for (var index = 0; index < objects.Count; index++)
         {
@@ -519,5 +584,13 @@ public class PdfCvValidatorTests
     {
         var bytes = Encoding.ASCII.GetBytes(value);
         stream.Write(bytes);
+    }
+
+    private static byte[] PrependBytes(byte[] prefix, byte[] payload)
+    {
+        var combined = new byte[prefix.Length + payload.Length];
+        Buffer.BlockCopy(prefix, 0, combined, 0, prefix.Length);
+        Buffer.BlockCopy(payload, 0, combined, prefix.Length, payload.Length);
+        return combined;
     }
 }
