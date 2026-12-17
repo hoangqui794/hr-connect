@@ -14,6 +14,7 @@ public sealed class PdfCvValidator
 {
     private const int MaxVisitedNodes = 10_000;
     private const int ParserMaxStackDepth = 128;
+    private const int MaxLeadingWhitespaceBytes = 64;
 
     private static readonly HashSet<string> AllowedActionTypes =
         new(StringComparer.Ordinal) { "GoTo", "URI" };
@@ -51,15 +52,11 @@ public sealed class PdfCvValidator
 
     public void Validate(ReadOnlyMemory<byte> bytes)
     {
-        ValidateEnvelope(bytes.Span);
+        var headerOffset = ValidateEnvelope(bytes.Span);
 
         try
         {
-            using var document = PdfDocument.Open(bytes, new ParsingOptions
-            {
-                UseLenientParsing = false,
-                MaxStackDepth = ParserMaxStackDepth
-            });
+            using var document = OpenDocument(bytes, headerOffset);
 
             if (document.IsEncrypted)
             {
@@ -106,14 +103,55 @@ public sealed class PdfCvValidator
         }
     }
 
-    private void ValidateEnvelope(ReadOnlySpan<byte> bytes)
+    private static PdfDocument OpenDocument(ReadOnlyMemory<byte> bytes, int headerOffset)
     {
-        if (bytes.Length < 8 || !bytes.StartsWith("%PDF-"u8))
+        var options = new ParsingOptions
+        {
+            UseLenientParsing = false,
+            MaxStackDepth = ParserMaxStackDepth
+        };
+
+        if (headerOffset == 0)
+        {
+            return PdfDocument.Open(bytes, options);
+        }
+
+        try
+        {
+            // Generators like pdf-lib prepend leading whitespace while computing xref offsets relative to %PDF-.
+            return PdfDocument.Open(bytes[headerOffset..], options);
+        }
+        catch (PdfDocumentFormatException)
+        {
+            // Fallback for generators that compute xref offsets from raw byte 0.
+            return PdfDocument.Open(bytes, options);
+        }
+    }
+
+    private int ValidateEnvelope(ReadOnlySpan<byte> bytes)
+    {
+        var offset = 0;
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        {
+            offset = 3;
+        }
+
+        var whitespaceCount = 0;
+        while (offset < bytes.Length &&
+               whitespaceCount < MaxLeadingWhitespaceBytes &&
+               bytes[offset] is (byte)'\n' or (byte)'\r' or (byte)' ' or (byte)'\t')
+        {
+            offset++;
+            whitespaceCount++;
+        }
+
+        var payload = bytes[offset..];
+        if (payload.Length < 8 || !payload.StartsWith("%PDF-"u8))
         {
             Reject("PDF_MALFORMED", "Nội dung tập tin không phải là tài liệu PDF hợp lệ.");
         }
 
-        var version = bytes.Slice(5, Math.Min(3, bytes.Length - 5));
+        var version = payload.Slice(5, Math.Min(3, payload.Length - 5));
         if (version.Length != 3 ||
             (version[0] != (byte)'1' && version[0] != (byte)'2') ||
             version[1] != (byte)'.' ||
@@ -122,11 +160,13 @@ public sealed class PdfCvValidator
             Reject("PDF_MALFORMED", "Phiên bản tài liệu PDF không hợp lệ.");
         }
 
-        var tail = bytes[^Math.Min(bytes.Length, 65_536)..];
+        var tail = payload[^Math.Min(payload.Length, 65_536)..];
         if (tail.LastIndexOf("%%EOF"u8) < 0)
         {
             Reject("PDF_MALFORMED", "Tài liệu PDF bị hỏng hoặc chưa được ghi hoàn chỉnh.");
         }
+
+        return offset;
     }
 
     private void VisitToken(
