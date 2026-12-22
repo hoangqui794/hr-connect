@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using HRConnect.Application.Common;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Application.Features.Offers.Common;
 using HRConnect.Domain.Constants;
@@ -59,10 +60,10 @@ public class GetOfferDetailQueryHandler : IRequestHandler<GetOfferDetailQuery, G
         }
         else if (request.IsCandidate)
         {
-            if (offer.Application.Candidate?.UserId != request.CurrentUserId)
+            if (!CandidateOwnershipPolicy.IsOwnedByUser(offer.Application.Candidate, request.CurrentUserId))
             {
                 _logger.LogWarning("Ứng viên {UserId} cố truy cập Offer của ứng viên {CandidateUserId}.",
-                    request.CurrentUserId, offer.Application.Candidate?.UserId);
+                    request.CurrentUserId, CandidateOwnershipPolicy.ResolveEffectiveUserId(offer.Application.Candidate));
                 throw new ForbiddenException("Bạn không có quyền xem lời mời nhận việc của ứng viên khác.");
             }
 

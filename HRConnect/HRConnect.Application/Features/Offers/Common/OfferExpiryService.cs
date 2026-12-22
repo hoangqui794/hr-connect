@@ -4,6 +4,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
@@ -58,7 +59,7 @@ public sealed class OfferExpiryService : IOfferExpiryService
                 occurredAt: now,
                 cancellationToken: cancellationToken);
         }
-        else if (offer.Application?.Candidate?.UserId is { } candidateUserId)
+        else if (CandidateOwnershipPolicy.ResolveEffectiveUserId(offer.Application?.Candidate) is { } candidateUserId)
         {
             var notificationExists = await _notifications.ExistsAsync(
                 candidateUserId,

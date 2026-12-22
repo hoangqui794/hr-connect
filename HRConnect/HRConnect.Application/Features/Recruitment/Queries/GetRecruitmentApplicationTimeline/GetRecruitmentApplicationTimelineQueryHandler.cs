@@ -63,7 +63,7 @@ public class GetRecruitmentApplicationTimelineQueryHandler : IRequestHandler<Get
         }
         else if (request.IsCandidate)
         {
-            if (app.Candidate?.UserId != request.UserId)
+            if (!CandidateOwnershipPolicy.IsOwnedByUser(app.Candidate, request.UserId))
             {
                 _logger.LogWarning("Ứng viên {UserId} không có quyền xem timeline hồ sơ của ứng viên khác.", request.UserId);
                 throw new ForbiddenException("Bạn không có quyền xem dòng thời gian hồ sơ tuyển dụng này.");
@@ -111,7 +111,7 @@ public class GetRecruitmentApplicationTimelineQueryHandler : IRequestHandler<Get
                     ? $"Hồ sơ của bạn đã được gửi đến nhà tuyển dụng cho vị trí {jobTitle}."
                     : $"Ứng viên {candidateName} đã nộp hồ sơ ứng tuyển vào vị trí {jobTitle}.",
                 Timestamp = app.AppliedAt,
-                ActorUserId = app.Candidate?.UserId,
+                ActorUserId = CandidateOwnershipPolicy.ResolveEffectiveUserId(app.Candidate),
                 ActorName = candidateName,
                 Status = ApplicationStates.Submitted
             });
@@ -283,7 +283,7 @@ public class GetRecruitmentApplicationTimelineQueryHandler : IRequestHandler<Get
                             ? $"Lý do: {o.DeclineReason}"
                             : null,
                         Timestamp = o.RespondedAt.Value,
-                        ActorUserId = app.Candidate?.UserId,
+                        ActorUserId = CandidateOwnershipPolicy.ResolveEffectiveUserId(app.Candidate),
                         ActorName = candidateName,
                         Status = request.IsCandidate ? (accepted ? "HIRED" : "WITHDRAWN") : o.Status
                     });

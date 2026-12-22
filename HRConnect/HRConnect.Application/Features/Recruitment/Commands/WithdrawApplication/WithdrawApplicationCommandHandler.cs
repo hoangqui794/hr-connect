@@ -2,6 +2,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
@@ -33,7 +34,7 @@ public class WithdrawApplicationCommandHandler : IRequestHandler<WithdrawApplica
         var application = await _applicationRepository.GetByIdAsync(request.ApplicationId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy hồ sơ ứng tuyển.");
 
-        if (application.Candidate?.UserId != request.CurrentUserId)
+        if (!CandidateOwnershipPolicy.IsOwnedByUser(application.Candidate, request.CurrentUserId))
         {
             throw new ForbiddenException("Bạn chỉ có thể rút hồ sơ ứng tuyển của chính mình.");
         }

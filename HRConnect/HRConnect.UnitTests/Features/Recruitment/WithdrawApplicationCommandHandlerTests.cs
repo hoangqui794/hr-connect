@@ -83,4 +83,59 @@ public class WithdrawApplicationCommandHandlerTests
 
         await act.Should().ThrowAsync<ForbiddenException>();
     }
+
+    [Fact]
+    public async Task Handle_WhenCanonicalUserWithdrawsMergedCandidateApplication_Succeeds()
+    {
+        var canonicalCandidateId = Guid.NewGuid();
+        var canonicalUserId = Guid.NewGuid();
+        var application = new Domain.Entities.Application
+        {
+            ApplicationId = Guid.NewGuid(),
+            Status = "SHORTLISTED",
+            Candidate = new Candidate
+            {
+                UserId = null,
+                Status = "ARCHIVED",
+                MergedIntoCandidateId = canonicalCandidateId,
+                MergedIntoCandidate = new Candidate { CandidateId = canonicalCandidateId, UserId = canonicalUserId, Status = "ACTIVE" }
+            },
+            ConcurrencyToken = Guid.NewGuid(),
+            ApplicationStatusHistories = new List<ApplicationStatusHistory>()
+        };
+        _applicationRepository.Setup(r => r.GetByIdAsync(application.ApplicationId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(application);
+        _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var result = await CreateHandler().Handle(new WithdrawApplicationCommand(
+            application.ApplicationId, "Rút hồ sơ sau khi hợp nhất.", application.ConcurrencyToken, canonicalUserId), CancellationToken.None);
+
+        result.ApplicationStatus.Should().Be("WITHDRAWN");
+    }
+
+    [Fact]
+    public async Task Handle_WhenUnrelatedUserTriesToWithdrawMergedCandidateApplication_RejectsRequest()
+    {
+        var canonicalCandidateId = Guid.NewGuid();
+        var application = new Domain.Entities.Application
+        {
+            ApplicationId = Guid.NewGuid(),
+            Status = "SHORTLISTED",
+            Candidate = new Candidate
+            {
+                UserId = null,
+                Status = "ARCHIVED",
+                MergedIntoCandidateId = canonicalCandidateId,
+                MergedIntoCandidate = new Candidate { CandidateId = canonicalCandidateId, UserId = Guid.NewGuid(), Status = "ACTIVE" }
+            },
+            ConcurrencyToken = Guid.NewGuid()
+        };
+        _applicationRepository.Setup(r => r.GetByIdAsync(application.ApplicationId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(application);
+
+        var act = () => CreateHandler().Handle(new WithdrawApplicationCommand(
+            application.ApplicationId, null, application.ConcurrencyToken, Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+    }
 }
