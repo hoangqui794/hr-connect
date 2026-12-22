@@ -145,7 +145,7 @@ export const CandidateInterviewDetailView: React.FC<CandidateInterviewDetailView
   const isOverdue = isScheduledOrRescheduled && isInterviewOverdue({ ...interview, status: 'SCHEDULED' }, now);
   const isActiveInterview = isScheduledOrRescheduled && !isOverdue;
   const isJoiningWindow = Boolean(isActiveInterview && start && start.diff(now, 'minute') <= 15);
-  const canConfirm = statusUpper === 'SCHEDULED' && Boolean(start?.isAfter(now)) && !isConfirmed;
+  const canConfirm = statusUpper === 'SCHEDULED' && !isConfirmed;
   const meetingLink = webLink(interview.meetingLink);
   const histories = [...(interview.statusHistories ?? [])].sort((a, b) => dayjs(b.changedAt).valueOf() - dayjs(a.changedAt).valueOf());
 

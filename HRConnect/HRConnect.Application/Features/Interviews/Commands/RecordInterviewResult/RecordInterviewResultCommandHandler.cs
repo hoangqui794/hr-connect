@@ -85,11 +85,6 @@ public class RecordInterviewResultCommandHandler : IRequestHandler<RecordIntervi
             throw new BadRequestException($"Chỉ có thể ghi nhận kết quả cho lịch ở trạng thái {InterviewStates.Scheduled}.");
         }
 
-        if (interview.ScheduledAt.HasValue && interview.ScheduledAt.Value > DateTime.UtcNow)
-        {
-            throw new BadRequestException("Không thể ghi nhận kết quả trước thời gian phỏng vấn.");
-        }
-
         if (request.IsClientCompanyUser)
         {
             var companyUser = await _companyUserRepository.GetByUserIdAsync(request.CurrentUserId, cancellationToken);

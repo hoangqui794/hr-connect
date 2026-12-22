@@ -301,9 +301,9 @@ public class GetRecruitmentApplicationDetailQueryHandler : IRequestHandler<GetRe
                 actions.Add("UPDATE_INTERVIEW");
                 actions.Add("RESCHEDULE_INTERVIEW");
                 actions.Add("CANCEL_INTERVIEW");
+                actions.Add("RECORD_INTERVIEW_RESULT");
                 if (!scheduledInterview.ScheduledAt.HasValue || scheduledInterview.ScheduledAt <= DateTime.UtcNow)
                 {
-                    actions.Add("RECORD_INTERVIEW_RESULT");
                     actions.Add("RECORD_NO_SHOW");
                 }
             }
