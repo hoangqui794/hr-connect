@@ -3,6 +3,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
 using MediatR;
@@ -36,7 +37,7 @@ public sealed class ConfirmInterviewAttendanceCommandHandler
         var interview = await _interviews.GetByIdForUpdateAsync(request.InterviewId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy lịch phỏng vấn.");
 
-        if (interview.Application?.Candidate?.UserId != request.CurrentUserId)
+        if (!CandidateOwnershipPolicy.IsOwnedByUser(interview.Application?.Candidate, request.CurrentUserId))
         {
             throw new ForbiddenException("Bạn không có quyền xác nhận lịch phỏng vấn này.");
         }

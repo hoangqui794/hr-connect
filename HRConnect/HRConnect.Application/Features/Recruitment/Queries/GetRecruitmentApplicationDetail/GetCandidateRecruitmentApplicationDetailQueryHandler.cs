@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using HRConnect.Application.Common;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Offers.Common;
 using HRConnect.Domain.Constants;
 using MediatR;
@@ -45,7 +46,7 @@ public class GetCandidateRecruitmentApplicationDetailQueryHandler
             throw new NotFoundException("Không tìm thấy thông tin hồ sơ ứng tuyển.");
         }
 
-        if (app.Candidate?.UserId != request.UserId)
+        if (!CandidateOwnershipPolicy.IsOwnedByUser(app.Candidate, request.UserId))
         {
             _logger.LogWarning("Người dùng {UserId} cố truy cập hồ sơ {ApplicationId} thuộc sở hữu của ứng viên khác.",
                 request.UserId, request.ApplicationId);

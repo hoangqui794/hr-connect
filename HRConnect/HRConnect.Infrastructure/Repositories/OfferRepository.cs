@@ -43,7 +43,10 @@ public class OfferRepository : IOfferRepository
 
         if (candidateUserId.HasValue && candidateUserId.Value != Guid.Empty)
         {
-            query = query.Where(o => o.Application.Candidate.UserId == candidateUserId.Value);
+            query = query.Where(o =>
+                o.Application.Candidate.UserId == candidateUserId.Value ||
+                (o.Application.Candidate.MergedIntoCandidate != null &&
+                 o.Application.Candidate.MergedIntoCandidate.UserId == candidateUserId.Value));
         }
 
         if (jobId.HasValue && jobId.Value != Guid.Empty)
@@ -58,7 +61,9 @@ public class OfferRepository : IOfferRepository
 
         if (candidateId.HasValue && candidateId.Value != Guid.Empty)
         {
-            query = query.Where(o => o.Application.CandidateId == candidateId.Value);
+            query = query.Where(o =>
+                o.Application.CandidateId == candidateId.Value ||
+                o.Application.Candidate.MergedIntoCandidateId == candidateId.Value);
         }
 
         if (hideDraftForCandidate)
@@ -95,6 +100,9 @@ public class OfferRepository : IOfferRepository
                 .ThenInclude(a => a.Candidate)
                     .ThenInclude(c => c.User)
             .Include(o => o.Application)
+                .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
+            .Include(o => o.Application)
                 .ThenInclude(a => a.Submission)
             .Include(o => o.CreatedByNavigation)
             .OrderByDescending(o => o.CreatedAt)
@@ -126,6 +134,9 @@ public class OfferRepository : IOfferRepository
                 .ThenInclude(a => a.Candidate)
                     .ThenInclude(c => c.User)
             .Include(o => o.Application)
+                .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
+            .Include(o => o.Application)
                 .ThenInclude(a => a.Submission)
             .Include(o => o.CreatedByNavigation)
             .Include(o => o.OfferApprovals)
@@ -155,6 +166,9 @@ public class OfferRepository : IOfferRepository
             .Include(o => o.Application)
                 .ThenInclude(a => a.Candidate)
                     .ThenInclude(c => c.User)
+            .Include(o => o.Application)
+                .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
             .FirstOrDefaultAsync(o => o.OfferId == offerId, cancellationToken);
     }
 
@@ -169,10 +183,12 @@ public class OfferRepository : IOfferRepository
                     .ThenInclude(j => j.Company)
             .Include(o => o.Application)
                 .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
             .Include(o => o.Application)
                 .ThenInclude(a => a.Placement)
             .Where(o =>
-                o.Application.CandidateId == candidateId &&
+                (o.Application.CandidateId == candidateId ||
+                 o.Application.Candidate.MergedIntoCandidateId == candidateId) &&
                 o.OfferId != excludeOfferId &&
                 o.Application.Job.EmploymentType == EmploymentTypes.FullTime &&
                 (o.Status == OfferStates.Sent || o.Status == OfferStates.Accepted))

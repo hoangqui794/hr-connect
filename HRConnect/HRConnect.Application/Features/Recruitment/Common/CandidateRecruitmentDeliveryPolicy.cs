@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using HRConnect.Application.Common.Exceptions;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Domain.Entities;
 
 namespace HRConnect.Application.Features.Recruitment.Common;
@@ -16,12 +17,12 @@ public static class CandidateRecruitmentDeliveryPolicy
 
     public static CandidateRecruitmentDeliveryDecision Resolve(Candidate? candidate)
     {
-        if (candidate?.UserId is { } userId && userId != Guid.Empty)
+        if (CandidateOwnershipPolicy.ResolveEffectiveUserId(candidate) is { } userId && userId != Guid.Empty)
         {
             return new CandidateRecruitmentDeliveryDecision(
                 CandidateRecruitmentDeliveryChannel.InApp,
                 userId,
-                NormalizeEmail(candidate.Email));
+                NormalizeEmail(candidate?.Email ?? candidate?.MergedIntoCandidate?.Email));
         }
 
         var email = NormalizeEmail(candidate?.Email);

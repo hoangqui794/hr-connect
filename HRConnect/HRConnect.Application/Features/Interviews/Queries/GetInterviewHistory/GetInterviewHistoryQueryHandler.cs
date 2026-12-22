@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Features.Candidates.Common;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -52,10 +53,10 @@ public class GetInterviewHistoryQueryHandler : IRequestHandler<GetInterviewHisto
         }
         else if (request.IsCandidate)
         {
-            if (interview.Application?.Candidate?.UserId != request.CurrentUserId)
+            if (!CandidateOwnershipPolicy.IsOwnedByUser(interview.Application?.Candidate, request.CurrentUserId))
             {
                 _logger.LogWarning("Ứng viên {UserId} cố xem lịch sử Interview của ứng viên khác {CandidateUserId}.",
-                    request.CurrentUserId, interview.Application?.Candidate?.UserId);
+                    request.CurrentUserId, CandidateOwnershipPolicy.ResolveEffectiveUserId(interview.Application?.Candidate));
                 throw new ForbiddenException("Bạn không có quyền xem lịch sử phỏng vấn của ứng viên khác.");
             }
         }

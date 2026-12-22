@@ -5,6 +5,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Domain.Entities;
 using HRConnect.Domain.Constants;
@@ -212,7 +213,7 @@ public class RecordInterviewResultCommandHandler : IRequestHandler<RecordIntervi
                 NewValues = new { status = interview.Application!.Status, sourceAction = AuditActions.InterviewResultRecorded }
             }, cancellationToken);
         }
-        if (_notifier != null && interview.Application?.Candidate?.UserId is Guid candidateUserId)
+        if (_notifier != null && CandidateOwnershipPolicy.ResolveEffectiveUserId(interview.Application?.Candidate) is { } candidateUserId)
         {
             await _notifier.NotifyUsersAsync([candidateUserId], new AppNotice(
                 "INTERVIEW", "Đã có kết quả phỏng vấn",

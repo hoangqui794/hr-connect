@@ -44,7 +44,10 @@ public class InterviewRepository : IInterviewRepository
 
         if (candidateUserId.HasValue && candidateUserId.Value != Guid.Empty)
         {
-            query = query.Where(i => i.Application.Candidate.UserId == candidateUserId.Value);
+            query = query.Where(i =>
+                i.Application.Candidate.UserId == candidateUserId.Value ||
+                (i.Application.Candidate.MergedIntoCandidate != null &&
+                 i.Application.Candidate.MergedIntoCandidate.UserId == candidateUserId.Value));
         }
 
         if (jobId.HasValue && jobId.Value != Guid.Empty)
@@ -109,6 +112,7 @@ public class InterviewRepository : IInterviewRepository
                     .ThenInclude(j => j.ServiceType)
             .Include(i => i.Application)
                 .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
             .Include(i => i.Application)
                 .ThenInclude(a => a.Submission)
             .Include(i => i.InterviewParticipants)
@@ -142,6 +146,7 @@ public class InterviewRepository : IInterviewRepository
                     .ThenInclude(j => j.ServiceType)
             .Include(i => i.Application)
                 .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
             .Include(i => i.Application)
                 .ThenInclude(a => a.Submission)
             .Include(i => i.InterviewParticipants)
@@ -162,6 +167,7 @@ public class InterviewRepository : IInterviewRepository
                     .ThenInclude(j => j.Company)
             .Include(i => i.Application)
                 .ThenInclude(a => a.Candidate)
+                    .ThenInclude(c => c.MergedIntoCandidate)
             .Include(i => i.Application)
                 .ThenInclude(a => a.Submission)
             .Include(i => i.InterviewParticipants)
