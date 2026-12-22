@@ -390,6 +390,65 @@ public class RecordInterviewResultCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenInterviewScheduledInFuture_ShouldAllowRecordingResult()
+    {
+        var interviewId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var companyId = Guid.NewGuid();
+        var oldToken = Guid.NewGuid();
+
+        var application = new HRConnect.Domain.Entities.Application
+        {
+            ApplicationId = Guid.NewGuid(),
+            Status = "INTERVIEW",
+            Job = new Job { CompanyId = companyId }
+        };
+
+        var interview = new Interview
+        {
+            InterviewId = interviewId,
+            ApplicationId = application.ApplicationId,
+            Status = "SCHEDULED",
+            ScheduledAt = DateTime.UtcNow.AddHours(2),
+            ConcurrencyToken = oldToken,
+            Application = application,
+            InterviewStatusHistories = new List<InterviewStatusHistory>()
+        };
+
+        _interviewRepositoryMock
+            .Setup(r => r.GetByIdForUpdateAsync(interviewId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interview);
+
+        _companyUserRepositoryMock
+            .Setup(r => r.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CompanyUser { UserId = userId, CompanyId = companyId, Status = "ACTIVE" });
+
+        _unitOfWorkMock
+            .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        var command = new RecordInterviewResultCommand(
+            InterviewId: interviewId,
+            Result: "PASS",
+            Feedback: "Đạt phỏng vấn.",
+            IsFinalRound: true,
+            NextAction: "MAKE_OFFER",
+            ConcurrencyToken: oldToken,
+            CurrentUserId: userId,
+            IsClientCompanyUser: true
+        );
+
+        var result = await CreateHandler().Handle(command, CancellationToken.None);
+
+        result.Success.Should().BeTrue();
+        result.Data.Result.Should().Be("PASS");
+        result.Data.ApplicationStatus.Should().Be("OFFER_PENDING");
+        interview.Status.Should().Be("COMPLETED");
+        application.Status.Should().Be("OFFER_PENDING");
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Handle_WhenClientCompanyUser_FailedFinalRound_ShouldCompleteAndSetInterviewFailed()
     {
         // Arrange

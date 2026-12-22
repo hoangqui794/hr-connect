@@ -62,10 +62,6 @@ public sealed class ConfirmInterviewAttendanceCommandHandler
         }
 
         var now = DateTime.UtcNow;
-        if (!interview.ScheduledAt.HasValue || interview.ScheduledAt.Value <= now)
-        {
-            throw new BadRequestException("Không thể xác nhận sau khi thời gian phỏng vấn đã bắt đầu.");
-        }
 
         interview.CandidateAttendanceStatus = CandidateAttendanceStates.Confirmed;
         interview.CandidateRespondedAt = now;

@@ -190,6 +190,29 @@ describe('CandidateInterviewDetailPage & CandidateInterviewDetailView', () => {
     expect(screen.queryByRole('button', { name: /Xác nhận tham gia/i })).not.toBeInTheDocument();
   });
 
+  it('still allows the Candidate to confirm a SCHEDULED interview after scheduledAt has passed', async () => {
+    vi.mocked(candidateInterviewApi.getInterviewDetail).mockResolvedValueOnce({
+      ...mockOnlineInterview,
+      scheduledAt: relativeIso(-1),
+    } as any);
+    vi.mocked(candidateInterviewApi.confirmAttendance).mockResolvedValueOnce({
+      interviewId: mockOnlineInterview.interviewId,
+      applicationId: mockOnlineInterview.applicationId,
+      attendanceStatus: 'CONFIRMED',
+      respondedAt: relativeIso(0),
+      alreadyConfirmed: false,
+    });
+
+    renderWithProviders(<CandidateInterviewDetailPage />, '/candidate/interviews/iv-online-1');
+
+    fireEvent.click(await screen.findByRole('button', { name: /Xác nhận tham gia/i }));
+
+    await waitFor(() => {
+      expect(candidateInterviewApi.confirmAttendance).toHaveBeenCalledWith('iv-online-1');
+      expect(screen.getByText('Đã xác nhận tham gia')).toBeInTheDocument();
+    });
+  });
+
   it('shows an existing confirmation without offering the action again', async () => {
     vi.mocked(candidateInterviewApi.getInterviewDetail).mockResolvedValueOnce({
       ...mockOnlineInterview,

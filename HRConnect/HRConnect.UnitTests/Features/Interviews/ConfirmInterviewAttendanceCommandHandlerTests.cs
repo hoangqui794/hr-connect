@@ -99,19 +99,23 @@ public class ConfirmInterviewAttendanceCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenInterviewAlreadyStarted_ThrowsBadRequest()
+    public async Task Handle_WhenInterviewAlreadyStarted_StillConfirmsWhileScheduled()
     {
         var candidateUserId = Guid.NewGuid();
         var interview = CreateInterview(candidateUserId, Guid.NewGuid(), DateTime.UtcNow.AddMinutes(-1));
         _interviews.Setup(r => r.GetByIdForUpdateAsync(interview.InterviewId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(interview);
+        _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-        var act = () => CreateHandler().Handle(
+        var result = await CreateHandler().Handle(
             new ConfirmInterviewAttendanceCommand(interview.InterviewId, candidateUserId),
             CancellationToken.None);
 
-        await act.Should().ThrowAsync<BadRequestException>()
-            .WithMessage("*sau khi thời gian phỏng vấn đã bắt đầu*");
+        result.AttendanceStatus.Should().Be(CandidateAttendanceStates.Confirmed);
+        result.AlreadyConfirmed.Should().BeFalse();
+        interview.CandidateAttendanceStatus.Should().Be(CandidateAttendanceStates.Confirmed);
+        interview.CandidateRespondedAt.Should().NotBeNull();
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]

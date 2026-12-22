@@ -128,6 +128,41 @@ public class GetRecruitmentApplicationDetailQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenClientViewsFutureScheduledInterview_ShouldExposeRecordInterviewResultAction()
+    {
+        var appId = Guid.NewGuid();
+        var companyA = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var app = CreateSampleApplication(appId, companyA, "INTERVIEW");
+        app.Interviews.Add(new Interview
+        {
+            InterviewId = Guid.NewGuid(),
+            InterviewRound = 1,
+            Status = "SCHEDULED",
+            ScheduledAt = DateTime.UtcNow.AddHours(2)
+        });
+
+        _applicationRepositoryMock
+            .Setup(r => r.GetRecruitmentApplicationDetailAsync(appId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(app);
+
+        _companyUserRepositoryMock
+            .Setup(r => r.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CompanyUser { UserId = userId, CompanyId = companyA, Status = "ACTIVE" });
+
+        var result = await CreateHandler().Handle(new GetRecruitmentApplicationDetailQuery(
+            ApplicationId: appId,
+            UserId: userId,
+            IsClientCompanyUser: true,
+            IsInternalHrOrAdmin: false
+        ), CancellationToken.None);
+
+        result.Data.AllowedActions.Should().Contain("RECORD_INTERVIEW_RESULT");
+        result.Data.AllowedActions.Should().NotContain("RECORD_NO_SHOW");
+    }
+
+    [Fact]
     public async Task Handle_WhenInternalHrOrAdmin_ShouldReturnReadOnlyDetailForAnyCompany()
     {
         // Arrange
