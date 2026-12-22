@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -47,7 +48,7 @@ public class GetInterviewDetailQueryHandler : IRequestHandler<GetInterviewDetail
         }
         else if (request.IsCandidate)
         {
-            if (interview.Application?.Candidate?.UserId != request.UserId)
+            if (!CandidateOwnershipPolicy.IsOwnedByUser(interview.Application?.Candidate, request.UserId))
             {
                 _logger.LogWarning("Ứng viên {UserId} cố gắng truy cập lịch phỏng vấn không phải của mình", request.UserId);
                 throw new ForbiddenException("Bạn không có quyền xem thông tin lịch phỏng vấn này.");

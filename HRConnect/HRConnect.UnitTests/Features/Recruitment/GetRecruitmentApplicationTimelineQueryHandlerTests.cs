@@ -393,6 +393,75 @@ public class GetRecruitmentApplicationTimelineQueryHandlerTests
             .WithMessage("Bạn không có quyền xem dòng thời gian hồ sơ tuyển dụng này.");
     }
 
+    [Fact]
+    public async Task Handle_WhenCandidateIsMergedIntoCanonicalAccount_ShouldAllowCanonicalUserAndProjectEffectiveActorUserId()
+    {
+        var appId = Guid.NewGuid();
+        var canonicalCandidateId = Guid.NewGuid();
+        var canonicalUserId = Guid.NewGuid();
+        var app = CreateSampleApplication(appId, Guid.NewGuid(), "SUBMITTED");
+        app.Candidate.UserId = null;
+        app.Candidate.Status = "ARCHIVED";
+        app.Candidate.MergedIntoCandidateId = canonicalCandidateId;
+        app.Candidate.MergedIntoCandidate = new Candidate
+        {
+            CandidateId = canonicalCandidateId,
+            UserId = canonicalUserId,
+            Status = "ACTIVE"
+        };
+
+        _applicationRepositoryMock
+            .Setup(r => r.GetApplicationTimelineDataAsync(appId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(app);
+
+        var query = new GetRecruitmentApplicationTimelineQuery(
+            ApplicationId: appId,
+            UserId: canonicalUserId,
+            IsClientCompanyUser: false,
+            IsInternalHrOrAdmin: false,
+            IsCandidate: true
+        );
+
+        var result = await CreateHandler().Handle(query, CancellationToken.None);
+
+        result.Data.Events.Should().NotBeEmpty();
+        result.Data.Events.First(e => e.EventType == "APPLICATION_APPLIED").ActorUserId.Should().Be(canonicalUserId);
+    }
+
+    [Fact]
+    public async Task Handle_WhenCandidateIsMergedAndCallerIsUnrelatedUser_ShouldThrowForbiddenException()
+    {
+        var appId = Guid.NewGuid();
+        var canonicalCandidateId = Guid.NewGuid();
+        var app = CreateSampleApplication(appId, Guid.NewGuid(), "SUBMITTED");
+        app.Candidate.UserId = null;
+        app.Candidate.Status = "ARCHIVED";
+        app.Candidate.MergedIntoCandidateId = canonicalCandidateId;
+        app.Candidate.MergedIntoCandidate = new Candidate
+        {
+            CandidateId = canonicalCandidateId,
+            UserId = Guid.NewGuid(),
+            Status = "ACTIVE"
+        };
+
+        _applicationRepositoryMock
+            .Setup(r => r.GetApplicationTimelineDataAsync(appId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(app);
+
+        var query = new GetRecruitmentApplicationTimelineQuery(
+            ApplicationId: appId,
+            UserId: Guid.NewGuid(),
+            IsClientCompanyUser: false,
+            IsInternalHrOrAdmin: false,
+            IsCandidate: true
+        );
+
+        var act = () => CreateHandler().Handle(query, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>()
+            .WithMessage("Bạn không có quyền xem dòng thời gian hồ sơ tuyển dụng này.");
+    }
+
     private static Domain.Entities.Application CreateSampleApplication(Guid applicationId, Guid companyId, string status)
     {
         var company = new Company { CompanyId = companyId, CompanyName = "Tech Corp" };

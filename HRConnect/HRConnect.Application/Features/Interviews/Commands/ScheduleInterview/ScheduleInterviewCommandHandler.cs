@@ -7,6 +7,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Interviews.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Application.Features.Reports.Common;
@@ -257,7 +258,7 @@ public class ScheduleInterviewCommandHandler : IRequestHandler<ScheduleInterview
                 decision: requiredDelivery,
                 cancellationToken: cancellationToken);
         }
-        else if (_notificationRepository != null && application.Candidate?.UserId is { } candidateUserId)
+        else if (_notificationRepository != null && CandidateOwnershipPolicy.ResolveEffectiveUserId(application.Candidate) is { } candidateUserId)
         {
             await _notificationRepository.AddAsync(new Notification
             {

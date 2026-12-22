@@ -134,6 +134,53 @@ public class ConfirmInterviewAttendanceCommandHandlerTests
             .WithMessage("*đang chờ diễn ra*");
     }
 
+    [Fact]
+    public async Task Handle_WhenCanonicalUserConfirmsMergedCandidateInterview_Succeeds()
+    {
+        var canonicalCandidateId = Guid.NewGuid();
+        var canonicalUserId = Guid.NewGuid();
+        var interview = CreateInterview(Guid.Empty, Guid.NewGuid(), DateTime.UtcNow.AddDays(1));
+        interview.Application!.Candidate = new Candidate
+        {
+            UserId = null,
+            Status = "ARCHIVED",
+            MergedIntoCandidateId = canonicalCandidateId,
+            MergedIntoCandidate = new Candidate { CandidateId = canonicalCandidateId, UserId = canonicalUserId, Status = "ACTIVE" },
+            FullName = "Nguyễn Văn A"
+        };
+        _interviews.Setup(r => r.GetByIdForUpdateAsync(interview.InterviewId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interview);
+
+        var result = await CreateHandler().Handle(
+            new ConfirmInterviewAttendanceCommand(interview.InterviewId, canonicalUserId),
+            CancellationToken.None);
+
+        result.AttendanceStatus.Should().Be(CandidateAttendanceStates.Confirmed);
+    }
+
+    [Fact]
+    public async Task Handle_WhenUnrelatedUserConfirmsMergedCandidateInterview_ThrowsForbidden()
+    {
+        var canonicalCandidateId = Guid.NewGuid();
+        var interview = CreateInterview(Guid.Empty, Guid.NewGuid(), DateTime.UtcNow.AddDays(1));
+        interview.Application!.Candidate = new Candidate
+        {
+            UserId = null,
+            Status = "ARCHIVED",
+            MergedIntoCandidateId = canonicalCandidateId,
+            MergedIntoCandidate = new Candidate { CandidateId = canonicalCandidateId, UserId = Guid.NewGuid(), Status = "ACTIVE" },
+            FullName = "Nguyễn Văn A"
+        };
+        _interviews.Setup(r => r.GetByIdForUpdateAsync(interview.InterviewId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interview);
+
+        var act = () => CreateHandler().Handle(
+            new ConfirmInterviewAttendanceCommand(interview.InterviewId, Guid.NewGuid()),
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+    }
+
     private static Interview CreateInterview(Guid candidateUserId, Guid creatorUserId, DateTime scheduledAt)
     {
         var applicationId = Guid.NewGuid();

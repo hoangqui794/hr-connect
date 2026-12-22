@@ -1,4 +1,5 @@
 using System.Text.Json;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
 using JobApplication = HRConnect.Domain.Entities.Application;
@@ -13,7 +14,7 @@ public static class ApplicationScreeningNotificationFactory
     {
         var selected = status == ApplicationStates.Shortlisted;
         return Create(
-            application.Candidate.UserId!.Value,
+            CandidateOwnershipPolicy.ResolveEffectiveUserId(application.Candidate)!.Value,
             application,
             status,
             createdAt,

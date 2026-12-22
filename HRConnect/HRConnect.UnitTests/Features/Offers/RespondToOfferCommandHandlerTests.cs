@@ -712,4 +712,73 @@ public class RespondToOfferCommandHandlerTests
         await act.Should().ThrowAsync<BadRequestException>()
             .WithMessage("*Lời mời nhận việc đã hết hạn phản hồi*");
     }
+
+    [Fact]
+    public async Task Handle_WhenCanonicalUserRespondsToMergedCandidateOffer_ShouldSucceed()
+    {
+        var canonicalCandidateId = Guid.NewGuid();
+        var canonicalUserId = Guid.NewGuid();
+        var offer = CreateOffer(Guid.NewGuid(), Guid.Empty, "FULL_TIME", OfferStates.Sent);
+        offer.Application!.Candidate = new Candidate
+        {
+            CandidateId = offer.Application.CandidateId,
+            UserId = null,
+            Status = "ARCHIVED",
+            MergedIntoCandidateId = canonicalCandidateId,
+            MergedIntoCandidate = new Candidate { CandidateId = canonicalCandidateId, UserId = canonicalUserId, Status = "ACTIVE" },
+            FullName = "Nguyễn Văn A"
+        };
+
+        _offerRepositoryMock
+            .Setup(r => r.GetByIdWithApplicationAsync(offer.OfferId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(offer);
+        _offerRepositoryMock
+            .Setup(r => r.GetCandidateOffersForAcceptanceAsync(canonicalCandidateId, offer.OfferId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Offer>());
+
+        var command = new RespondToOfferCommand(
+            OfferId: offer.OfferId,
+            Response: OfferStates.Accepted,
+            DeclineReason: null,
+            ConcurrencyToken: offer.ConcurrencyToken,
+            CurrentUserId: canonicalUserId);
+
+        var result = await CreateHandler().Handle(command, CancellationToken.None);
+
+        result.Status.Should().Be(OfferStates.Accepted);
+        _offerRepositoryMock.Verify(
+            r => r.GetCandidateOffersForAcceptanceAsync(canonicalCandidateId, offer.OfferId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_WhenUnrelatedUserRespondsToMergedCandidateOffer_ShouldThrowForbiddenException()
+    {
+        var canonicalCandidateId = Guid.NewGuid();
+        var offer = CreateOffer(Guid.NewGuid(), Guid.Empty, "FULL_TIME", OfferStates.Sent);
+        offer.Application!.Candidate = new Candidate
+        {
+            CandidateId = offer.Application.CandidateId,
+            UserId = null,
+            Status = "ARCHIVED",
+            MergedIntoCandidateId = canonicalCandidateId,
+            MergedIntoCandidate = new Candidate { CandidateId = canonicalCandidateId, UserId = Guid.NewGuid(), Status = "ACTIVE" },
+            FullName = "Nguyễn Văn A"
+        };
+
+        _offerRepositoryMock
+            .Setup(r => r.GetByIdWithApplicationAsync(offer.OfferId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(offer);
+
+        var command = new RespondToOfferCommand(
+            OfferId: offer.OfferId,
+            Response: OfferStates.Accepted,
+            DeclineReason: null,
+            ConcurrencyToken: offer.ConcurrencyToken,
+            CurrentUserId: Guid.NewGuid());
+
+        var act = () => CreateHandler().Handle(command, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+    }
 }

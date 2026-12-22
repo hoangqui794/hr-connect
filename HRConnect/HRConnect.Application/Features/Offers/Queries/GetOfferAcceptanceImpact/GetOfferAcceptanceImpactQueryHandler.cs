@@ -1,5 +1,6 @@
 using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces.Repositories;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Offers.Common;
 using HRConnect.Domain.Constants;
 using HRConnect.Domain.Entities;
@@ -28,7 +29,7 @@ public sealed class GetOfferAcceptanceImpactQueryHandler
         var target = await _offers.GetByIdWithApplicationAsync(request.OfferId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy lời mời nhận việc.");
 
-        if (target.Application?.Candidate?.UserId != request.CurrentUserId)
+        if (!CandidateOwnershipPolicy.IsOwnedByUser(target.Application?.Candidate, request.CurrentUserId))
         {
             throw new ForbiddenException("Chỉ ứng viên sở hữu lời mời nhận việc này mới có quyền xem ảnh hưởng khi chấp nhận.");
         }
@@ -40,9 +41,12 @@ public sealed class GetOfferAcceptanceImpactQueryHandler
 
         var employmentType = target.Application.Job?.EmploymentType?.Trim().ToUpperInvariant() ?? string.Empty;
         var isFullTime = OfferAcceptancePolicy.IsFullTime(employmentType);
+        var canonicalCandidateId = target.Application.Candidate != null
+            ? CandidateOwnershipPolicy.ResolveCanonicalCandidateId(target.Application.Candidate)
+            : target.Application.CandidateId;
         var otherOffers = isFullTime
             ? await _offers.GetCandidateOffersForAcceptanceAsync(
-                target.Application.CandidateId,
+                canonicalCandidateId,
                 target.OfferId,
                 cancellationToken)
             : Array.Empty<Offer>();

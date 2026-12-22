@@ -2,6 +2,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Jobs.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Application.Features.Reports.Common;
@@ -288,7 +289,7 @@ public sealed class UpdateApplicationScreeningStatusCommandHandler
         DateTime now,
         CancellationToken cancellationToken)
     {
-        var candidateUserId = application.Candidate?.UserId;
+        var candidateUserId = CandidateOwnershipPolicy.ResolveEffectiveUserId(application.Candidate);
         if (candidateUserId.HasValue
             && !await AlreadyNotifiedAsync(candidateUserId.Value, application.ApplicationId, targetStatus, cancellationToken))
         {

@@ -6,6 +6,7 @@ using HRConnect.Application.Common.Exceptions;
 using HRConnect.Application.Common.Interfaces;
 using HRConnect.Application.Common.Interfaces.Repositories;
 using HRConnect.Application.Common.Models;
+using HRConnect.Application.Features.Candidates.Common;
 using HRConnect.Application.Features.Recruitment.Common;
 using HRConnect.Application.Features.Offers.Common;
 using HRConnect.Domain.Constants;
@@ -90,7 +91,7 @@ public class RespondToOfferCommandHandler : IRequestHandler<RespondToOfferComman
             throw new NotFoundException("Không tìm thấy lời mời nhận việc.");
         }
 
-        if (offer.Application?.Candidate?.UserId != request.CurrentUserId)
+        if (!CandidateOwnershipPolicy.IsOwnedByUser(offer.Application?.Candidate, request.CurrentUserId))
         {
             _logger.LogWarning("User {UserId} không phải là ứng viên sở hữu offer {OfferId}.",
                 request.CurrentUserId, request.OfferId);
@@ -104,11 +105,14 @@ public class RespondToOfferCommandHandler : IRequestHandler<RespondToOfferComman
             {
                 await _unitOfWork.BeginTransactionAsync(cancellationToken);
                 transactionActive = true;
-                await _candidateLock.AcquireAsync(offer.Application.CandidateId, cancellationToken);
+                var lockCandidateId = offer.Application!.Candidate != null
+                    ? CandidateOwnershipPolicy.ResolveCanonicalCandidateId(offer.Application.Candidate)
+                    : offer.Application.CandidateId;
+                await _candidateLock.AcquireAsync(lockCandidateId, cancellationToken);
 
                 offer = await _offerRepository.GetByIdWithApplicationAsync(request.OfferId, cancellationToken)
                     ?? throw new NotFoundException("Không tìm thấy lời mời nhận việc.");
-                if (offer.Application?.Candidate?.UserId != request.CurrentUserId)
+                if (!CandidateOwnershipPolicy.IsOwnedByUser(offer.Application?.Candidate, request.CurrentUserId))
                 {
                     throw new ForbiddenException("Chỉ ứng viên sở hữu lời mời nhận việc này mới có quyền phản hồi.");
                 }
@@ -346,8 +350,11 @@ public class RespondToOfferCommandHandler : IRequestHandler<RespondToOfferComman
             }
         }
 
+        var canonicalCandidateId = application.Candidate != null
+            ? CandidateOwnershipPolicy.ResolveCanonicalCandidateId(application.Candidate)
+            : application.CandidateId;
         var otherOffers = await _offerRepository.GetCandidateOffersForAcceptanceAsync(
-            application.CandidateId,
+            canonicalCandidateId,
             targetOffer.OfferId,
             cancellationToken) ?? Array.Empty<Offer>();
         var acceptedFullTimeOffers = otherOffers
